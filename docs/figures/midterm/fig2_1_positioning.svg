@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="413.74125pt" height="252.997pt" viewBox="0 0 413.74125 252.997" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-11-23T14:13:47.177842</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.8, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 252.997 
+L 413.74125 252.997 
+L 413.74125 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 94.06125 217.872 
+L 406.54125 217.872 
+L 406.54125 7.2 
+L 94.06125 7.2 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 223.916937 199.17486 
+C 237.064186 199.17486 248.902972 196.538879 257.197925 191.847462 
+C 265.158839 187.156046 269.495105 180.792226 269.495105 174.15756 
+C 269.495105 167.522894 265.158839 161.159074 257.197925 156.467658 
+C 248.902972 151.776241 237.064186 149.14026 223.916937 149.14026 
+C 209.832783 149.14026 195.310265 151.776241 183.876956 156.467658 
+C 171.741693 161.159074 164.58152 167.522894 164.58152 174.15756 
+C 164.58152 180.792226 171.741693 187.156046 183.876956 191.847462 
+C 195.310265 196.538879 209.832783 199.17486 223.916937 199.17486 
+z
+" clip-path="url(#p494844ab48)" style="fill: #dff0e5; opacity: 0.85; stroke: #2e7d4f; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1">
+      <defs>
+       <path id="m2bc538bb49" d="M 0 0 
+L 0 3 
+" style="stroke: #000000; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#m2bc538bb49" x="164.58152" y="217.872" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_1">
+      <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle" x="164.58152" y="230.7395" transform="rotate(-0 164.58152 230.7395)">1.0×</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2">
+      <g>
+       <use xlink:href="#m2bc538bb49" x="244.748375" y="217.872" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_2">
+      <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle" x="244.748375" y="230.7395" transform="rotate(-0 244.748375 230.7395)">1.5×</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3">
+      <g>
+       <use xlink:href="#m2bc538bb49" x="301.627664" y="217.872" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_3">
+      <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle" x="301.627664" y="230.7395" transform="rotate(-0 301.627664 230.7395)">2.0×</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4">
+      <g>
+       <use xlink:href="#m2bc538bb49" x="381.79452" y="217.872" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_4">
+      <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle" x="381.79452" y="230.7395" transform="rotate(-0 381.79452 230.7395)">3.0×</text>
+     </g>
+    </g>
+    <g id="text_5">
+     <text style="font-size: 9px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle" x="250.30125" y="243.735437" transform="rotate(-0 250.30125 243.735437)">保护开销（×，对数）</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_5">
+      <defs>
+       <path id="mf4c1c57172" d="M 0 0 
+L -3 0 
+" style="stroke: #000000; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#mf4c1c57172" x="94.06125" y="188.9046" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_6">
+      <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end" x="87.56125" y="192.08835" transform="rotate(-0 87.56125 192.08835)">无（纯软件）</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_6">
+      <g>
+       <use xlink:href="#mf4c1c57172" x="94.06125" y="136.2366" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_7">
+      <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end" x="87.56125" y="139.42035" transform="rotate(-0 87.56125 139.42035)">编译器定制</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_7">
+      <g>
+       <use xlink:href="#mf4c1c57172" x="94.06125" y="83.5686" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_8">
+      <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end" x="87.56125" y="86.75235" transform="rotate(-0 87.56125 86.75235)">ISA 扩展</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_8">
+      <g>
+       <use xlink:href="#mf4c1c57172" x="94.06125" y="30.9006" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_9">
+      <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end" x="87.56125" y="34.08435" transform="rotate(-0 87.56125 34.08435)">专用硬件/手工设计</text>
+     </g>
+    </g>
+    <g id="text_10">
+     <text style="font-size: 9px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle" x="14.363437" y="112.536" transform="rotate(-90 14.363437 112.536)">外部依赖</text>
+    </g>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; fill: #1a1a1a" transform="translate(211.916937 171.68831)">本课题</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; fill: #1a1a1a" transform="translate(211.916937 181.16181)">目标区</text>
+   </g>
+   <g id="patch_4">
+    <path d="M 94.06125 217.872 
+L 94.06125 7.2 
+" style="fill: none; stroke: #000000; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 94.06125 217.872 
+L 406.54125 217.872 
+" style="fill: none; stroke: #000000; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="PathCollection_1">
+    <defs>
+     <path id="m2e44a57016" d="M 0 3.391165 
+C 0.899347 3.391165 1.761981 3.03385 2.397916 2.397916 
+C 3.03385 1.761981 3.391165 0.899347 3.391165 0 
+C 3.391165 -0.899347 3.03385 -1.761981 2.397916 -2.397916 
+C 1.761981 -3.03385 0.899347 -3.391165 0 -3.391165 
+C -0.899347 -3.391165 -1.761981 -3.03385 -2.397916 -2.397916 
+C -3.03385 -1.761981 -3.391165 -0.899347 -3.391165 0 
+C -3.391165 0.899347 -3.03385 1.761981 -2.397916 2.397916 
+C -1.761981 3.03385 -0.899347 3.391165 0 3.391165 
+z
+" style="stroke: #ffffff; stroke-width: 1.4"/>
+    </defs>
+    <g clip-path="url(#p494844ab48)">
+     <use xlink:href="#m2e44a57016" x="296.621934" y="188.9046" style="fill: #4d4d4d; stroke: #ffffff; stroke-width: 1.4"/>
+    </g>
+   </g>
+   <g id="PathCollection_2">
+    <g clip-path="url(#p494844ab48)">
+     <use xlink:href="#m2e44a57016" x="301.627664" y="188.9046" style="fill: #4d4d4d; stroke: #ffffff; stroke-width: 1.4"/>
+    </g>
+   </g>
+   <g id="PathCollection_3">
+    <g clip-path="url(#p494844ab48)">
+     <use xlink:href="#m2e44a57016" x="345.746669" y="136.2366" style="fill: #4d4d4d; stroke: #ffffff; stroke-width: 1.4"/>
+    </g>
+   </g>
+   <g id="PathCollection_4">
+    <g clip-path="url(#p494844ab48)">
+     <use xlink:href="#m2e44a57016" x="255.021636" y="136.2366" style="fill: #4d4d4d; stroke: #ffffff; stroke-width: 1.4"/>
+    </g>
+   </g>
+   <g id="PathCollection_5">
+    <g clip-path="url(#p494844ab48)">
+     <use xlink:href="#m2e44a57016" x="291.48617" y="83.5686" style="fill: #4d4d4d; stroke: #ffffff; stroke-width: 1.4"/>
+    </g>
+   </g>
+   <g id="PathCollection_6">
+    <g clip-path="url(#p494844ab48)">
+     <use xlink:href="#m2e44a57016" x="183.425847" y="30.9006" style="fill: #4d4d4d; stroke: #ffffff; stroke-width: 1.4"/>
+    </g>
+   </g>
+   <g id="PathCollection_7">
+    <g clip-path="url(#p494844ab48)">
+     <use xlink:href="#m2e44a57016" x="301.627664" y="30.9006" style="fill: #4d4d4d; stroke: #ffffff; stroke-width: 1.4"/>
+    </g>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #1a1a1a" x="296.621934" y="179.9046" transform="rotate(-0 296.621934 179.9046)">EDDI</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #1a1a1a" x="310.627664" y="201.9046" transform="rotate(-0 310.627664 201.9046)">SWIFT</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #1a1a1a" x="353.746669" y="130.2366" transform="rotate(-0 353.746669 130.2366)">COAST</text>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #1a1a1a" x="263.021636" y="130.2366" transform="rotate(-0 263.021636 130.2366)">CONDA</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #1a1a1a" x="299.48617" y="78.5686" transform="rotate(-0 299.48617 78.5686)">Elzar</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #1a1a1a" x="191.425847" y="33.9006" transform="rotate(-0 191.425847 33.9006)">ABFT 族</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #1a1a1a" x="309.627664" y="33.9006" transform="rotate(-0 309.627664 33.9006)">CHREC</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p494844ab48">
+   <rect x="94.06125" y="7.2" width="312.48" height="210.672"/>
+  </clipPath>
+ </defs>
+</svg>

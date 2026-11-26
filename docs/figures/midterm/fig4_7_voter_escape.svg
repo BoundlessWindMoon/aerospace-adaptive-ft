@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="281.805pt" height="201.989pt" viewBox="0 0 281.805 201.989" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-11-23T15:04:29.105385</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.8, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 201.989 
+L 281.805 201.989 
+L 281.805 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 40.245 179.064 
+L 274.605 179.064 
+L 274.605 7.2 
+L 40.245 7.2 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1">
+      <defs>
+       <path id="md64925db02" d="M 0 0 
+L 0 3 
+" style="stroke: #000000; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#md64925db02" x="84.885" y="179.064" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_1">
+      <text style="font-size: 9px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle" x="84.885" y="192.727438" transform="rotate(-0 84.885 192.727438)">普通多数决</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2">
+      <g>
+       <use xlink:href="#md64925db02" x="159.285" y="179.064" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_2">
+      <text style="font-size: 9px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle" x="159.285" y="192.727438" transform="rotate(-0 159.285 192.727438)">自检表决</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_3">
+      <defs>
+       <path id="m59250d785a" d="M 0 0 
+L -3 0 
+" style="stroke: #000000; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#m59250d785a" x="40.245" y="179.064" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_3">
+      <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end" x="33.745" y="182.24775" transform="rotate(-0 33.745 182.24775)">0</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_4">
+      <g>
+       <use xlink:href="#m59250d785a" x="40.245" y="140.004" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_4">
+      <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end" x="33.745" y="143.18775" transform="rotate(-0 33.745 143.18775)">25</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_5">
+      <g>
+       <use xlink:href="#m59250d785a" x="40.245" y="100.944" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_5">
+      <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end" x="33.745" y="104.12775" transform="rotate(-0 33.745 104.12775)">50</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_6">
+      <g>
+       <use xlink:href="#m59250d785a" x="40.245" y="61.884" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_6">
+      <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end" x="33.745" y="65.06775" transform="rotate(-0 33.745 65.06775)">75</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_7">
+      <g>
+       <use xlink:href="#m59250d785a" x="40.245" y="22.824" style="stroke: #000000; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_7">
+      <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end" x="33.745" y="26.00775" transform="rotate(-0 33.745 26.00775)">100</text>
+     </g>
+    </g>
+    <g id="text_8">
+     <text style="font-size: 9px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle" x="14.363438" y="93.132" transform="rotate(-90 14.363438 93.132)">逃逸率（错误结果静默放行，%）</text>
+    </g>
+   </g>
+   <g id="patch_3">
+    <path d="M 40.245 179.064 
+L 40.245 7.2 
+" style="fill: none; stroke: #000000; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 40.245 179.064 
+L 274.605 179.064 
+" style="fill: none; stroke: #000000; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 66.285 179.064 
+L 103.485 179.064 
+L 103.485 22.824 
+L 66.285 22.824 
+z
+" clip-path="url(#p87fde760af)" style="fill: url(#hfbcf65d442); stroke: #000000; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 140.685 179.064 
+L 177.885 179.064 
+L 177.885 179.064 
+L 140.685 179.064 
+z
+" clip-path="url(#p87fde760af)" style="fill: #0072b2; stroke: #000000; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle" x="84.885" y="20.762438" transform="rotate(-0 84.885 20.762438)">100%</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle" x="159.285" y="177.002438" transform="rotate(-0 159.285 177.002438)">0%</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #ffffff" x="84.885" y="38.5659" transform="rotate(-0 84.885 38.5659)">检出 0%</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; fill: #4d4d4d" transform="translate(187.557 161.8964)">检出 100%</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', 'Arial', 'DejaVu Sans', sans-serif; fill: #4d4d4d" transform="translate(187.557 172.6434)">→ 全部转为失效停止</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p87fde760af">
+   <rect x="40.245" y="7.2" width="234.36" height="171.864"/>
+  </clipPath>
+ </defs>
+ <defs>
+  <pattern id="hfbcf65d442" patternUnits="userSpaceOnUse" x="0" y="0" width="72" height="72">
+   <rect x="0" y="0" width="73" height="73" fill="#d55e00"/>
+   <path d="M -36 36 
+L 36 -36 
+M -30 42 
+L 42 -30 
+M -24 48 
+L 48 -24 
+M -18 54 
+L 54 -18 
+M -12 60 
+L 60 -12 
+M -6 66 
+L 66 -6 
+M 0 72 
+L 72 0 
+M 6 78 
+L 78 6 
+M 12 84 
+L 84 12 
+M 18 90 
+L 90 18 
+M 24 96 
+L 96 24 
+M 30 102 
+L 102 30 
+M 36 108 
+L 108 36 
+" style="fill: #000000; stroke: #000000; stroke-width: 1.0; stroke-linecap: butt; stroke-linejoin: miter"/>
+  </pattern>
+ </defs>
+</svg>

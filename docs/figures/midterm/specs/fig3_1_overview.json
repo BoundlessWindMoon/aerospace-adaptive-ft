@@ -1,0 +1,30 @@
+{
+  "canvas": {"width": 940, "height": 560},
+  "nodes": [
+    {"id": "src", "label": "源程序", "x": 120, "y": 70, "width": 140, "height": 56, "shape": "rounded"},
+    {"id": "orbit", "label": "轨道辐射日程", "x": 120, "y": 340, "width": 150, "height": 56, "shape": "rounded"},
+    {"id": "judge", "label": "3.1 可校验性判定\n校验代价比 ρ=V/C", "x": 390, "y": 70, "width": 210, "height": 64},
+    {"id": "abft", "label": "I 类：代数校验合成\n行列校验和 / 随机投影", "x": 390, "y": 210, "width": 210, "height": 64},
+    {"id": "repl", "label": "II–III 类：3.2 低开销冗余复制\n影子计算链 · 残差码 · 比较多数决\n地址三份取中 · 签名摊销", "x": 680, "y": 140, "width": 230, "height": 92},
+    {"id": "select", "label": "3.3 自适应选档\nλ(t) 与门限 λ* → 逐核两档", "x": 350, "y": 340, "width": 230, "height": 64},
+    {"id": "gears", "label": "档位生成：每函数低/高两版本", "x": 680, "y": 300, "width": 230, "height": 60},
+    {"id": "out", "label": "两档可执行文件", "x": 680, "y": 420, "width": 180, "height": 56, "shape": "rounded"},
+    {"id": "base", "label": "自举地基：存活构造（空内联汇编断叶） + 自检表决（最小可信基）", "x": 400, "y": 480, "width": 660, "height": 52, "shape": "rect"}
+  ],
+  "edges": [
+    {"from": "src", "to": "judge"},
+    {"from": "judge", "to": "abft", "label": "ρ→0"},
+    {"from": "judge", "to": "repl", "label": "无廉价校验"},
+    {"from": "abft", "to": "gears"},
+    {"from": "repl", "to": "gears"},
+    {"from": "orbit", "to": "select"},
+    {"from": "select", "to": "gears", "label": "逐核档位表"},
+    {"from": "gears", "to": "out"},
+    {"from": "base", "to": "repl", "style": "dashed"},
+    {"from": "base", "to": "gears", "style": "dashed"}
+  ],
+  "groups": [
+    {"label": "机制层（编译期）", "node_ids": ["judge", "abft", "repl"], "fill": "#EFF6FF", "stroke": "#BFDBFE"},
+    {"label": "策略层", "node_ids": ["select"], "fill": "#F0FDF4", "stroke": "#BBF7D0"}
+  ]
+}

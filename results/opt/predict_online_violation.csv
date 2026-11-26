@@ -1,0 +1,6 @@
+estimator,margin_kappa,pred_overhead,pred_violation_pct
+滑窗5min,1.0,1.0352,4.11
+滑窗15min,1.0,1.0415,5.49
+滑窗60min,1.0,1.0162,7.24
+滑窗15min,3.0,1.0848,3.37
+滑窗15min,10.0,1.0848,3.37

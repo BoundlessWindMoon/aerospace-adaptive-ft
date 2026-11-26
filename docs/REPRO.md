@@ -72,6 +72,29 @@
     - 可靠性-开销 Pareto 前沿 → `capstone_pareto.csv`
     - 在线 ECC 流 λ̂ SNR 负结果 → `capstone_online.csv`
 
+## 6. 中期报告图表测量（2026-11-23 新增）
+
+- **真假保护指令计数（图1.4）**
+  - 脚本：`experiments/measure_fake_protection.py`（编译 `experiments/fake_protection_demo.c` 三变体：
+    单链 / 影链无构造 / 影链带副作用空内联汇编，标量全展开口径）
+  - 输出：`fake_protection_counts.csv`（72 / 73 / 145：无构造影链被 -O3 GVN 折叠，带屏障存活 ≈2×）
+- **指令分类归因（图4.4）**
+  - 脚本：`experiments/measure_instr_mix.py`（exact-tmr 与 native 的 bench_* 机器码指令差分，
+    按助记符分五类：冗余浮点算术 / 向量组装 / 标量搬运 / 表决比较 / 其他）
+  - 输出：`instr_mix_exact_tmr.csv`（聚合）；`instr_mix_exact_tmr_bybench.csv`（逐函数粒度，
+    added 为**未截断**差值，允许负值——逐函数之和恰等于聚合口径 11,353，图4.4 分解面板用）
+- **ABFT 校验开销-N 曲线（图4.2）**
+  - gemm 插桩管线口径：METHOD.md「渐近性」表（--scale 插桩 gemm，周期倍率，N=32/64/128/256）
+  - Cholesky/LU 独立程序口径：`experiments/freivalds_check.c`（链接 `build/benchmarks_ssa.ll`），
+    N=128…1024 扫描，开销=（分解+校验）/分解 墙钟
+  - 合并输出：`freivalds_overhead_vs_n.csv`（source 列区分两种口径）
+- **自检表决逃逸率与共模边界（图4.7）**
+  - 脚本：`experiments/coarse_rmt.c`（须链接 `build/benchmarks_ssa.ll`；
+    注意 build/ 下旧二进制无 mc_voter 段，需重编）
+  - 实测：普通投票器逃逸 100% / 自检表决 0%（检出 100%）；共模输入 100% 击穿（N=128，2000 trials）
+- **图脚本与产物**：`docs/figures/midterm/gen_*.py` → `fig*.pdf/.png`，
+  统一风格 `paper_plot_style.py`（WQY 微米黑，矢量 PDF+PNG 双出）。
+
 ## 归档说明
 
 `results/opt/archive/`：2026-11 的 pgsp / path-frontier / delta-profile / boundary /
