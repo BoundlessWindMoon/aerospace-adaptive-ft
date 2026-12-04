@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-03T21:59:07.500680</dc:date>
+    <dc:date>2026-12-04T12:09:15.302047</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -40,7 +40,7 @@ Q 119.493113 10.776134 119.493113 16.430059
 L 119.493113 243.021941 
 Q 119.493113 248.675866 124.661588 248.675866 
 z
-" clip-path="url(#p4ea2bd8806)" style="fill: #fafbfd; stroke-dasharray: 4.255,1.84; stroke-dashoffset: 0; stroke: #1f4e79; stroke-width: 1.15; stroke-linejoin: miter"/>
+" clip-path="url(#p30075308cc)" style="fill: #fafbfd; stroke-dasharray: 4.255,1.84; stroke-dashoffset: 0; stroke: #1f4e79; stroke-width: 1.15; stroke-linejoin: miter"/>
    </g>
    <g id="patch_3">
     <path d="M 10.159988 183.438279 
@@ -53,7 +53,7 @@ Q 6.184238 76.013721 6.184238 80.362893
 L 6.184238 179.089107 
 Q 6.184238 183.438279 10.159988 183.438279 
 z
-" clip-path="url(#p4ea2bd8806)" style="fill: #f7f8fa; stroke: #374151; stroke-width: 0.95; stroke-linejoin: miter"/>
+" clip-path="url(#p30075308cc)" style="fill: #f7f8fa; stroke: #374151; stroke-width: 0.95; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 132.613088 183.438279 
@@ -66,7 +66,7 @@ Q 128.637338 76.013721 128.637338 80.362893
 L 128.637338 179.089107 
 Q 128.637338 183.438279 132.613088 183.438279 
 z
-" clip-path="url(#p4ea2bd8806)" style="fill: #ebf3fa; stroke: #1f4e79; stroke-width: 0.95; stroke-linejoin: miter"/>
+" clip-path="url(#p30075308cc)" style="fill: #ebf3fa; stroke: #1f4e79; stroke-width: 0.95; stroke-linejoin: miter"/>
    </g>
    <g id="patch_5">
     <path d="M 262.620113 126.029203 
@@ -79,7 +79,7 @@ Q 258.644363 36.001334 258.644363 40.350507
 L 258.644363 121.680031 
 Q 258.644363 126.029203 262.620113 126.029203 
 z
-" clip-path="url(#p4ea2bd8806)" style="fill: #ecf7ee; stroke: #2e7d32; stroke-width: 0.95; stroke-linejoin: miter"/>
+" clip-path="url(#p30075308cc)" style="fill: #ecf7ee; stroke: #2e7d32; stroke-width: 0.95; stroke-linejoin: miter"/>
    </g>
    <g id="patch_6">
     <path d="M 262.620113 236.498183 
@@ -92,7 +92,7 @@ Q 258.644363 140.381472 258.644363 144.730645
 L 258.644363 232.14901 
 Q 258.644363 236.498183 262.620113 236.498183 
 z
-" clip-path="url(#p4ea2bd8806)" style="fill: #fcf6ec; stroke: #c9943e; stroke-width: 0.95; stroke-linejoin: miter"/>
+" clip-path="url(#p30075308cc)" style="fill: #fcf6ec; stroke: #c9943e; stroke-width: 0.95; stroke-linejoin: miter"/>
    </g>
    <g id="patch_7">
     <path d="M 503.152988 127.768872 
@@ -105,7 +105,7 @@ Q 499.177238 28.172824 499.177238 32.521997
 L 499.177238 123.4197 
 Q 499.177238 127.768872 503.152988 127.768872 
 z
-" clip-path="url(#p4ea2bd8806)" style="fill: #ebf3fa; stroke: #1f4e79; stroke-width: 0.95; stroke-linejoin: miter"/>
+" clip-path="url(#p30075308cc)" style="fill: #ebf3fa; stroke: #1f4e79; stroke-width: 0.95; stroke-linejoin: miter"/>
    </g>
    <g id="patch_8">
     <path d="M 503.152988 236.498183 
@@ -118,7 +118,7 @@ Q 499.177238 146.470314 499.177238 150.819486
 L 499.177238 232.14901 
 Q 499.177238 236.498183 503.152988 236.498183 
 z
-" clip-path="url(#p4ea2bd8806)" style="fill: #f7f8fa; stroke: #222222; stroke-width: 0.95; stroke-linejoin: miter"/>
+" clip-path="url(#p30075308cc)" style="fill: #f7f8fa; stroke: #222222; stroke-width: 0.95; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
     <text style="font-weight: 700; font-size: 8.1px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #111827" x="57.272625" y="93.134948" transform="rotate(-0 57.272625 93.134948)">输入程序 / 流水线 (SSA IR)</text>
@@ -126,7 +126,7 @@ z
    <g id="line2d_1">
     <path d="M 13.539375 101.021462 
 L 101.005875 101.021462 
-" clip-path="url(#p4ea2bd8806)" style="fill: none; stroke: #374151; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
+" clip-path="url(#p30075308cc)" style="fill: none; stroke: #374151; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
    </g>
    <g id="text_2">
     <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(25.673254 128.298236)">未经修改 C/C++ 源码</text>
@@ -143,7 +143,7 @@ L 101.005875 101.021462
    <g id="line2d_2">
     <path d="M 135.992475 101.021462 
 L 224.254125 101.021462 
-" clip-path="url(#p4ea2bd8806)" style="fill: none; stroke: #1f4e79; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
+" clip-path="url(#p30075308cc)" style="fill: none; stroke: #1f4e79; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
    </g>
    <g id="text_5">
     <!-- 雅可比回代 $\partial\mathrm{off}/\partial iv_r$ -->
@@ -176,7 +176,7 @@ L 224.254125 101.021462
    <g id="line2d_3">
     <path d="M 265.9995 61.009076 
 L 469.5579 61.009076 
-" clip-path="url(#p4ea2bd8806)" style="fill: none; stroke: #2e7d32; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
+" clip-path="url(#p30075308cc)" style="fill: none; stroke: #2e7d32; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
    </g>
    <g id="text_7">
     <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(264.743997 79.250228)">• 正向同态：矩形/扁平双线性、前缀同态、原位三角算子、4D 缩并</text>
@@ -241,7 +241,7 @@ L 469.5579 61.009076
    <g id="line2d_4">
     <path d="M 265.9995 165.389214 
 L 469.5579 165.389214 
-" clip-path="url(#p4ea2bd8806)" style="fill: none; stroke: #c9943e; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
+" clip-path="url(#p30075308cc)" style="fill: none; stroke: #c9943e; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
    </g>
    <g id="text_9">
     <!-- • 存活三谓词：LeafBreak (asm 屏障) $\wedge$ EscapeRooted $\wedge$ NoDomEq -->
@@ -365,7 +365,7 @@ L 469.5579 165.389214
    <g id="line2d_5">
     <path d="M 506.532375 53.180566 
 L 628.985475 53.180566 
-" clip-path="url(#p4ea2bd8806)" style="fill: none; stroke: #1f4e79; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
+" clip-path="url(#p30075308cc)" style="fill: none; stroke: #1f4e79; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
    </g>
    <g id="text_11">
     <!-- • 单算子 $(o,e)$ 下凸包极点筛选 -->
@@ -424,7 +424,7 @@ L 628.985475 53.180566
    <g id="line2d_6">
     <path d="M 506.532375 171.478055 
 L 628.985475 171.478055 
-" clip-path="url(#p4ea2bd8806)" style="fill: none; stroke: #222222; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
+" clip-path="url(#p30075308cc)" style="fill: none; stroke: #222222; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
    </g>
    <g id="text_13">
     <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(525.56239 190.137925)">• x86_64 (AVX2 / AVX-512)</text>
@@ -555,7 +555,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="p4ea2bd8806">
+  <clipPath id="p30075308cc">
    <rect x="3.6" y="3.6" width="636.12" height="252.252"/>
   </clipPath>
  </defs>
