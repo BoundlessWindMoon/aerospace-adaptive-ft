@@ -1,0 +1,562 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="643.32pt" height="259.452pt" viewBox="0 0 643.32 259.452" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-03T21:59:07.500680</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.8, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 259.452 
+L 643.32 259.452 
+L 643.32 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 124.661588 248.675866 
+L 480.888788 248.675866 
+Q 486.057263 248.675866 486.057263 243.021941 
+L 486.057263 16.430059 
+Q 486.057263 10.776134 480.888788 10.776134 
+L 124.661588 10.776134 
+Q 119.493113 10.776134 119.493113 16.430059 
+L 119.493113 243.021941 
+Q 119.493113 248.675866 124.661588 248.675866 
+z
+" clip-path="url(#p4ea2bd8806)" style="fill: #fafbfd; stroke-dasharray: 4.255,1.84; stroke-dashoffset: 0; stroke: #1f4e79; stroke-width: 1.15; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 10.159988 183.438279 
+L 104.385262 183.438279 
+Q 108.361013 183.438279 108.361013 179.089107 
+L 108.361013 80.362893 
+Q 108.361013 76.013721 104.385262 76.013721 
+L 10.159988 76.013721 
+Q 6.184238 76.013721 6.184238 80.362893 
+L 6.184238 179.089107 
+Q 6.184238 183.438279 10.159988 183.438279 
+z
+" clip-path="url(#p4ea2bd8806)" style="fill: #f7f8fa; stroke: #374151; stroke-width: 0.95; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 132.613088 183.438279 
+L 227.633512 183.438279 
+Q 231.609262 183.438279 231.609262 179.089107 
+L 231.609262 80.362893 
+Q 231.609262 76.013721 227.633512 76.013721 
+L 132.613088 76.013721 
+Q 128.637338 76.013721 128.637338 80.362893 
+L 128.637338 179.089107 
+Q 128.637338 183.438279 132.613088 183.438279 
+z
+" clip-path="url(#p4ea2bd8806)" style="fill: #ebf3fa; stroke: #1f4e79; stroke-width: 0.95; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 262.620113 126.029203 
+L 472.937288 126.029203 
+Q 476.913038 126.029203 476.913038 121.680031 
+L 476.913038 40.350507 
+Q 476.913038 36.001334 472.937288 36.001334 
+L 262.620113 36.001334 
+Q 258.644363 36.001334 258.644363 40.350507 
+L 258.644363 121.680031 
+Q 258.644363 126.029203 262.620113 126.029203 
+z
+" clip-path="url(#p4ea2bd8806)" style="fill: #ecf7ee; stroke: #2e7d32; stroke-width: 0.95; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 262.620113 236.498183 
+L 472.937288 236.498183 
+Q 476.913038 236.498183 476.913038 232.14901 
+L 476.913038 144.730645 
+Q 476.913038 140.381472 472.937288 140.381472 
+L 262.620113 140.381472 
+Q 258.644363 140.381472 258.644363 144.730645 
+L 258.644363 232.14901 
+Q 258.644363 236.498183 262.620113 236.498183 
+z
+" clip-path="url(#p4ea2bd8806)" style="fill: #fcf6ec; stroke: #c9943e; stroke-width: 0.95; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 503.152988 127.768872 
+L 632.364863 127.768872 
+Q 636.340613 127.768872 636.340613 123.4197 
+L 636.340613 32.521997 
+Q 636.340613 28.172824 632.364863 28.172824 
+L 503.152988 28.172824 
+Q 499.177238 28.172824 499.177238 32.521997 
+L 499.177238 123.4197 
+Q 499.177238 127.768872 503.152988 127.768872 
+z
+" clip-path="url(#p4ea2bd8806)" style="fill: #ebf3fa; stroke: #1f4e79; stroke-width: 0.95; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 503.152988 236.498183 
+L 632.364863 236.498183 
+Q 636.340613 236.498183 636.340613 232.14901 
+L 636.340613 150.819486 
+Q 636.340613 146.470314 632.364863 146.470314 
+L 503.152988 146.470314 
+Q 499.177238 146.470314 499.177238 150.819486 
+L 499.177238 232.14901 
+Q 499.177238 236.498183 503.152988 236.498183 
+z
+" clip-path="url(#p4ea2bd8806)" style="fill: #f7f8fa; stroke: #222222; stroke-width: 0.95; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 8.1px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #111827" x="57.272625" y="93.134948" transform="rotate(-0 57.272625 93.134948)">输入程序 / 流水线 (SSA IR)</text>
+   </g>
+   <g id="line2d_1">
+    <path d="M 13.539375 101.021462 
+L 101.005875 101.021462 
+" clip-path="url(#p4ea2bd8806)" style="fill: none; stroke: #374151; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(25.673254 128.298236)">未经修改 C/C++ 源码</text>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(14.59659 138.126145)">• PolyBench/C 科学计算核</text>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(13.390883 147.471557)">• ESA OBPMark 遥感定标链</text>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(11.876926 156.78272)">• 星上 CNN 与 GNC 导航滤波</text>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 8.8px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #1f4e79" x="302.775188" y="26.018213" transform="rotate(-0 302.775188 26.018213)">编译期可校验性自动识别与抗消除冗余合成 (AdaptiveFTPass)</text>
+   </g>
+   <g id="text_4">
+    <text style="font-weight: 700; font-size: 8.1px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #1f4e79" x="180.1233" y="92.944472" transform="rotate(-0 180.1233 92.944472)">递归 SCEV 坐标偏导</text>
+   </g>
+   <g id="line2d_2">
+    <path d="M 135.992475 101.021462 
+L 224.254125 101.021462 
+" clip-path="url(#p4ea2bd8806)" style="fill: none; stroke: #1f4e79; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
+   </g>
+   <g id="text_5">
+    <!-- 雅可比回代 $\partial\mathrm{off}/\partial iv_r$ -->
+    <g style="fill: #374151" transform="translate(148.9558 128.568415)">
+     <text>
+      <tspan x="0" y="-0.921875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">雅</tspan>
+      <tspan x="6.843735" y="-0.921875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">可</tspan>
+      <tspan x="13.687469" y="-0.921875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">比</tspan>
+      <tspan x="20.531204" y="-0.921875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">回</tspan>
+      <tspan x="27.374939" y="-0.921875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">代</tspan>
+      <tspan x="34.218674" y="-0.921875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="35.751663" y="-0.921875" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">∂</tspan>
+      <tspan x="39.306656" y="-0.921875" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">o</tspan>
+      <tspan x="43.512894" y="-0.921875" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">f</tspan>
+      <tspan x="45.933243" y="-0.921875" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">f</tspan>
+      <tspan x="48.353592" y="-0.921875" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">/</tspan>
+      <tspan x="50.669876" y="-0.921875" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">∂</tspan>
+      <tspan x="54.224869" y="-0.921875" style="font-style: oblique; font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">i</tspan>
+      <tspan x="56.134964" y="-0.921875" style="font-style: oblique; font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">v</tspan>
+      <tspan x="60.203568" y="0.226562" style="font-style: oblique; font-size: 4.795px; font-family: 'DejaVu Sans'; fill: #374151">r</tspan>
+     </text>
+    </g>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(144.530593 137.890216)">三角/逆序循环真实步长</text>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(142.4483 147.201378)">算术树与环逆元存在检验</text>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(145.8733 156.512541)">自动降阶与条件数判据</text>
+   </g>
+   <g id="text_6">
+    <text style="font-weight: 700; font-size: 8.1px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #2e7d32" x="367.7787" y="53.049156" transform="rotate(-0 367.7787 53.049156)">路径 A：编译期不变量自动合成（6 结构族 / 14 负载）</text>
+   </g>
+   <g id="line2d_3">
+    <path d="M 265.9995 61.009076 
+L 469.5579 61.009076 
+" clip-path="url(#p4ea2bd8806)" style="fill: none; stroke: #2e7d32; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(264.743997 79.250228)">• 正向同态：矩形/扁平双线性、前缀同态、原位三角算子、4D 缩并</text>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(265.568138 88.56139)">• 谱特征模：符号提取系数的 1D/2D/3D 乒乓 Stencil 正弦谱 + 极值</text>
+    <!-- • 逆映射验算：原位 LU / Cholesky / 耦合回代 ($O(N^2)$ 验 $O(N^3)$) -->
+    <g style="fill: #374151" transform="translate(270.9197 98.982039)">
+     <text>
+      <tspan x="0" y="-0.678125" style="font-size: 6.85px; font-family: 'DejaVu Sans Display'; fill: #374151">•</tspan>
+      <tspan x="4.055176" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="5.588165" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">逆</tspan>
+      <tspan x="12.4319" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">映</tspan>
+      <tspan x="19.275635" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">射</tspan>
+      <tspan x="26.11937" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">验</tspan>
+      <tspan x="32.963104" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">算</tspan>
+      <tspan x="39.806839" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">：</tspan>
+      <tspan x="46.650574" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">原</tspan>
+      <tspan x="53.494308" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">位</tspan>
+      <tspan x="60.338043" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="61.871033" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">L</tspan>
+      <tspan x="65.587173" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">U</tspan>
+      <tspan x="70.521515" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="72.054504" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">/</tspan>
+      <tspan x="74.737244" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="76.270233" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">C</tspan>
+      <tspan x="80.636536" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">h</tspan>
+      <tspan x="84.79068" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">o</tspan>
+      <tspan x="88.937988" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">l</tspan>
+      <tspan x="90.881607" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">e</tspan>
+      <tspan x="94.673035" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">s</tspan>
+      <tspan x="97.8759" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">k</tspan>
+      <tspan x="101.653641" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">y</tspan>
+      <tspan x="105.219223" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="106.752213" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">/</tspan>
+      <tspan x="109.434952" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="110.967941" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">耦</tspan>
+      <tspan x="117.811676" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">合</tspan>
+      <tspan x="124.655411" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">回</tspan>
+      <tspan x="131.499146" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">代</tspan>
+      <tspan x="138.34288" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="139.87587" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">(</tspan>
+      <tspan x="161.852906" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="163.385896" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">验</tspan>
+      <tspan x="170.22963" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="191.42647" y="-0.678125" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">)</tspan>
+      <tspan x="142.189056" y="-0.678125" style="font-style: oblique; font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">O</tspan>
+      <tspan x="150.282623" y="-0.678125" style="font-style: oblique; font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">N</tspan>
+      <tspan x="171.76262" y="-0.678125" style="font-style: oblique; font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">O</tspan>
+      <tspan x="179.856187" y="-0.678125" style="font-style: oblique; font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">N</tspan>
+      <tspan x="147.600433" y="-0.678125" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">(</tspan>
+      <tspan x="159.170716" y="-0.678125" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">)</tspan>
+      <tspan x="177.173997" y="-0.678125" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">(</tspan>
+      <tspan x="188.74428" y="-0.678125" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">)</tspan>
+      <tspan x="155.917451" y="-3.357812" style="font-size: 4.795px; font-family: 'DejaVu Sans'; fill: #374151">2</tspan>
+      <tspan x="185.491014" y="-3.357812" style="font-size: 4.795px; font-family: 'DejaVu Sans'; fill: #374151">3</tspan>
+     </text>
+    </g>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(274.122075 108.416758)">实测：FP64 SDC 14/14 全 0.00%，规模收敛 1.001×–1.239×</text>
+   </g>
+   <g id="text_8">
+    <text style="font-weight: 700; font-size: 8.1px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #8a5a10" x="367.7787" y="157.312223" transform="rotate(-0 367.7787 157.312223)">路径 B：抗消除同构向量化冗余（互斥兜底与高档加固）</text>
+   </g>
+   <g id="line2d_4">
+    <path d="M 265.9995 165.389214 
+L 469.5579 165.389214 
+" clip-path="url(#p4ea2bd8806)" style="fill: none; stroke: #c9943e; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
+   </g>
+   <g id="text_9">
+    <!-- • 存活三谓词：LeafBreak (asm 屏障) $\wedge$ EscapeRooted $\wedge$ NoDomEq -->
+    <g style="fill: #374151" transform="translate(263.5902 187.100728)">
+     <text>
+      <tspan x="0" y="-0.875" style="font-size: 6.85px; font-family: 'DejaVu Sans Display'; fill: #374151">•</tspan>
+      <tspan x="4.055176" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="5.588165" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">存</tspan>
+      <tspan x="12.4319" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">活</tspan>
+      <tspan x="19.275635" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">三</tspan>
+      <tspan x="26.11937" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">谓</tspan>
+      <tspan x="32.963104" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">词</tspan>
+      <tspan x="39.806839" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">：</tspan>
+      <tspan x="46.650574" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">L</tspan>
+      <tspan x="50.366714" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">e</tspan>
+      <tspan x="54.158142" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">a</tspan>
+      <tspan x="58.011169" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">f</tspan>
+      <tspan x="60.235382" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">B</tspan>
+      <tspan x="64.73172" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">r</tspan>
+      <tspan x="67.387085" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">e</tspan>
+      <tspan x="71.178513" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">a</tspan>
+      <tspan x="75.03154" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">k</tspan>
+      <tspan x="78.80928" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="80.34227" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">(</tspan>
+      <tspan x="82.655457" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">a</tspan>
+      <tspan x="86.508484" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">s</tspan>
+      <tspan x="89.711349" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">m</tspan>
+      <tspan x="96.048645" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="97.581635" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">屏</tspan>
+      <tspan x="104.425369" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">障</tspan>
+      <tspan x="111.269104" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">)</tspan>
+      <tspan x="113.582291" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="120.147324" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="121.680313" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">E</tspan>
+      <tspan x="125.711273" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">s</tspan>
+      <tspan x="128.914139" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">c</tspan>
+      <tspan x="132.404449" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">a</tspan>
+      <tspan x="136.257477" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">p</tspan>
+      <tspan x="140.500595" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">e</tspan>
+      <tspan x="144.292023" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">R</tspan>
+      <tspan x="148.637802" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">o</tspan>
+      <tspan x="152.78511" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">o</tspan>
+      <tspan x="156.932419" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">t</tspan>
+      <tspan x="159.512497" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">e</tspan>
+      <tspan x="163.303925" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">d</tspan>
+      <tspan x="167.547043" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="174.112076" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="175.645065" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">N</tspan>
+      <tspan x="180.593094" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">o</tspan>
+      <tspan x="184.740402" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">D</tspan>
+      <tspan x="189.448898" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">o</tspan>
+      <tspan x="193.596207" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">m</tspan>
+      <tspan x="199.933502" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">E</tspan>
+      <tspan x="203.964462" y="-0.875" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">q</tspan>
+      <tspan x="115.11528" y="-0.875" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">∧</tspan>
+      <tspan x="169.080032" y="-0.875" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">∧</tspan>
+     </text>
+    </g>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(271.795216 196.457828)">• 数据通路：保留自动向量化宽通道同构 DMR/TMR + 自检表决</text>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(269.788915 205.866261)">• 控制与地址（高档）：i32/i64 寻址下标与分支比较三模多数决</text>
+    <!-- • 机器码审计：通道加权判据 LaneOps(Prot) / LaneOps(Base) $\geq$ ways -->
+    <g style="fill: #374151" transform="translate(259.17195 215.703289)">
+     <text>
+      <tspan x="0" y="-0.859375" style="font-size: 6.85px; font-family: 'DejaVu Sans Display'; fill: #374151">•</tspan>
+      <tspan x="4.055176" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="5.588165" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">机</tspan>
+      <tspan x="12.4319" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">器</tspan>
+      <tspan x="19.275635" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">码</tspan>
+      <tspan x="26.11937" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">审</tspan>
+      <tspan x="32.963104" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">计</tspan>
+      <tspan x="39.806839" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">：</tspan>
+      <tspan x="46.650574" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">通</tspan>
+      <tspan x="53.494308" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">道</tspan>
+      <tspan x="60.338043" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">加</tspan>
+      <tspan x="67.181778" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">权</tspan>
+      <tspan x="74.025513" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">判</tspan>
+      <tspan x="80.869247" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">据</tspan>
+      <tspan x="87.712982" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="89.245972" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">L</tspan>
+      <tspan x="92.962112" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">a</tspan>
+      <tspan x="96.81514" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">n</tspan>
+      <tspan x="100.989822" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">e</tspan>
+      <tspan x="104.78125" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">O</tspan>
+      <tspan x="109.859299" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">p</tspan>
+      <tspan x="114.102417" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">s</tspan>
+      <tspan x="117.305283" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">(</tspan>
+      <tspan x="119.618469" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">P</tspan>
+      <tspan x="123.950546" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">r</tspan>
+      <tspan x="126.605911" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">o</tspan>
+      <tspan x="130.75322" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">t</tspan>
+      <tspan x="133.333298" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">)</tspan>
+      <tspan x="135.646484" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="137.179474" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">/</tspan>
+      <tspan x="139.862213" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="141.395203" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">L</tspan>
+      <tspan x="145.111343" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">a</tspan>
+      <tspan x="148.964371" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">n</tspan>
+      <tspan x="153.139053" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">e</tspan>
+      <tspan x="156.930481" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">O</tspan>
+      <tspan x="162.00853" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">p</tspan>
+      <tspan x="166.251648" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">s</tspan>
+      <tspan x="169.454514" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">(</tspan>
+      <tspan x="171.7677" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">B</tspan>
+      <tspan x="176.264038" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">a</tspan>
+      <tspan x="180.117065" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">s</tspan>
+      <tspan x="183.319931" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">e</tspan>
+      <tspan x="187.111359" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">)</tspan>
+      <tspan x="189.424545" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="199.396866" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="200.929855" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">w</tspan>
+      <tspan x="206.418533" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">a</tspan>
+      <tspan x="210.271561" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">y</tspan>
+      <tspan x="213.837143" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">s</tspan>
+      <tspan x="192.296951" y="-0.859375" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">≥</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_10">
+    <text style="font-weight: 700; font-size: 8.1px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #1f4e79" x="567.758925" y="45.103575" transform="rotate(-0 567.758925 45.103575)">流水线与轨道自适应调度</text>
+   </g>
+   <g id="line2d_5">
+    <path d="M 506.532375 53.180566 
+L 628.985475 53.180566 
+" clip-path="url(#p4ea2bd8806)" style="fill: none; stroke: #1f4e79; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
+   </g>
+   <g id="text_11">
+    <!-- • 单算子 $(o,e)$ 下凸包极点筛选 -->
+    <g style="fill: #374151" transform="translate(520.528175 72.105248)">
+     <text>
+      <tspan x="0" y="-0.859375" style="font-size: 6.85px; font-family: 'DejaVu Sans Display'; fill: #374151">•</tspan>
+      <tspan x="4.055176" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="5.588165" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">单</tspan>
+      <tspan x="12.4319" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">算</tspan>
+      <tspan x="19.275635" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">子</tspan>
+      <tspan x="26.11937" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="44.977493" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="46.510483" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">下</tspan>
+      <tspan x="53.354218" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">凸</tspan>
+      <tspan x="60.197952" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">包</tspan>
+      <tspan x="67.041687" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">极</tspan>
+      <tspan x="73.885422" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">点</tspan>
+      <tspan x="80.729156" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">筛</tspan>
+      <tspan x="87.572891" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">选</tspan>
+      <tspan x="27.652359" y="-0.859375" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">(</tspan>
+      <tspan x="34.540787" y="-0.859375" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">,</tspan>
+      <tspan x="42.295303" y="-0.859375" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">)</tspan>
+      <tspan x="30.334549" y="-0.859375" style="font-style: oblique; font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">o</tspan>
+      <tspan x="38.065567" y="-0.859375" style="font-style: oblique; font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">e</tspan>
+     </text>
+    </g>
+    <!-- • 端到端风险权重 $e_i w_i$ 分配 -->
+    <g style="fill: #374151" transform="translate(526.179425 81.41641)">
+     <text>
+      <tspan x="0" y="-0.84375" style="font-size: 6.85px; font-family: 'DejaVu Sans Display'; fill: #374151">•</tspan>
+      <tspan x="4.055176" y="-0.84375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="5.588165" y="-0.84375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">端</tspan>
+      <tspan x="12.4319" y="-0.84375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">到</tspan>
+      <tspan x="19.275635" y="-0.84375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">端</tspan>
+      <tspan x="26.11937" y="-0.84375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">风</tspan>
+      <tspan x="32.963104" y="-0.84375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">险</tspan>
+      <tspan x="39.806839" y="-0.84375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">权</tspan>
+      <tspan x="46.650574" y="-0.84375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">重</tspan>
+      <tspan x="53.494308" y="-0.84375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="67.936844" y="-0.84375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="69.469833" y="-0.84375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">分</tspan>
+      <tspan x="76.313568" y="-0.84375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">配</tspan>
+      <tspan x="55.027298" y="-0.84375" style="font-style: oblique; font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">e</tspan>
+      <tspan x="60.785507" y="-0.84375" style="font-style: oblique; font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">w</tspan>
+      <tspan x="59.257034" y="0.304688" style="font-style: oblique; font-size: 4.795px; font-family: 'DejaVu Sans'; fill: #374151">i</tspan>
+      <tspan x="66.408371" y="0.304688" style="font-style: oblique; font-size: 4.795px; font-family: 'DejaVu Sans'; fill: #374151">i</tspan>
+     </text>
+    </g>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(520.280933 90.84308)">  (OBPMark 优先级反转 13.6×)</text>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(523.527726 100.154242)">• 星历先验 + SPRT 变点检测</text>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(517.370753 109.465405)">• 多核总能耗降低 50.4%–52.8%</text>
+   </g>
+   <g id="text_12">
+    <text style="font-weight: 700; font-size: 8.1px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #111827" x="567.758925" y="163.401065" transform="rotate(-0 567.758925 163.401065)">跨架构代码生成与验证</text>
+   </g>
+   <g id="line2d_6">
+    <path d="M 506.532375 171.478055 
+L 628.985475 171.478055 
+" clip-path="url(#p4ea2bd8806)" style="fill: none; stroke: #222222; stroke-opacity: 0.45; stroke-width: 0.55; stroke-linecap: square"/>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(525.56239 190.137925)">• x86_64 (AVX2 / AVX-512)</text>
+    <!--   L1$\rightarrow$L3$\rightarrow$DRAM Roofline 实证 -->
+    <g style="fill: #374151" transform="translate(519.158175 199.449087)">
+     <text>
+      <tspan x="0" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="1.53299" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="3.065979" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">L</tspan>
+      <tspan x="6.78212" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">1</tspan>
+      <tspan x="19.01973" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">L</tspan>
+      <tspan x="22.73587" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">3</tspan>
+      <tspan x="34.97348" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">D</tspan>
+      <tspan x="39.681976" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">R</tspan>
+      <tspan x="44.027756" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">A</tspan>
+      <tspan x="48.188751" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">M</tspan>
+      <tspan x="53.745865" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="55.278854" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">R</tspan>
+      <tspan x="59.624634" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">o</tspan>
+      <tspan x="63.771942" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">o</tspan>
+      <tspan x="67.91925" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">f</tspan>
+      <tspan x="70.143463" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">l</tspan>
+      <tspan x="72.087082" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">i</tspan>
+      <tspan x="73.969101" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">n</tspan>
+      <tspan x="78.143784" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">e</tspan>
+      <tspan x="81.935211" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151"> </tspan>
+      <tspan x="83.468201" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">实</tspan>
+      <tspan x="90.311935" y="-0.859375" style="font-size: 6.85px; font-family: 'Noto Sans CJK SC'; fill: #374151">证</tspan>
+      <tspan x="11.919815" y="-0.859375" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">→</tspan>
+      <tspan x="27.873566" y="-0.859375" style="font-size: 6.85px; font-family: 'DejaVu Sans'; fill: #374151">→</tspan>
+     </text>
+    </g>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(524.07305 208.974547)">• RISC-V (rv64gc / rv64gcv)</text>
+    <text style="font-size: 6.85px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; fill: #374151" transform="translate(514.947566 218.459528)">  QEMU 注错 + RVV VLEN=128..512</text>
+   </g>
+   <g id="text_14">
+    <g id="patch_9">
+     <path d="M 232.44015 84.440103 
+L 253.44015 84.440103 
+Q 254.49015 84.440103 254.49015 83.390103 
+L 254.49015 76.299322 
+Q 254.49015 75.249322 253.44015 75.249322 
+L 232.44015 75.249322 
+Q 231.39015 75.249322 231.39015 76.299322 
+L 231.39015 83.390103 
+Q 231.39015 84.440103 232.44015 84.440103 
+z
+" style="fill: #ffffff; opacity: 0.85"/>
+    </g>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #2e7d32" x="242.94015" y="81.885103" transform="rotate(-0 242.94015 81.885103)">可降阶</text>
+   </g>
+   <g id="text_15">
+    <g id="patch_10">
+     <path d="M 232.44015 186.645655 
+L 253.44015 186.645655 
+Q 254.49015 186.645655 254.49015 185.595655 
+L 254.49015 178.504874 
+Q 254.49015 177.454874 253.44015 177.454874 
+L 232.44015 177.454874 
+Q 231.39015 177.454874 231.39015 178.504874 
+L 231.39015 185.595655 
+Q 231.39015 186.645655 232.44015 186.645655 
+z
+" style="fill: #ffffff; opacity: 0.85"/>
+    </g>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Noto Sans CJK SC', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #8a5a10" x="242.94015" y="184.090655" transform="rotate(-0 242.94015 184.090655)">不可约</text>
+   </g>
+   <g id="patch_11">
+    <path d="M 108.970867 129.726 
+Q 118.498627 129.726 126.951897 129.726 
+" style="fill: none; stroke: #111827; stroke-width: 1.05; stroke-linecap: round"/>
+    <path d="M 122.651897 127.318 
+L 126.951897 129.726 
+L 122.651897 132.134 
+z
+" style="fill: #111827; stroke: #111827; stroke-width: 1.05; stroke-linecap: round"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 231.646414 108.758577 
+Q 245.125517 95.586263 257.836144 83.164933 
+" style="fill: none; stroke: #2e7d32; stroke-width: 1.05; stroke-linecap: round"/>
+    <path d="M 253.077787 84.448094 
+L 257.836144 83.164933 
+L 256.44379 87.892492 
+z
+" style="fill: #2e7d32; stroke: #2e7d32; stroke-width: 1.05; stroke-linecap: round"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 231.457139 150.870002 
+Q 245.12815 168.217873 258.134098 184.721811 
+" style="fill: none; stroke: #8a5a10; stroke-width: 1.05; stroke-linecap: round"/>
+    <path d="M 257.363894 179.854034 
+L 258.134098 184.721811 
+L 253.581283 182.834925 
+z
+" style="fill: #8a5a10; stroke: #8a5a10; stroke-width: 1.05; stroke-linecap: round"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 477.524202 79.710517 
+Q 488.046435 79.710517 497.494177 79.710517 
+" style="fill: none; stroke: #1f4e79; stroke-width: 1.05; stroke-linecap: round"/>
+    <path d="M 493.194177 77.302517 
+L 497.494177 79.710517 
+L 493.194177 82.118517 
+z
+" style="fill: #1f4e79; stroke: #1f4e79; stroke-width: 1.05; stroke-linecap: round"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 476.095575 185.22127 
+Q 488.044994 145.383499 499.685706 106.574918 
+" style="fill: none; stroke: #1f4e79; stroke-width: 1.05; stroke-linecap: round"/>
+    <path d="M 496.143815 110.001793 
+L 499.685706 106.574918 
+L 500.756767 111.385457 
+z
+" style="fill: #1f4e79; stroke: #1f4e79; stroke-width: 1.05; stroke-linecap: round"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 567.758925 128.245519 
+Q 567.758925 137.118654 567.758925 144.917299 
+" style="fill: none; stroke: #111827; stroke-width: 1.05; stroke-linecap: round"/>
+    <path d="M 570.166925 140.617299 
+L 567.758925 144.917299 
+L 565.350925 140.617299 
+z
+" style="fill: #111827; stroke: #111827; stroke-width: 1.05; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p4ea2bd8806">
+   <rect x="3.6" y="3.6" width="636.12" height="252.252"/>
+  </clipPath>
+ </defs>
+</svg>

@@ -1,0 +1,8 @@
+kernel,policy,clean_p50_us,ov_x
+pb_seidel2d,native_fair_o3,1531.49,1.0
+pb_seidel2d,unified_dmr,1602.1,1.046
+pb_seidel2d,vec_tmr,1755.82,1.146
+pb_seidel2d,deadline_gated_fast_state,1610.48,1.052
+pb_seidel2d,gate_fast_clean_dlperf,1609.52,1.051
+pb_seidel2d,gate_tmr_clean_dlperf,1755.67,1.146
+pb_seidel2d,gate_cold_repair_episode,3226.24,2.107

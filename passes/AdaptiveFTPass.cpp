@@ -136,6 +136,17 @@ static cl::opt<bool> AtftABFTColCheck(
              "(drops the O(n^2) snapshot; see docs/HANDOFF.md section 9)"),
     cl::init(false));
 
+static cl::opt<bool> AtftABFTExt(
+    "atft-abft-ext",
+    cl::desc("Enable generalized SCEV stride/triangular/batched-contraction/spectral-stencil "
+             "verification synthesis"),
+    cl::init(false));
+
+static cl::opt<unsigned> AtftRvvVlen(
+    "atft-rvv-vlen",
+    cl::desc("RISC-V RVV 1.0 VLEN in bits when targeting riscv64 (0=scalar rv64gc, 128/256/512=rv64gcv)"),
+    cl::init(0));
+
 static cl::opt<bool> AtftLayerExclusive(
     "atft-layer-exclusive",
     cl::desc("Make the layers mutually exclusive: functions that got an algebraic "
@@ -146,6 +157,25 @@ static cl::opt<bool> AtftLayerExclusive(
 // 记录哪些函数真的插上了代数校验。分层判据说"搜到就进代数校验层，搜不到就回落
 // 指令冗余层"，但实现里两层一直是**叠加**的 —— 这个集合是把它改成互斥所需的。
 static std::set<const Function *> g_abftInserted;
+static std::set<std::string> g_abftInsertedNames;
+static std::set<std::string> g_factCondSafeNames;
+static std::set<std::string> g_dlFastNames;
+static std::set<std::string> g_dlTmrNames;
+static std::set<std::string> g_dlDispatcherNames;
+
+static cl::opt<bool> AtftCondGate(
+    "atft-cond-gate",
+    cl::desc("Condition-number gated dual-version dispatch for factorization/solver "
+             "kernels: O(N^2) inverse-map ABFT on well-conditioned inputs, auto-escalating "
+             "to Exact-TMR on ill-conditioned kappa(A)"),
+    cl::init(false));
+
+static cl::opt<bool> AtftDeadlineGate(
+    "atft-deadline-gate",
+    cl::desc("Deadline-aware dual-version dispatch for DMR-generic kernels: "
+             "detect+cold-reexecute fast path vs branch-free 3-way exact TMR path, "
+             "selected at runtime by calibrated repair tail latency vs per-call deadline"),
+    cl::init(false));
 
 static cl::opt<std::string> AtftDumpSums(
     "atft-dump-sums",
@@ -1528,6 +1558,1635 @@ static bool insertABFTForNest(Function &F, const std::vector<Loop *> &nest,
   return true;
 }
 
+// ============================================================================
+// 广义 SCEV 偏导数与多族代数/谱不变量自动合成（由 -atft-abft-ext 启用）
+// ============================================================================
+static const SCEV *scevEvalAtLoopStart(const SCEV *S, Loop *L, ScalarEvolution &SE) {
+  if (SE.isLoopInvariant(S, L)) return S;
+  if (auto *AR = dyn_cast<SCEVAddRecExpr>(S)) {
+    if (AR->getLoop() == L) return AR->getStart();
+    const SCEV *st = scevEvalAtLoopStart(AR->getStart(), L, SE);
+    const SCEV *sp = scevEvalAtLoopStart(AR->getStepRecurrence(SE), L, SE);
+    if (!st || !sp || !SE.isLoopInvariant(sp, AR->getLoop())) return nullptr;
+    return SE.getAddRecExpr(st, sp, AR->getLoop(), AR->getNoWrapFlags());
+  }
+  if (auto *Add = dyn_cast<SCEVAddExpr>(S)) {
+    SmallVector<const SCEV *, 4> ops;
+    for (const SCEV *op : Add->operands()) {
+      const SCEV *e = scevEvalAtLoopStart(op, L, SE);
+      if (!e) return nullptr;
+      ops.push_back(e);
+    }
+    return SE.getAddExpr(ops);
+  }
+  if (auto *Mul = dyn_cast<SCEVMulExpr>(S)) {
+    SmallVector<const SCEV *, 4> ops;
+    for (const SCEV *op : Mul->operands()) {
+      const SCEV *e = scevEvalAtLoopStart(op, L, SE);
+      if (!e) return nullptr;
+      ops.push_back(e);
+    }
+    return SE.getMulExpr(ops);
+  }
+  if (auto *SX = dyn_cast<SCEVSignExtendExpr>(S)) {
+    const SCEV *e = scevEvalAtLoopStart(SX->getOperand(), L, SE);
+    return e ? SE.getSignExtendExpr(e, SX->getType()) : nullptr;
+  }
+  if (auto *ZX = dyn_cast<SCEVZeroExtendExpr>(S)) {
+    const SCEV *e = scevEvalAtLoopStart(ZX->getOperand(), L, SE);
+    return e ? SE.getZeroExtendExpr(e, ZX->getType()) : nullptr;
+  }
+  return nullptr;
+}
+
+static const SCEV *scevByteStepExt(const SCEV *S, Loop *L, ScalarEvolution &SE) {
+  Type *I64 = Type::getInt64Ty(L->getHeader()->getContext());
+  if (SE.isLoopInvariant(S, L)) return SE.getZero(I64);
+  if (auto *AR = dyn_cast<SCEVAddRecExpr>(S)) {
+    if (!AR->isAffine()) return nullptr;
+    const SCEV *st = AR->getStepRecurrence(SE);
+    if (!SE.isLoopInvariant(st, L)) return nullptr;
+    if (AR->getLoop() == L) {
+      if (st->getType()->isPointerTy()) return nullptr;
+      return SE.getNoopOrSignExtend(st, I64);
+    }
+    return scevByteStepExt(AR->getStart(), L, SE);
+  }
+  if (auto *Add = dyn_cast<SCEVAddExpr>(S)) {
+    const SCEV *acc = SE.getZero(I64);
+    for (const SCEV *op : Add->operands()) {
+      const SCEV *d = scevByteStepExt(op, L, SE);
+      if (!d) return nullptr;
+      acc = SE.getAddExpr(acc, d);
+    }
+    return acc;
+  }
+  if (auto *Mul = dyn_cast<SCEVMulExpr>(S)) {
+    const SCEV *varOp = nullptr;
+    const SCEV *invProd = SE.getOne(I64);
+    for (const SCEV *op : Mul->operands()) {
+      if (SE.isLoopInvariant(op, L)) {
+        if (op->getType()->isPointerTy()) return nullptr;
+        invProd = SE.getMulExpr(invProd, SE.getNoopOrSignExtend(op, I64));
+      } else {
+        if (varOp) return nullptr; // 非线性项
+        varOp = op;
+      }
+    }
+    if (!varOp) return SE.getZero(I64);
+    const SCEV *dv = scevByteStepExt(varOp, L, SE);
+    if (!dv) return nullptr;
+    return SE.getMulExpr(invProd, dv);
+  }
+  if (auto *SX = dyn_cast<SCEVSignExtendExpr>(S))
+    return scevByteStepExt(SX->getOperand(), L, SE);
+  if (auto *ZX = dyn_cast<SCEVZeroExtendExpr>(S))
+    return scevByteStepExt(ZX->getOperand(), L, SE);
+  return nullptr;
+}
+
+static const SCEV *divideElemBytesSCEV(const SCEV *ByteStep, uint64_t elemBytes,
+                                       ScalarEvolution &SE) {
+  if (!ByteStep) return nullptr;
+  if (auto *C = dyn_cast<SCEVConstant>(ByteStep)) {
+    int64_t v = C->getAPInt().getSExtValue();
+    if (v % (int64_t)elemBytes != 0) return nullptr;
+    return SE.getConstant(ByteStep->getType(), v / (int64_t)elemBytes);
+  }
+  if (auto *Mul = dyn_cast<SCEVMulExpr>(ByteStep)) {
+    SmallVector<const SCEV *, 4> ops;
+    bool divided = false;
+    for (const SCEV *op : Mul->operands()) {
+      if (!divided) {
+        if (auto *C = dyn_cast<SCEVConstant>(op)) {
+          int64_t v = C->getAPInt().getSExtValue();
+          if (v % (int64_t)elemBytes == 0) {
+            ops.push_back(SE.getConstant(op->getType(), v / (int64_t)elemBytes));
+            divided = true;
+            continue;
+          }
+        }
+      }
+      ops.push_back(op);
+    }
+    if (divided) return SE.getMulExpr(ops);
+  }
+  if (auto *Add = dyn_cast<SCEVAddExpr>(ByteStep)) {
+    SmallVector<const SCEV *, 4> ops;
+    for (const SCEV *op : Add->operands()) {
+      const SCEV *d = divideElemBytesSCEV(op, elemBytes, SE);
+      if (!d) return nullptr;
+      ops.push_back(d);
+    }
+    return SE.getAddExpr(ops);
+  }
+  return nullptr;
+}
+
+static Value *elemStrideValExt(Value *Ptr, Loop *L, ScalarEvolution &SE,
+                               SCEVExpander &Exp, Instruction *InsertPt,
+                               unsigned elemBytes) {
+  if (!SE.isSCEVable(Ptr->getType())) return nullptr;
+  const SCEV *bs = scevByteStepExt(SE.getSCEV(Ptr), L, SE);
+  const SCEV *es = divideElemBytesSCEV(bs, elemBytes, SE);
+  if (!es || !SE.isLoopInvariant(es, L)) return nullptr;
+  if (!Exp.isSafeToExpand(es) || !Exp.isSafeToExpandAt(es, InsertPt)) return nullptr;
+  return Exp.expandCodeFor(es, Type::getInt64Ty(Ptr->getContext()), InsertPt);
+}
+
+static bool classifyRowColExt(Value *AccPtr, const std::vector<Loop *> &nest,
+                              const std::set<unsigned> &accDeps, ScalarEvolution &SE,
+                              unsigned elemBytes, unsigned &rowIdx, unsigned &colIdx) {
+  bool haveRow = false, haveCol = false;
+  for (unsigned d : accDeps) {
+    const SCEV *bs = scevByteStepExt(SE.getSCEV(AccPtr), nest[d], SE);
+    if (!bs || bs->isZero()) return false;
+    auto *C = dyn_cast<SCEVConstant>(bs);
+    bool isElem = C && C->getAPInt().getSExtValue() == (int64_t)elemBytes;
+    if (isElem) {
+      if (haveCol) return false;
+      colIdx = d;
+      haveCol = true;
+    } else {
+      if (haveRow) return false;
+      rowIdx = d;
+      haveRow = true;
+    }
+  }
+  return haveRow && haveCol;
+}
+
+static bool isLowerTriangularLoopJ(Loop *LoopJ, Loop *LoopI, ScalarEvolution &SE) {
+  const SCEV *BTC = SE.getBackedgeTakenCount(LoopJ);
+  if (isa<SCEVCouldNotCompute>(BTC)) return false;
+  bool bottomTested = LoopJ->getExitingBlock() &&
+                      LoopJ->getExitingBlock() == LoopJ->getLoopLatch();
+  const SCEV *TC = bottomTested ? SE.getAddExpr(BTC, SE.getOne(BTC->getType())) : BTC;
+  while (true) {
+    if (auto *SX = dyn_cast<SCEVSignExtendExpr>(TC)) TC = SX->getOperand();
+    else if (auto *ZX = dyn_cast<SCEVZeroExtendExpr>(TC)) TC = ZX->getOperand();
+    else break;
+  }
+  auto *AR = dyn_cast<SCEVAddRecExpr>(TC);
+  if (!AR || !AR->isAffine() || AR->getLoop() != LoopI) return false;
+  auto *S0 = dyn_cast<SCEVConstant>(AR->getStart());
+  auto *St = dyn_cast<SCEVConstant>(AR->getStepRecurrence(SE));
+  return S0 && St && S0->getAPInt().getSExtValue() == 1 &&
+         St->getAPInt().getSExtValue() == 1;
+}
+
+struct BilinearTermDesc {
+  LoadInst *loadA = nullptr;
+  LoadInst *loadB = nullptr;
+  Value *alpha = nullptr;
+};
+
+static bool matchSingleBilinearTerm(
+    Value *prod, const std::map<const Loop *, unsigned> &depthOf,
+    Loop *OuterLoop, unsigned rowIdx, unsigned colIdx, unsigned kIdx,
+    ScalarEvolution &SE, BilinearTermDesc &out) {
+  std::vector<Value *> factors;
+  std::vector<Value *> wl{prod};
+  while (!wl.empty()) {
+    Value *v = wl.back();
+    wl.pop_back();
+    if (auto *BO = dyn_cast<BinaryOperator>(v)) {
+      if (BO->getOpcode() == Instruction::FMul) {
+        wl.push_back(BO->getOperand(0));
+        wl.push_back(BO->getOperand(1));
+        continue;
+      }
+    }
+    factors.push_back(v);
+  }
+  LoadInst *la = nullptr, *lb = nullptr;
+  Value *sc = nullptr;
+  for (Value *f : factors) {
+    if (auto *LD = dyn_cast<LoadInst>(f)) {
+      AccessInfo ai;
+      if (!describeAccessSCEV(LD->getPointerOperand(), SE, depthOf, ai)) return false;
+      bool r = ai.idxDeps.count(rowIdx), c = ai.idxDeps.count(colIdx), k = ai.idxDeps.count(kIdx);
+      if (r && k && !c && !la) la = LD;
+      else if (c && k && !r && !lb) lb = LD;
+      else return false;
+    } else if (f->getType()->isDoubleTy() && OuterLoop->isLoopInvariant(f)) {
+      if (!sc) sc = f;
+      else return false;
+    } else {
+      return false;
+    }
+  }
+  if (!la || !lb) return false;
+  out.loadA = la;
+  out.loadB = lb;
+  out.alpha = sc;
+  return true;
+}
+
+static bool tryInsertBilinearExt(
+    Function &F, const std::vector<Loop *> &nest, StoreInst *SI, Value *term,
+    const AccessInfo &accAcc, const std::map<const Loop *, unsigned> &depthOf,
+    ScalarEvolution &SE, const DataLayout &DL) {
+  if (nest.size() != 3 || accAcc.idxDeps.size() != 2) return false;
+  int K = -1;
+  for (unsigned d = 0; d < 3; ++d)
+    if (!accAcc.idxDeps.count(d)) { K = (int)d; break; }
+  if (K < 0) return false;
+
+  LLVMContext &Ctx = F.getContext();
+  Type *F64 = Type::getDoubleTy(Ctx);
+  Type *I32 = Type::getInt32Ty(Ctx);
+  Type *I64 = Type::getInt64Ty(Ctx);
+  Type *PtrTy = PointerType::getUnqual(Ctx);
+  unsigned elemBytes = DL.getTypeAllocSize(F64);
+
+  unsigned rowIdx = 0, colIdx = 0;
+  if (!classifyRowColExt(SI->getPointerOperand(), nest, accAcc.idxDeps, SE,
+                         elemBytes, rowIdx, colIdx))
+    return false;
+
+  std::vector<BilinearTermDesc> bterms;
+  if (auto *BO = dyn_cast<BinaryOperator>(term)) {
+    if (BO->getOpcode() == Instruction::FAdd) {
+      BilinearTermDesc t1, t2;
+      if (matchSingleBilinearTerm(BO->getOperand(0), depthOf, nest.front(),
+                                  rowIdx, colIdx, (unsigned)K, SE, t1) &&
+          matchSingleBilinearTerm(BO->getOperand(1), depthOf, nest.front(),
+                                  rowIdx, colIdx, (unsigned)K, SE, t2) &&
+          t1.alpha == t2.alpha) {
+        bterms.push_back(t1);
+        bterms.push_back(t2);
+      }
+    }
+  }
+  if (bterms.empty()) {
+    BilinearTermDesc t1;
+    if (matchSingleBilinearTerm(term, depthOf, nest.front(), rowIdx, colIdx,
+                                (unsigned)K, SE, t1))
+      bterms.push_back(t1);
+  }
+  if (bterms.empty()) return false;
+
+  ConstantFP *initConst = nullptr;
+  Value *initScale = nullptr;
+  Loop *Star = reductionRegion(nest, SI, initConst, initScale);
+  if (!Star || Star != nest.front()) return false;
+
+  Loop *LoopI = nest[rowIdx], *LoopJ = nest[colIdx], *LoopK = nest[(unsigned)K];
+
+  BasicBlock *Pre = Star->getLoopPreheader();
+  BasicBlock *Exit = Star->getExitBlock();
+  if (!Pre || !Exit) return false;
+
+  SCEVExpander Exp(SE, DL, "atft.abft.ext");
+  Instruction *IP = Pre->getTerminator();
+
+  int triMode = 0;
+  Value *niv = tripCountSCEV(LoopI, SE, Exp, IP);
+  Value *njv = tripCountSCEV(LoopJ, SE, Exp, IP);
+  if (!njv && isLowerTriangularLoopJ(LoopJ, LoopI, SE)) {
+    triMode = 1;
+    njv = niv;
+  }
+  Value *nkv = tripCountSCEV(LoopK, SE, Exp, IP);
+  if (!niv || !njv || !nkv) return false;
+
+  Value *baseC = gepBasePtr(SI->getPointerOperand());
+  Value *ldc_i = elemStrideValExt(SI->getPointerOperand(), LoopI, SE, Exp, IP, elemBytes);
+  Value *ldc_j = elemStrideValExt(SI->getPointerOperand(), LoopJ, SE, Exp, IP, elemBytes);
+
+  Value *baseA1 = gepBasePtr(bterms[0].loadA->getPointerOperand());
+  Value *baseB1 = gepBasePtr(bterms[0].loadB->getPointerOperand());
+  Value *lda1_i = elemStrideValExt(bterms[0].loadA->getPointerOperand(), LoopI, SE, Exp, IP, elemBytes);
+  Value *lda1_k = elemStrideValExt(bterms[0].loadA->getPointerOperand(), LoopK, SE, Exp, IP, elemBytes);
+  Value *ldb1_k = elemStrideValExt(bterms[0].loadB->getPointerOperand(), LoopK, SE, Exp, IP, elemBytes);
+  Value *ldb1_j = elemStrideValExt(bterms[0].loadB->getPointerOperand(), LoopJ, SE, Exp, IP, elemBytes);
+  if (!baseC || !ldc_i || !ldc_j || !baseA1 || !baseB1 ||
+      !lda1_i || !lda1_k || !ldb1_k || !ldb1_j)
+    return false;
+
+  Value *NullPtr = ConstantPointerNull::get(cast<PointerType>(PtrTy));
+  Value *ZeroI64 = ConstantInt::get(I64, 0);
+  Value *baseA2 = NullPtr, *baseB2 = NullPtr;
+  Value *lda2_i = ZeroI64, *lda2_k = ZeroI64, *ldb2_k = ZeroI64, *ldb2_j = ZeroI64;
+  if (bterms.size() == 2) {
+    baseA2 = gepBasePtr(bterms[1].loadA->getPointerOperand());
+    baseB2 = gepBasePtr(bterms[1].loadB->getPointerOperand());
+    lda2_i = elemStrideValExt(bterms[1].loadA->getPointerOperand(), LoopI, SE, Exp, IP, elemBytes);
+    lda2_k = elemStrideValExt(bterms[1].loadA->getPointerOperand(), LoopK, SE, Exp, IP, elemBytes);
+    ldb2_k = elemStrideValExt(bterms[1].loadB->getPointerOperand(), LoopK, SE, Exp, IP, elemBytes);
+    ldb2_j = elemStrideValExt(bterms[1].loadB->getPointerOperand(), LoopJ, SE, Exp, IP, elemBytes);
+    if (!baseA2 || !baseB2 || !lda2_i || !lda2_k || !ldb2_k || !ldb2_j)
+      return false;
+  }
+
+  Module *M = F.getParent();
+  auto mk = [&](Value *v) {
+    if (auto *I = dyn_cast<Instruction>(v))
+      I->setMetadata("atft.voter.internal", MDNode::get(Ctx, {}));
+    return v;
+  };
+
+  IRBuilder<> P(IP);
+  Value *rs = NullPtr, *cp = NullPtr;
+  int hasInitConst = initConst ? 1 : 0;
+  double initCDbl = initConst ? initConst->getValueAPF().convertToDouble() : 0.0;
+  Value *betaVal = initScale ? initScale : ConstantFP::get(F64, 1.0);
+
+  if (!hasInitConst) {
+    FunctionCallee ScratchFn = M->getOrInsertFunction("atft_abft_scratch", PtrTy, I32, I64);
+    FunctionCallee PreGenFn = M->getOrInsertFunction(
+        "atft_abft_pre_bilinear_gen", Type::getVoidTy(Ctx),
+        PtrTy, I32, I32, I64, I64, I32, PtrTy, PtrTy);
+    Value *niL = mk(P.CreateSExt(niv, I64));
+    Value *njL = mk(P.CreateSExt(njv, I64));
+    rs = mk(P.CreateCall(ScratchFn, {ConstantInt::get(I32, 0), niL}));
+    cp = mk(P.CreateCall(ScratchFn, {ConstantInt::get(I32, 1), mk(P.CreateMul(niL, njL))}));
+    mk(P.CreateCall(PreGenFn, {baseC, niv, njv, ldc_i, ldc_j,
+                               ConstantInt::get(I32, triMode), rs, cp}));
+  }
+
+  FunctionCallee PostGenFn = M->getOrInsertFunction(
+      "atft_abft_post_bilinear_gen", Type::getVoidTy(Ctx),
+      PtrTy, PtrTy, PtrTy, PtrTy, PtrTy,
+      I32, I32, I32,
+      I64, I64, I64, I64, I64, I64, I64, I64, I64, I64,
+      F64, F64, I32, I32, F64, PtrTy, PtrTy);
+  Value *alphaVal = (bterms[0].alpha && bterms[0].alpha->getType() == F64)
+                        ? bterms[0].alpha
+                        : ConstantFP::get(F64, 1.0);
+  IRBuilder<> E(&*Exit->getFirstInsertionPt());
+  mk(E.CreateCall(PostGenFn, {
+      baseC, baseA1, baseB1, baseA2, baseB2,
+      niv, njv, nkv,
+      ldc_i, ldc_j, lda1_i, lda1_k, ldb1_k, ldb1_j,
+      lda2_i, lda2_k, ldb2_k, ldb2_j,
+      alphaVal, betaVal,
+      ConstantInt::get(I32, triMode),
+      ConstantInt::get(I32, hasInitConst),
+      ConstantFP::get(F64, initCDbl),
+      rs, cp}));
+
+  errs() << "ATFT_ABFT_INSERTED," << F.getName() << ",bilinear-gen(terms="
+         << bterms.size() << ",tri=" << triMode << "),nest-depth=" << nest.size() << "\n";
+  g_abftInserted.insert(&F);
+  return true;
+}
+
+static bool tryInsertBatchedVecMatExt(
+    Function &F, const std::vector<Loop *> &nest, StoreInst *SI, Value *term,
+    const AccessInfo &accAcc, const std::map<const Loop *, unsigned> &depthOf,
+    ScalarEvolution &SE, const DataLayout &DL) {
+  if (nest.size() < 3 || accAcc.idxDeps.size() != 1) return false;
+  unsigned pIdx = *accAcc.idxDeps.begin();
+  if (pIdx == 0 || pIdx + 1 >= nest.size()) return false;
+  unsigned sIdx = pIdx + 1;
+
+  ConstantFP *initConst = nullptr;
+  Value *initScale = nullptr;
+  // 累加器不含批循环下标 0..pIdx-1（每轮批迭代覆写同一 sum 缓冲），因此归约区域从 pIdx 起算
+  std::vector<Loop *> subNest(nest.begin() + pIdx, nest.end());
+  Loop *Star = reductionRegion(subNest, SI, initConst, initScale);
+  if (!Star || Star != nest[pIdx] || !initConst) return false;
+
+  unsigned outerLevels = pIdx;
+  if (outerLevels + 1 >= nest.size()) return false; // 严守降阶不等式
+
+  BasicBlock *Pre = Star->getLoopPreheader();
+  BasicBlock *Exit = Star->getExitBlock();
+  Instruction *OuterIP = nest.front()->getLoopPreheader()
+                             ? nest.front()->getLoopPreheader()->getTerminator()
+                             : nullptr;
+  if (!Pre || !Exit || !OuterIP) return false;
+
+  // 匹配 alpha * v_slice[.., s] * M[s, p]，其中 M 相对外层批循环不变
+  std::vector<Value *> factors;
+  std::vector<Value *> wl{term};
+  while (!wl.empty()) {
+    Value *v = wl.back();
+    wl.pop_back();
+    if (auto *BO = dyn_cast<BinaryOperator>(v)) {
+      if (BO->getOpcode() == Instruction::FMul) {
+        wl.push_back(BO->getOperand(0));
+        wl.push_back(BO->getOperand(1));
+        continue;
+      }
+    }
+    factors.push_back(v);
+  }
+  LoadInst *loadV = nullptr, *loadM = nullptr;
+  Value *alpha = nullptr;
+  for (Value *f : factors) {
+    if (auto *LD = dyn_cast<LoadInst>(f)) {
+      AccessInfo ai;
+      if (!describeAccessSCEV(LD->getPointerOperand(), SE, depthOf, ai)) return false;
+      bool hasP = ai.idxDeps.count(pIdx), hasS = ai.idxDeps.count(sIdx);
+      bool hasBatch = false;
+      for (unsigned d = 0; d < pIdx; ++d)
+        if (ai.idxDeps.count(d)) hasBatch = true;
+      if (hasP && hasS && !hasBatch && !loadM) loadM = LD;
+      else if (hasS && !hasP && !loadV) loadV = LD;
+      else return false;
+    } else if (f->getType()->isDoubleTy() && nest.front()->isLoopInvariant(f) && !alpha) {
+      alpha = f;
+    } else {
+      return false;
+    }
+  }
+  if (!loadV || !loadM) return false;
+
+  LLVMContext &Ctx = F.getContext();
+  Type *F64 = Type::getDoubleTy(Ctx);
+  Type *I32 = Type::getInt32Ty(Ctx);
+  Type *I64 = Type::getInt64Ty(Ctx);
+  Type *PtrTy = PointerType::getUnqual(Ctx);
+  unsigned elemBytes = DL.getTypeAllocSize(F64);
+  SCEVExpander Exp(SE, DL, "atft.vecmat.ext");
+
+  Loop *LoopP = nest[pIdx], *LoopS = nest[sIdx];
+  Instruction *IP = Pre->getTerminator();
+
+  Value *npv = tripCountSCEV(LoopP, SE, Exp, OuterIP);
+  Value *nsv = tripCountSCEV(LoopS, SE, Exp, OuterIP);
+  Value *baseSum = gepBasePtr(SI->getPointerOperand());
+  Value *baseM = gepBasePtr(loadM->getPointerOperand());
+  Value *lds_p = elemStrideValExt(SI->getPointerOperand(), LoopP, SE, Exp, OuterIP, elemBytes);
+  Value *ldm_s = elemStrideValExt(loadM->getPointerOperand(), LoopS, SE, Exp, OuterIP, elemBytes);
+  Value *ldm_p = elemStrideValExt(loadM->getPointerOperand(), LoopP, SE, Exp, OuterIP, elemBytes);
+  Value *ldv_s = elemStrideValExt(loadV->getPointerOperand(), LoopS, SE, Exp, IP, elemBytes);
+  if (!npv || !nsv || !baseSum || !baseM || !lds_p || !ldm_s || !ldm_p || !ldv_s)
+    return false;
+
+  // v_slice 在当前批切片首元地址：递归将 LoopS 的 AddRec 求值在首迭代处
+  const SCEV *vsStart = scevEvalAtLoopStart(
+      SE.getSCEV(loadV->getPointerOperand()), LoopS, SE);
+  if (!vsStart || !Exp.isSafeToExpand(vsStart) || !Exp.isSafeToExpandAt(vsStart, IP))
+    return false;
+  Value *vSliceBase = Exp.expandCodeFor(vsStart, PtrTy, IP);
+
+  Module *Mod = F.getParent();
+  auto mk = [&](Value *v) {
+    if (auto *I = dyn_cast<Instruction>(v))
+      I->setMetadata("atft.voter.internal", MDNode::get(Ctx, {}));
+    return v;
+  };
+
+  FunctionCallee ScratchFn = Mod->getOrInsertFunction("atft_abft_scratch", PtrTy, I32, I64);
+  FunctionCallee RowSumMFn = Mod->getOrInsertFunction(
+      "atft_abft_mat_rowsum_strided", Type::getVoidTy(Ctx),
+      PtrTy, I32, I32, I64, I64, PtrTy);
+  FunctionCallee CheckVMFn = Mod->getOrInsertFunction(
+      "atft_abft_check_vecmat_batched", Type::getVoidTy(Ctx),
+      PtrTy, PtrTy, PtrTy, PtrTy, I32, I32, I64, I64, I64, I64, F64, F64);
+
+  IRBuilder<> O(OuterIP);
+  Value *nsL = mk(O.CreateSExt(nsv, I64));
+  Value *vmOuter = mk(O.CreateCall(ScratchFn, {ConstantInt::get(I32, 7), nsL}));
+  mk(O.CreateCall(RowSumMFn, {baseM, nsv, npv, ldm_s, ldm_p, vmOuter}));
+
+  IRBuilder<> E(&*Exit->getFirstInsertionPt());
+  Value *vmHere = mk(E.CreateCall(ScratchFn, {ConstantInt::get(I32, 7), nsL}));
+  Value *alphaVal = (alpha && alpha->getType() == F64) ? alpha : ConstantFP::get(F64, 1.0);
+  double initCDbl = initConst->getValueAPF().convertToDouble();
+  mk(E.CreateCall(CheckVMFn, {
+      baseSum, vSliceBase, baseM, vmHere,
+      npv, nsv, lds_p, ldv_s, ldm_s, ldm_p,
+      alphaVal, ConstantFP::get(F64, initCDbl)}));
+
+  errs() << "ATFT_ABFT_INSERTED," << F.getName()
+         << ",batched-vecmat,region-depth=" << (outerLevels + 1)
+         << ",nest-depth=" << nest.size() << "\n";
+  g_abftInserted.insert(&F);
+  return true;
+}
+
+static bool collectLinearLoadTerms(Value *V, double scale,
+                                   std::vector<std::pair<LoadInst *, double>> &out) {
+  if (auto *LD = dyn_cast<LoadInst>(V)) {
+    out.push_back({LD, scale});
+    return true;
+  }
+  if (auto *BO = dyn_cast<BinaryOperator>(V)) {
+    unsigned op = BO->getOpcode();
+    if (op == Instruction::FAdd)
+      return collectLinearLoadTerms(BO->getOperand(0), scale, out) &&
+             collectLinearLoadTerms(BO->getOperand(1), scale, out);
+    if (op == Instruction::FSub)
+      return collectLinearLoadTerms(BO->getOperand(0), scale, out) &&
+             collectLinearLoadTerms(BO->getOperand(1), -scale, out);
+    if (op == Instruction::FMul) {
+      if (auto *C0 = dyn_cast<ConstantFP>(BO->getOperand(0)))
+        return collectLinearLoadTerms(BO->getOperand(1),
+                                      scale * C0->getValueAPF().convertToDouble(), out);
+      if (auto *C1 = dyn_cast<ConstantFP>(BO->getOperand(1)))
+        return collectLinearLoadTerms(BO->getOperand(0),
+                                      scale * C1->getValueAPF().convertToDouble(), out);
+    }
+  }
+  return false;
+}
+
+static bool isZeroAffineSCEV(const SCEV *E, const std::vector<Loop *> &loops,
+                             ScalarEvolution &SE) {
+  if (!E) return false;
+  if (E->isZero()) return true;
+  for (Loop *L : loops) {
+    const SCEV *d = scevByteStepExt(E, L, SE);
+    if (!d || !d->isZero()) return false;
+  }
+  const SCEV *at0 = E;
+  for (int r = (int)loops.size() - 1; r >= 0 && at0; --r)
+    at0 = scevEvalAtLoopStart(at0, loops[r], SE);
+  return at0 && at0->isZero();
+}
+
+static const SCEV *flatElemIdxSCEV(Value *Ptr, Value *&baseOut, ScalarEvolution &SE) {
+  std::vector<Value *> idxs;
+  baseOut = nullptr;
+  collectGEPIndices(Ptr, idxs, baseOut);
+  if (!baseOut || idxs.empty()) return nullptr;
+  Type *I64 = Type::getInt64Ty(Ptr->getContext());
+  const SCEV *acc = SE.getZero(I64);
+  for (Value *idx : idxs) {
+    if (!SE.isSCEVable(idx->getType()) || idx->getType()->isPointerTy())
+      return nullptr;
+    acc = SE.getAddExpr(acc, SE.getNoopOrSignExtend(SE.getSCEV(idx), I64));
+  }
+  return acc;
+}
+
+static bool extractSymmetricStencilStep(
+    Loop *StepTop, ScalarEvolution &SE, std::vector<Loop *> &spatialLoops,
+    StoreInst *&storeOut, Value *&srcBase, Value *&dstBase, double coeffs[4]) {
+  spatialLoops.clear();
+  for (Loop *L = StepTop; L;) {
+    spatialLoops.push_back(L);
+    if (L->getSubLoops().empty()) break;
+    if (L->getSubLoops().size() != 1) return false;
+    L = L->getSubLoops().front();
+  }
+  unsigned dim = spatialLoops.size();
+  if (dim < 1 || dim > 3) return false;
+
+  Loop *Inner = spatialLoops.back();
+  storeOut = nullptr;
+  for (BasicBlock *BB : StepTop->blocks()) {
+    for (Instruction &I : *BB) {
+      if (auto *SI = dyn_cast<StoreInst>(&I)) {
+        if (!Inner->contains(BB) || storeOut) return false;
+        storeOut = SI;
+      }
+    }
+  }
+  if (!storeOut || !storeOut->getValueOperand()->getType()->isDoubleTy()) return false;
+
+  const SCEV *originOff = flatElemIdxSCEV(storeOut->getPointerOperand(), dstBase, SE);
+  if (!originOff || !dstBase) return false;
+
+  std::vector<std::pair<LoadInst *, double>> terms;
+  if (!collectLinearLoadTerms(storeOut->getValueOperand(), 1.0, terms) || terms.empty())
+    return false;
+
+  Value *firstBase = nullptr;
+  if (!flatElemIdxSCEV(terms[0].first->getPointerOperand(), firstBase, SE))
+    return false;
+  srcBase = firstBase;
+  if (!srcBase || srcBase == dstBase) return false;
+
+  const SCEV *steps[3] = {nullptr, nullptr, nullptr};
+  for (unsigned r = 0; r < dim; ++r) {
+    steps[r] = scevByteStepExt(originOff, spatialLoops[r], SE);
+    if (!steps[r] || steps[r]->isZero()) return false;
+  }
+
+  // 验证每个空间循环均从下标 1 起步：在所有空间循环首迭代处，originOff == sum_r steps[r]
+  const SCEV *firstIterOff = originOff;
+  for (int r = (int)dim - 1; r >= 0 && firstIterOff; --r)
+    firstIterOff = scevEvalAtLoopStart(firstIterOff, spatialLoops[r], SE);
+  if (!firstIterOff) return false;
+  Type *I64 = Type::getInt64Ty(StepTop->getHeader()->getContext());
+  const SCEV *sumSteps = SE.getZero(I64);
+  for (unsigned r = 0; r < dim; ++r) sumSteps = SE.getAddExpr(sumSteps, steps[r]);
+  if (!isZeroAffineSCEV(SE.getMinusSCEV(SE.getNoopOrSignExtend(firstIterOff, I64), sumSteps),
+                        spatialLoops, SE))
+    return false;
+
+  double c0 = 0.0, cp[3] = {0, 0, 0}, cm[3] = {0, 0, 0};
+  for (auto &kv : terms) {
+    Value *lb = nullptr;
+    const SCEV *ldOff = flatElemIdxSCEV(kv.first->getPointerOperand(), lb, SE);
+    if (!ldOff || lb != srcBase) return false;
+    const SCEV *rel = SE.getMinusSCEV(ldOff, originOff);
+    if (isZeroAffineSCEV(rel, spatialLoops, SE)) {
+      c0 += kv.second;
+      continue;
+    }
+    bool matched = false;
+    for (unsigned r = 0; r < dim; ++r) {
+      if (isZeroAffineSCEV(SE.getMinusSCEV(rel, steps[r]), spatialLoops, SE)) {
+        cp[r] += kv.second;
+        matched = true;
+        break;
+      }
+      if (isZeroAffineSCEV(SE.getAddExpr(rel, steps[r]), spatialLoops, SE)) {
+        cm[r] += kv.second;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) return false;
+  }
+  for (unsigned r = 0; r < dim; ++r)
+    if (std::fabs(cp[r] - cm[r]) > 1e-13) return false;
+
+  coeffs[0] = c0;
+  coeffs[1] = cp[0];
+  coeffs[2] = (dim >= 2) ? cp[1] : 0.0;
+  coeffs[3] = (dim >= 3) ? cp[2] : 0.0;
+  return true;
+}
+
+static bool tryInsertPingPongStencilExt(Function &F, LoopInfo &LI,
+                                        ScalarEvolution &SE, const DataLayout &DL) {
+  if (g_abftInserted.count(&F)) return false;
+  DominatorTree DT(F);
+  for (Loop *TimeLoop : LI) {
+    if (TimeLoop->getSubLoops().size() != 2) continue;
+    Loop *S1 = TimeLoop->getSubLoops()[0];
+    Loop *S2 = TimeLoop->getSubLoops()[1];
+    if (DT.dominates(S2->getHeader(), S1->getHeader())) std::swap(S1, S2);
+
+    // TimeLoop 内在 S1/S2 之外不得有任何 StoreInst
+    bool extraStore = false;
+    for (BasicBlock *BB : TimeLoop->blocks()) {
+      if (S1->contains(BB) || S2->contains(BB)) continue;
+      for (Instruction &I : *BB)
+        if (isa<StoreInst>(&I)) { extraStore = true; break; }
+      if (extraStore) break;
+    }
+    if (extraStore) continue;
+
+    std::vector<Loop *> sp1, sp2;
+    StoreInst *st1 = nullptr, *st2 = nullptr;
+    Value *src1 = nullptr, *dst1 = nullptr, *src2 = nullptr, *dst2 = nullptr;
+    double cA[4] = {0}, cB[4] = {0};
+    if (!extractSymmetricStencilStep(S1, SE, sp1, st1, src1, dst1, cA)) continue;
+    if (!extractSymmetricStencilStep(S2, SE, sp2, st2, src2, dst2, cB)) continue;
+    if (sp1.size() != sp2.size() || src1 != dst2 || dst1 != src2) continue;
+    bool sameCoeffs = true;
+    for (int m = 0; m < 4; ++m)
+      if (std::fabs(cA[m] - cB[m]) > 1e-13) sameCoeffs = false;
+    if (!sameCoeffs) continue;
+
+    BasicBlock *Pre = TimeLoop->getLoopPreheader();
+    BasicBlock *Exit = TimeLoop->getExitBlock();
+    if (!Pre || !Exit) continue;
+
+    LLVMContext &Ctx = F.getContext();
+    Type *F64 = Type::getDoubleTy(Ctx);
+    Type *I32 = Type::getInt32Ty(Ctx);
+    Type *PtrTy = PointerType::getUnqual(Ctx);
+    SCEVExpander Exp(SE, DL, "atft.stencil.ext");
+    Instruction *IP = Pre->getTerminator();
+
+    Value *tstepsV = tripCountSCEV(TimeLoop, SE, Exp, IP);
+    if (!tstepsV) continue;
+
+    unsigned dim = sp1.size();
+    Value *nVals[3] = {ConstantInt::get(I32, 1), ConstantInt::get(I32, 1),
+                       ConstantInt::get(I32, 1)};
+    bool dimOk = true;
+    IRBuilder<> P(IP);
+    auto mk = [&](Value *v) {
+      if (auto *I = dyn_cast<Instruction>(v))
+        I->setMetadata("atft.voter.internal", MDNode::get(Ctx, {}));
+      return v;
+    };
+    for (unsigned r = 0; r < dim; ++r) {
+      Value *tc = tripCountSCEV(sp1[r], SE, Exp, IP);
+      if (!tc) { dimOk = false; break; }
+      nVals[r] = mk(P.CreateAdd(tc, ConstantInt::get(I32, 2)));
+    }
+    if (!dimOk) continue;
+
+    Module *Mod = F.getParent();
+    FunctionCallee PreFn = Mod->getOrInsertFunction(
+        "atft_stencil_pre", Type::getVoidTy(Ctx),
+        I32, I32, I32, I32, I32, PtrTy, PtrTy, F64, F64, F64, F64);
+    FunctionCallee PostFn = Mod->getOrInsertFunction(
+        "atft_stencil_post", Type::getVoidTy(Ctx),
+        I32, I32, I32, I32, I32, PtrTy, PtrTy, F64, F64, F64, F64);
+
+    IRBuilder<> P2(IP);
+    mk(P2.CreateCall(PreFn, {
+        ConstantInt::get(I32, (int)dim), tstepsV,
+        nVals[0], nVals[1], nVals[2], src1, dst1,
+        ConstantFP::get(F64, cA[0]), ConstantFP::get(F64, cA[1]),
+        ConstantFP::get(F64, cA[2]), ConstantFP::get(F64, cA[3])}));
+
+    IRBuilder<> E(&*Exit->getFirstInsertionPt());
+    mk(E.CreateCall(PostFn, {
+        ConstantInt::get(I32, (int)dim), tstepsV,
+        nVals[0], nVals[1], nVals[2], src1, dst1,
+        ConstantFP::get(F64, cA[0]), ConstantFP::get(F64, cA[1]),
+        ConstantFP::get(F64, cA[2]), ConstantFP::get(F64, cA[3])}));
+
+    errs() << "ATFT_ABFT_INSERTED," << F.getName()
+           << ",pingpong-stencil-" << dim << "D(c0=" << cA[0] << ",c1=" << cA[1]
+           << "),nest-depth=" << (dim + 1) << "\n";
+    g_abftInserted.insert(&F);
+    return true;
+  }
+  return false;
+}
+
+// ----------------------------------------------------------------------------
+// 扩展形态五 & 六：
+//   (5) 原位上/下三角算子行和同态（B := alpha * (I + U_strict) * B，如 trmm）
+//   (6) 原位矩阵分解与耦合三角回代的事后逆映射投影验算（LU / Cholesky / LUDCMP）
+// 全部基于 SCEV 步长偏导与算术表达式树结构推导，无任何函数名或维度常数特判。
+// ----------------------------------------------------------------------------
+static Value *stripFNegSign(Value *V, double &sign) {
+  while (V) {
+    if (auto *UO = dyn_cast<UnaryOperator>(V)) {
+      if (UO->getOpcode() == Instruction::FNeg) {
+        sign = -sign;
+        V = UO->getOperand(0);
+        continue;
+      }
+    }
+    if (auto *BO = dyn_cast<BinaryOperator>(V)) {
+      if (BO->getOpcode() == Instruction::FSub) {
+        if (auto *CF = dyn_cast<ConstantFP>(BO->getOperand(0))) {
+          if (CF->isZero()) {
+            sign = -sign;
+            V = BO->getOperand(1);
+            continue;
+          }
+        }
+      }
+    }
+    break;
+  }
+  return V;
+}
+
+static bool matchSignedLoadProduct(Value *Prod, LoadInst *&ld0, LoadInst *&ld1,
+                                   double &sign) {
+  double s = 1.0;
+  Value *P = stripFNegSign(Prod, s);
+  auto *BO = dyn_cast<BinaryOperator>(P);
+  if (!BO || BO->getOpcode() != Instruction::FMul) return false;
+  Value *A = stripFNegSign(BO->getOperand(0), s);
+  Value *B = stripFNegSign(BO->getOperand(1), s);
+  ld0 = dyn_cast<LoadInst>(A);
+  ld1 = dyn_cast<LoadInst>(B);
+  if (!ld0 || !ld1) return false;
+  sign = s;
+  return true;
+}
+
+static bool extractAccumMulStep(Value *Expr, Value *&accIn, LoadInst *&ld0,
+                                LoadInst *&ld1, double &sign) {
+  auto *BO = dyn_cast<BinaryOperator>(Expr);
+  if (!BO) return false;
+  if (BO->getOpcode() == Instruction::FAdd) {
+    double s = 1.0;
+    if (matchSignedLoadProduct(BO->getOperand(0), ld0, ld1, s)) {
+      accIn = BO->getOperand(1);
+      sign = s;
+      return true;
+    }
+    s = 1.0;
+    if (matchSignedLoadProduct(BO->getOperand(1), ld0, ld1, s)) {
+      accIn = BO->getOperand(0);
+      sign = s;
+      return true;
+    }
+  } else if (BO->getOpcode() == Instruction::FSub) {
+    double s = 1.0;
+    if (matchSignedLoadProduct(BO->getOperand(1), ld0, ld1, s)) {
+      accIn = BO->getOperand(0);
+      sign = -s;
+      return true;
+    }
+  }
+  return false;
+}
+
+static bool matchHeaderAffineLoop(Loop *L, ScalarEvolution &SE, PHINode *&ivPhi,
+                                  Value *&startVal, Value *&boundVal,
+                                  int64_t &stepVal) {
+  BasicBlock *H = L->getHeader();
+  BasicBlock *Pre = L->getLoopPreheader();
+  if (!H || !Pre) return false;
+  auto *BI = dyn_cast<BranchInst>(H->getTerminator());
+  if (!BI || !BI->isConditional()) return false;
+  auto *IC = dyn_cast<ICmpInst>(BI->getCondition());
+  if (!IC) return false;
+  if (!L->contains(BI->getSuccessor(0)) || L->contains(BI->getSuccessor(1)))
+    return false;
+  ivPhi = dyn_cast<PHINode>(IC->getOperand(0));
+  if (!ivPhi || ivPhi->getParent() != H || !ivPhi->getType()->isIntegerTy())
+    return false;
+  auto *AR = dyn_cast<SCEVAddRecExpr>(SE.getSCEV(ivPhi));
+  if (!AR || !AR->isAffine() || AR->getLoop() != L) return false;
+  auto *StC = dyn_cast<SCEVConstant>(AR->getStepRecurrence(SE));
+  if (!StC) return false;
+  stepVal = StC->getAPInt().getSExtValue();
+  int idx = ivPhi->getBasicBlockIndex(Pre);
+  if (idx < 0) return false;
+  startVal = ivPhi->getIncomingValue((unsigned)idx);
+  boundVal = IC->getOperand(1);
+  if (stepVal == 1) {
+    return IC->getPredicate() == ICmpInst::ICMP_SLT;
+  }
+  if (stepVal == -1) {
+    if (auto *CB = dyn_cast<ConstantInt>(boundVal)) {
+      if (IC->getPredicate() == ICmpInst::ICMP_SGE && CB->isZero()) return true;
+      if (IC->getPredicate() == ICmpInst::ICMP_SGT && CB->getSExtValue() == -1)
+        return true;
+    }
+  }
+  return false;
+}
+
+static bool isZeroIntVal(Value *V) {
+  auto *CI = dyn_cast_or_null<ConstantInt>(V);
+  return CI && CI->isZero();
+}
+
+static bool isConstOffsetOf(Value *V, Value *Base, int64_t delta,
+                            const std::vector<Loop *> &loops,
+                            ScalarEvolution &SE) {
+  if (!V || !Base || !SE.isSCEVable(V->getType()) ||
+      !SE.isSCEVable(Base->getType()))
+    return false;
+  if (V->getType() == Base->getType()) {
+    const SCEV *diff = SE.getMinusSCEV(SE.getSCEV(V), SE.getSCEV(Base));
+    if (auto *C = dyn_cast<SCEVConstant>(diff))
+      if (C->getAPInt().getSExtValue() == delta) return true;
+  }
+  Type *I64 = Type::getInt64Ty(V->getContext());
+  const SCEV *diff64 = SE.getMinusSCEV(
+      SE.getNoopOrSignExtend(SE.getSCEV(V), I64),
+      SE.getNoopOrSignExtend(SE.getSCEV(Base), I64));
+  const SCEV *rem = SE.getMinusSCEV(diff64, SE.getConstant(I64, delta));
+  return isZeroAffineSCEV(rem, loops, SE);
+}
+
+static bool sameIntSCEV(Value *A, Value *B, ScalarEvolution &SE) {
+  if (!A || !B) return false;
+  if (A == B) return true;
+  if (!SE.isSCEVable(A->getType()) || !SE.isSCEVable(B->getType())) return false;
+  Type *I64 = Type::getInt64Ty(A->getContext());
+  return SE.getNoopOrSignExtend(SE.getSCEV(A), I64) ==
+         SE.getNoopOrSignExtend(SE.getSCEV(B), I64);
+}
+
+// 三角/移位/逆序循环巢上的坐标偏导回代（Affine Loop-Bound Jacobian Back-Substitution）：
+// 剥离内层起点对上层归纳变量的依赖（如 j = i..N-1 或 k = i+1..M-1），还原真实坐标步长 ∂E/∂iv_r。
+static bool computeCoordPartialsSCEV(const SCEV *E,
+                                     const std::vector<Loop *> &loops,
+                                     ScalarEvolution &SE,
+                                     std::vector<const SCEV *> &partialsOut) {
+  unsigned d = loops.size();
+  partialsOut.assign(d, nullptr);
+  if (!E || d == 0) return false;
+  Type *I64 = Type::getInt64Ty(loops[0]->getHeader()->getContext());
+  std::vector<Value *> starts(d, nullptr);
+  std::vector<int64_t> steps(d, 1);
+  for (unsigned r = 0; r < d; ++r) {
+    PHINode *iv = nullptr;
+    Value *st = nullptr, *bd = nullptr;
+    int64_t sp = 0;
+    if (!matchHeaderAffineLoop(loops[r], SE, iv, st, bd, sp)) return false;
+    starts[r] = st;
+    steps[r] = sp;
+  }
+  for (int r = (int)d - 1; r >= 0; --r) {
+    const SCEV *raw = scevByteStepExt(E, loops[r], SE);
+    if (!raw) return false;
+    for (unsigned q = (unsigned)r + 1; q < d; ++q) {
+      if (!starts[q] || !SE.isSCEVable(starts[q]->getType())) return false;
+      const SCEV *dq = scevByteStepExt(
+          SE.getNoopOrSignExtend(SE.getSCEV(starts[q]), I64), loops[r], SE);
+      if (!dq) return false;
+      if (!dq->isZero())
+        raw = SE.getMinusSCEV(raw, SE.getMulExpr(partialsOut[q], dq));
+    }
+    if (steps[r] == -1) raw = SE.getNegativeSCEV(raw);
+    else if (steps[r] != 1) return false;
+    partialsOut[r] = raw;
+  }
+  return true;
+}
+
+static Value *expandElemStepSCEV(const SCEV *S, LLVMContext &Ctx,
+                                 ScalarEvolution &SE, SCEVExpander &Exp,
+                                 Instruction *IP) {
+  if (!S) return nullptr;
+  Type *I64 = Type::getInt64Ty(Ctx);
+  const SCEV *S64 = SE.getNoopOrSignExtend(S, I64);
+  if (!Exp.isSafeToExpand(S64) || !Exp.isSafeToExpandAt(S64, IP))
+    return nullptr;
+  return Exp.expandCodeFor(S64, I64, IP);
+}
+
+static bool tryInsertInPlaceTriMMExt(Function &F, LoopInfo &LI,
+                                     ScalarEvolution &SE,
+                                     const DataLayout &DL) {
+  if (g_abftInserted.count(&F)) return false;
+  std::vector<Loop *> topLoops(LI.begin(), LI.end());
+  if (topLoops.size() != 1) return false;
+  Loop *LoopI = topLoops[0];
+  for (BasicBlock &BB : F) {
+    if (LoopI->contains(&BB)) continue;
+    for (Instruction &I : BB)
+      if (isa<StoreInst>(&I)) return false;
+  }
+  if (LoopI->getSubLoops().size() != 1) return false;
+  Loop *LoopJ = LoopI->getSubLoops()[0];
+  if (LoopJ->getSubLoops().size() != 1) return false;
+  Loop *LoopK = LoopJ->getSubLoops()[0];
+  if (!LoopK->getSubLoops().empty()) return false;
+
+  PHINode *iPhi = nullptr, *jPhi = nullptr, *kPhi = nullptr;
+  Value *iStart = nullptr, *iBound = nullptr;
+  Value *jStart = nullptr, *jBound = nullptr;
+  Value *kStart = nullptr, *kBound = nullptr;
+  int64_t iStep = 0, jStep = 0, kStep = 0;
+  if (!matchHeaderAffineLoop(LoopI, SE, iPhi, iStart, iBound, iStep) ||
+      !matchHeaderAffineLoop(LoopJ, SE, jPhi, jStart, jBound, jStep) ||
+      !matchHeaderAffineLoop(LoopK, SE, kPhi, kStart, kBound, kStep))
+    return false;
+  if (iStep != 1 || jStep != 1 || kStep != 1) return false;
+  if (!isZeroIntVal(iStart) || !isZeroIntVal(jStart)) return false;
+  if (!isConstOffsetOf(kStart, iPhi, 1, {LoopI}, SE) ||
+      !sameIntSCEV(kBound, iBound, SE))
+    return false;
+
+  StoreInst *kStore = nullptr;
+  for (BasicBlock *BB : LoopK->blocks()) {
+    for (Instruction &I : *BB) {
+      if (auto *SI = dyn_cast<StoreInst>(&I)) {
+        if (kStore) return false;
+        kStore = SI;
+      }
+    }
+  }
+  if (!kStore || !kStore->getValueOperand()->getType()->isDoubleTy())
+    return false;
+
+  Value *accIn = nullptr;
+  LoadInst *ld0 = nullptr, *ld1 = nullptr;
+  double sign = 0.0;
+  if (!extractAccumMulStep(kStore->getValueOperand(), accIn, ld0, ld1, sign) ||
+      std::fabs(sign - 1.0) > 1e-12)
+    return false;
+  auto *accLd = dyn_cast<LoadInst>(accIn);
+  Value *ptrBij = kStore->getPointerOperand();
+  if (!accLd || !samePointer(accLd->getPointerOperand(), ptrBij)) return false;
+
+  std::vector<Loop *> all3{LoopI, LoopJ, LoopK};
+  Value *baseB = nullptr;
+  const SCEV *offBij = flatElemIdxSCEV(ptrBij, baseB, SE);
+  std::vector<const SCEV *> pBij;
+  if (!offBij || !baseB || !computeCoordPartialsSCEV(offBij, all3, SE, pBij))
+    return false;
+  const SCEV *sBi = pBij[0], *sBj = pBij[1], *sBk = pBij[2];
+  if (!sBi || sBi->isZero() || !sBj || sBj->isZero() || !sBk || !sBk->isZero())
+    return false;
+
+  LoadInst *ldBkj = nullptr, *ldAki = nullptr;
+  const SCEV *sAk = nullptr, *sAi = nullptr;
+  for (LoadInst *cand : {ld0, ld1}) {
+    Value *cb = nullptr;
+    const SCEV *co = flatElemIdxSCEV(cand->getPointerOperand(), cb, SE);
+    std::vector<const SCEV *> pc;
+    if (!co || !cb || !computeCoordPartialsSCEV(co, all3, SE, pc)) return false;
+    if (cb == baseB && !ldBkj) {
+      if (pc[0]->isZero() &&
+          isZeroAffineSCEV(SE.getMinusSCEV(pc[1], sBj), all3, SE) &&
+          isZeroAffineSCEV(SE.getMinusSCEV(pc[2], sBi), all3, SE))
+        ldBkj = cand;
+    } else if (cb != baseB && !ldAki) {
+      if (!pc[0]->isZero() && pc[1]->isZero() && !pc[2]->isZero()) {
+        ldAki = cand;
+        sAi = pc[0];
+        sAk = pc[2];
+      }
+    }
+  }
+  if (!ldBkj || !ldAki || !sAi || !sAk) return false;
+
+  // 检查 LoopI 内 LoopK 之外的可选标量缩放 B[i,j] = alpha * B[i,j]
+  LLVMContext &Ctx = F.getContext();
+  Type *F64 = Type::getDoubleTy(Ctx);
+  Type *I32 = Type::getInt32Ty(Ctx);
+  Type *I64 = Type::getInt64Ty(Ctx);
+  Type *PtrTy = PointerType::getUnqual(Ctx);
+  Value *alphaVal = ConstantFP::get(F64, 1.0);
+  StoreInst *scaleStore = nullptr;
+  for (BasicBlock *BB : LoopI->blocks()) {
+    if (LoopK->contains(BB)) continue;
+    for (Instruction &I : *BB) {
+      if (auto *SI = dyn_cast<StoreInst>(&I)) {
+        if (scaleStore || !LoopJ->contains(BB)) return false;
+        scaleStore = SI;
+      }
+    }
+  }
+  if (scaleStore) {
+    if (!samePointer(scaleStore->getPointerOperand(), ptrBij)) return false;
+    auto *BO = dyn_cast<BinaryOperator>(scaleStore->getValueOperand());
+    if (!BO || BO->getOpcode() != Instruction::FMul) return false;
+    Value *o0 = BO->getOperand(0), *o1 = BO->getOperand(1);
+    if (auto *L0 = dyn_cast<LoadInst>(o0);
+        L0 && samePointer(L0->getPointerOperand(), ptrBij) &&
+        LoopI->isLoopInvariant(o1)) {
+      alphaVal = o1;
+    } else if (auto *L1 = dyn_cast<LoadInst>(o1);
+               L1 && samePointer(L1->getPointerOperand(), ptrBij) &&
+               LoopI->isLoopInvariant(o0)) {
+      alphaVal = o0;
+    } else {
+      return false;
+    }
+  }
+
+  BasicBlock *Pre = LoopI->getLoopPreheader();
+  BasicBlock *Exit = LoopI->getExitBlock();
+  if (!Pre || !Exit) return false;
+  Instruction *IP = Pre->getTerminator();
+  SCEVExpander Exp(SE, DL, "atft.trmm.ext");
+
+  Value *mv = tripCountSCEV(LoopI, SE, Exp, IP);
+  Value *nv = tripCountSCEV(LoopJ, SE, Exp, IP);
+  Value *ldb_i = expandElemStepSCEV(sBi, Ctx, SE, Exp, IP);
+  Value *ldb_j = expandElemStepSCEV(sBj, Ctx, SE, Exp, IP);
+  Value *baseA = gepBasePtr(ldAki->getPointerOperand());
+  Value *lda_k = expandElemStepSCEV(sAk, Ctx, SE, Exp, IP);
+  Value *lda_i = expandElemStepSCEV(sAi, Ctx, SE, Exp, IP);
+  if (!mv || !nv || !ldb_i || !ldb_j || !baseA || !lda_k || !lda_i) return false;
+
+  auto mk = [&](Value *v) {
+    if (auto *I = dyn_cast<Instruction>(v))
+      I->setMetadata("atft.voter.internal", MDNode::get(Ctx, {}));
+    return v;
+  };
+  Module *Mod = F.getParent();
+  FunctionCallee PreFn = Mod->getOrInsertFunction(
+      "atft_trmm_pre", Type::getVoidTy(Ctx), PtrTy, I32, I32, I64, I64);
+  FunctionCallee PostFn = Mod->getOrInsertFunction(
+      "atft_trmm_post", Type::getVoidTy(Ctx),
+      PtrTy, PtrTy, I32, I32, I64, I64, I64, I64, F64);
+
+  IRBuilder<> P(IP);
+  mk(P.CreateCall(PreFn, {baseB, mv, nv, ldb_i, ldb_j}));
+  IRBuilder<> E(&*Exit->getFirstInsertionPt());
+  mk(E.CreateCall(PostFn, {baseB, baseA, mv, nv, ldb_i, ldb_j, lda_k, lda_i, alphaVal}));
+
+  errs() << "ATFT_ABFT_INSERTED," << F.getName()
+         << ",inplace-trmm,nest-depth=3\n";
+  g_abftInserted.insert(&F);
+  return true;
+}
+
+static bool matchNegDotAccumLoop(
+    Loop *KLoop, Loop *RowLoop, Loop *ColLoop, Value *expectedBaseA,
+    ScalarEvolution &SE, Value *&baseAOut, const SCEV *&ldaElemStepOut,
+    Value *&ptrAccOut, PHINode *&ssaPhiOut, bool &secondTransposedOut) {
+  if (!KLoop->getSubLoops().empty()) return false;
+  StoreInst *kStore = nullptr;
+  for (BasicBlock *BB : KLoop->blocks()) {
+    for (Instruction &I : *BB) {
+      if (auto *SI = dyn_cast<StoreInst>(&I)) {
+        if (kStore) return false;
+        kStore = SI;
+      }
+    }
+  }
+
+  Value *ptrAcc = nullptr;
+  LoadInst *ld0 = nullptr, *ld1 = nullptr;
+  ssaPhiOut = nullptr;
+  if (kStore) {
+    if (!kStore->getValueOperand()->getType()->isDoubleTy()) return false;
+    Value *accIn = nullptr;
+    double sign = 0.0;
+    if (!extractAccumMulStep(kStore->getValueOperand(), accIn, ld0, ld1, sign) ||
+        std::fabs(sign + 1.0) > 1e-12)
+      return false;
+    auto *accLd = dyn_cast<LoadInst>(accIn);
+    ptrAcc = kStore->getPointerOperand();
+    if (!accLd || !samePointer(accLd->getPointerOperand(), ptrAcc)) return false;
+  } else {
+    BasicBlock *Pre = KLoop->getLoopPreheader();
+    BasicBlock *Latch = KLoop->getLoopLatch();
+    if (!Pre || !Latch) return false;
+    for (PHINode &PN : KLoop->getHeader()->phis()) {
+      if (!PN.getType()->isDoubleTy()) continue;
+      if (ssaPhiOut) return false;
+      ssaPhiOut = &PN;
+    }
+    if (!ssaPhiOut) return false;
+    Value *initV = ssaPhiOut->getIncomingValueForBlock(Pre);
+    Value *stepV = ssaPhiOut->getIncomingValueForBlock(Latch);
+    auto *initLd = dyn_cast_or_null<LoadInst>(initV);
+    if (!initLd) return false;
+    ptrAcc = initLd->getPointerOperand();
+    Value *accIn = nullptr;
+    double sign = 0.0;
+    if (!extractAccumMulStep(stepV, accIn, ld0, ld1, sign) ||
+        accIn != ssaPhiOut || std::fabs(sign + 1.0) > 1e-12)
+      return false;
+  }
+
+  Value *bAcc = nullptr, *b0 = nullptr, *b1 = nullptr;
+  const SCEV *oAcc = flatElemIdxSCEV(ptrAcc, bAcc, SE);
+  const SCEV *o0 = flatElemIdxSCEV(ld0->getPointerOperand(), b0, SE);
+  const SCEV *o1 = flatElemIdxSCEV(ld1->getPointerOperand(), b1, SE);
+  if (!oAcc || !o0 || !o1 || !bAcc || b0 != bAcc || b1 != bAcc) return false;
+  if (expectedBaseA && bAcc != expectedBaseA) return false;
+
+  Type *I64 = Type::getInt64Ty(ptrAcc->getContext());
+  const SCEV *One = SE.getOne(I64);
+  if (RowLoop == ColLoop) {
+    std::vector<Loop *> lps{RowLoop, KLoop};
+    std::vector<const SCEV *> pAcc;
+    if (!computeCoordPartialsSCEV(oAcc, lps, SE, pAcc)) return false;
+    const SCEV *sDiag = pAcc[0], *sAccK = pAcc[1];
+    if (!sDiag || sDiag->isZero() || !sAccK || !sAccK->isZero()) return false;
+    const SCEV *lda = SE.getMinusSCEV(sDiag, One);
+    if (lda->isZero()) return false;
+    for (const SCEV *opOff : {o0, o1}) {
+      std::vector<const SCEV *> pOp;
+      if (!computeCoordPartialsSCEV(opOff, lps, SE, pOp)) return false;
+      if (!isZeroAffineSCEV(SE.getMinusSCEV(pOp[0], lda), lps, SE) ||
+          !isZeroAffineSCEV(SE.getMinusSCEV(pOp[1], One), lps, SE))
+        return false;
+    }
+    baseAOut = bAcc;
+    ldaElemStepOut = lda;
+    ptrAccOut = ptrAcc;
+    secondTransposedOut = true;
+    return true;
+  }
+
+  std::vector<Loop *> lps{RowLoop, ColLoop, KLoop};
+  std::vector<const SCEV *> pAcc;
+  if (!computeCoordPartialsSCEV(oAcc, lps, SE, pAcc)) return false;
+  const SCEV *lda = pAcc[0], *sCol = pAcc[1], *sK = pAcc[2];
+  if (!lda || lda->isZero() || !sCol || !sK || !sK->isZero()) return false;
+  if (!isZeroAffineSCEV(SE.getMinusSCEV(sCol, One), lps, SE)) return false;
+
+  bool hasIK = false, hasKJ = false, hasJK = false;
+  for (const SCEV *opOff : {o0, o1}) {
+    std::vector<const SCEV *> pOp;
+    if (!computeCoordPartialsSCEV(opOff, lps, SE, pOp)) return false;
+    const SCEV *sr = pOp[0], *sc = pOp[1], *sk = pOp[2];
+    if (!hasIK && sc->isZero() &&
+        isZeroAffineSCEV(SE.getMinusSCEV(sr, lda), lps, SE) &&
+        isZeroAffineSCEV(SE.getMinusSCEV(sk, One), lps, SE)) {
+      hasIK = true;
+    } else if (!hasKJ && !hasJK && sr->isZero() &&
+               isZeroAffineSCEV(SE.getMinusSCEV(sk, lda), lps, SE) &&
+               isZeroAffineSCEV(SE.getMinusSCEV(sc, One), lps, SE)) {
+      hasKJ = true;
+    } else if (!hasKJ && !hasJK && sr->isZero() &&
+               isZeroAffineSCEV(SE.getMinusSCEV(sc, lda), lps, SE) &&
+               isZeroAffineSCEV(SE.getMinusSCEV(sk, One), lps, SE)) {
+      hasJK = true;
+    } else {
+      return false;
+    }
+  }
+  if (!hasIK || (!hasKJ && !hasJK)) return false;
+  baseAOut = bAcc;
+  ldaElemStepOut = lda;
+  ptrAccOut = ptrAcc;
+  secondTransposedOut = hasJK;
+  return true;
+}
+
+static bool matchTriSubstLoop(Loop *Outer, bool isBackward, Value *expectedBaseA,
+                              const SCEV *expectedLda, Value *expectedN,
+                              ScalarEvolution &SE, Value *&rhsVecBase,
+                              Value *&solVecBase, Value *&rhsPtrSample,
+                              Value *&solPtrSample) {
+  if (Outer->getSubLoops().size() != 1) return false;
+  Loop *Inner = Outer->getSubLoops()[0];
+  if (!Inner->getSubLoops().empty()) return false;
+
+  PHINode *iPhi = nullptr, *jPhi = nullptr;
+  Value *iStart = nullptr, *iBound = nullptr;
+  Value *jStart = nullptr, *jBound = nullptr;
+  int64_t iStep = 0, jStep = 0;
+  if (!matchHeaderAffineLoop(Outer, SE, iPhi, iStart, iBound, iStep) ||
+      !matchHeaderAffineLoop(Inner, SE, jPhi, jStart, jBound, jStep))
+    return false;
+  if (jStep != 1) return false;
+  if (!isBackward) {
+    if (iStep != 1 || !isZeroIntVal(iStart) || !sameIntSCEV(iBound, expectedN, SE))
+      return false;
+    if (!isZeroIntVal(jStart) || jBound != iPhi) return false;
+  } else {
+    if (iStep != -1 || !isConstOffsetOf(iStart, expectedN, -1, {}, SE))
+      return false;
+    if (!isConstOffsetOf(jStart, iPhi, 1, {Outer}, SE) ||
+        !sameIntSCEV(jBound, expectedN, SE))
+      return false;
+  }
+
+  // 内层循环不得有 store，且恰有一个 double PHI 从 load(rhs[i]) 起步，逐步减 A[i,j]*sol[j]
+  for (BasicBlock *BB : Inner->blocks())
+    for (Instruction &I : *BB)
+      if (isa<StoreInst>(&I)) return false;
+
+  BasicBlock *Pre = Inner->getLoopPreheader();
+  BasicBlock *Latch = Inner->getLoopLatch();
+  if (!Pre || !Latch) return false;
+  PHINode *wPhi = nullptr;
+  for (PHINode &PN : Inner->getHeader()->phis()) {
+    if (!PN.getType()->isDoubleTy()) continue;
+    if (wPhi) return false;
+    wPhi = &PN;
+  }
+  if (!wPhi) return false;
+  auto *rhsLd = dyn_cast_or_null<LoadInst>(wPhi->getIncomingValueForBlock(Pre));
+  if (!rhsLd) return false;
+  Value *accIn = nullptr;
+  LoadInst *ld0 = nullptr, *ld1 = nullptr;
+  double sign = 0.0;
+  if (!extractAccumMulStep(wPhi->getIncomingValueForBlock(Latch), accIn, ld0, ld1, sign) ||
+      accIn != wPhi || std::fabs(sign + 1.0) > 1e-12)
+    return false;
+
+  Type *I64 = Type::getInt64Ty(Outer->getHeader()->getContext());
+  const SCEV *One = SE.getOne(I64);
+  std::vector<Loop *> lps{Outer, Inner};
+
+  LoadInst *ldAij = nullptr, *ldSolJ = nullptr;
+  for (LoadInst *cand : {ld0, ld1}) {
+    Value *cb = nullptr;
+    const SCEV *co = flatElemIdxSCEV(cand->getPointerOperand(), cb, SE);
+    std::vector<const SCEV *> pc;
+    if (!co || !cb || !computeCoordPartialsSCEV(co, lps, SE, pc)) return false;
+    if (cb == expectedBaseA && !ldAij) {
+      if (isZeroAffineSCEV(SE.getMinusSCEV(pc[0], expectedLda), lps, SE) &&
+          isZeroAffineSCEV(SE.getMinusSCEV(pc[1], One), lps, SE))
+        ldAij = cand;
+    } else if (cb != expectedBaseA && !ldSolJ) {
+      if (pc[0]->isZero() &&
+          isZeroAffineSCEV(SE.getMinusSCEV(pc[1], One), lps, SE)) {
+        ldSolJ = cand;
+        solVecBase = cb;
+      }
+    }
+  }
+  if (!ldAij || !ldSolJ) return false;
+
+  Value *rb = nullptr;
+  const SCEV *ro = flatElemIdxSCEV(rhsLd->getPointerOperand(), rb, SE);
+  if (!ro || !rb || rb == expectedBaseA) return false;
+  rhsVecBase = rb;
+  rhsPtrSample = rhsLd->getPointerOperand();
+
+  StoreInst *outSt = nullptr;
+  for (BasicBlock *BB : Outer->blocks()) {
+    if (Inner->contains(BB)) continue;
+    for (Instruction &I : *BB) {
+      if (auto *SI = dyn_cast<StoreInst>(&I)) {
+        if (outSt) return false;
+        outSt = SI;
+      }
+    }
+  }
+  if (!outSt) return false;
+  Value *sb = nullptr;
+  const SCEV *so = flatElemIdxSCEV(outSt->getPointerOperand(), sb, SE);
+  if (!so || sb != solVecBase) return false;
+  solPtrSample = outSt->getPointerOperand();
+
+  if (!isBackward) {
+    return outSt->getValueOperand() == wPhi;
+  }
+  auto *FD = dyn_cast<BinaryOperator>(outSt->getValueOperand());
+  if (!FD || FD->getOpcode() != Instruction::FDiv || FD->getOperand(0) != wPhi)
+    return false;
+  auto *diagLd = dyn_cast<LoadInst>(FD->getOperand(1));
+  if (!diagLd) return false;
+  Value *db = nullptr;
+  const SCEV *doff = flatElemIdxSCEV(diagLd->getPointerOperand(), db, SE);
+  std::vector<Loop *> outerOnly{Outer};
+  std::vector<const SCEV *> pDiag;
+  if (!doff || db != expectedBaseA ||
+      !computeCoordPartialsSCEV(doff, outerOnly, SE, pDiag))
+    return false;
+  const SCEV *expDiag = SE.getAddExpr(expectedLda, One);
+  return isZeroAffineSCEV(SE.getMinusSCEV(pDiag[0], expDiag), outerOnly, SE);
+}
+
+static bool tryInsertFactorizationCheckExt(Function &F, LoopInfo &LI,
+                                           ScalarEvolution &SE,
+                                           const DataLayout &DL) {
+  if (g_abftInserted.count(&F)) return false;
+  DominatorTree DT(F);
+  std::vector<Loop *> topLoops(LI.begin(), LI.end());
+  if (topLoops.empty()) return false;
+  std::sort(topLoops.begin(), topLoops.end(), [&](Loop *A, Loop *B) {
+    return DT.dominates(A->getHeader(), B->getHeader());
+  });
+  if (topLoops.size() != 1 && topLoops.size() != 3) return false;
+  for (BasicBlock &BB : F) {
+    bool inAny = false;
+    for (Loop *TL : topLoops)
+      if (TL->contains(&BB)) inAny = true;
+    if (inAny) continue;
+    for (Instruction &I : BB)
+      if (isa<StoreInst>(&I)) return false;
+  }
+
+  Loop *FactLoop = topLoops[0];
+  if (FactLoop->getSubLoops().size() != 2) return false;
+  Loop *Sub1 = FactLoop->getSubLoops()[0];
+  Loop *Sub2 = FactLoop->getSubLoops()[1];
+  if (DT.dominates(Sub2->getHeader(), Sub1->getHeader())) std::swap(Sub1, Sub2);
+
+  PHINode *iPhi = nullptr, *j1Phi = nullptr, *k1Phi = nullptr;
+  Value *iStart = nullptr, *nBound = nullptr;
+  Value *j1Start = nullptr, *j1Bound = nullptr;
+  Value *k1Start = nullptr, *k1Bound = nullptr;
+  int64_t iStep = 0, j1Step = 0, k1Step = 0;
+  if (!matchHeaderAffineLoop(FactLoop, SE, iPhi, iStart, nBound, iStep) ||
+      iStep != 1 || !isZeroIntVal(iStart))
+    return false;
+  if (Sub1->getSubLoops().size() != 1) return false;
+  Loop *LoopK1 = Sub1->getSubLoops()[0];
+  if (!matchHeaderAffineLoop(Sub1, SE, j1Phi, j1Start, j1Bound, j1Step) ||
+      !matchHeaderAffineLoop(LoopK1, SE, k1Phi, k1Start, k1Bound, k1Step))
+    return false;
+  if (j1Step != 1 || k1Step != 1 || !isZeroIntVal(j1Start) ||
+      !isZeroIntVal(k1Start) || j1Bound != iPhi || k1Bound != j1Phi)
+    return false;
+
+  Value *baseA = nullptr, *ptrIJ1 = nullptr;
+  const SCEV *ldaElem = nullptr;
+  PHINode *wPhi1 = nullptr;
+  bool secondTransposed = false;
+  if (!matchNegDotAccumLoop(LoopK1, FactLoop, Sub1, nullptr, SE, baseA, ldaElem,
+                            ptrIJ1, wPhi1, secondTransposed))
+    return false;
+
+  // Sub1 在 LoopK1 之外必须恰有一条除以对角元 A[j,j] 的 store -> A[i,j]
+  StoreInst *divStore = nullptr;
+  for (BasicBlock *BB : Sub1->blocks()) {
+    if (LoopK1->contains(BB)) continue;
+    for (Instruction &I : *BB) {
+      if (auto *SI = dyn_cast<StoreInst>(&I)) {
+        if (divStore) return false;
+        divStore = SI;
+      }
+    }
+  }
+  if (!divStore || !samePointer(divStore->getPointerOperand(), ptrIJ1))
+    return false;
+  auto *FD = dyn_cast<BinaryOperator>(divStore->getValueOperand());
+  if (!FD || FD->getOpcode() != Instruction::FDiv) return false;
+  if (wPhi1) {
+    if (FD->getOperand(0) != wPhi1) return false;
+  } else {
+    auto *numLd = dyn_cast<LoadInst>(FD->getOperand(0));
+    if (!numLd || !samePointer(numLd->getPointerOperand(), ptrIJ1)) return false;
+  }
+  auto *denLd = dyn_cast<LoadInst>(FD->getOperand(1));
+  if (!denLd) return false;
+  Value *denBase = nullptr;
+  const SCEV *denOff = flatElemIdxSCEV(denLd->getPointerOperand(), denBase, SE);
+  if (!denOff || denBase != baseA) return false;
+  Type *I64 = Type::getInt64Ty(F.getContext());
+  const SCEV *One = SE.getOne(I64);
+  std::vector<Loop *> lps1{FactLoop, Sub1, LoopK1};
+  const SCEV *denI = scevByteStepExt(denOff, FactLoop, SE);
+  const SCEV *denJ = scevByteStepExt(denOff, Sub1, SE);
+  if (!denI || !denI->isZero() || !denJ ||
+      !isZeroAffineSCEV(SE.getMinusSCEV(denJ, SE.getAddExpr(ldaElem, One)), lps1, SE))
+    return false;
+
+  int kind = 0;
+  if (!secondTransposed) {
+    // 候选形态 A：原位 Doolittle LU (Sub2: j = i..N-1, k = 0..i-1)
+    if (Sub2->getSubLoops().size() != 1) return false;
+    Loop *LoopK2 = Sub2->getSubLoops()[0];
+    PHINode *j2Phi = nullptr, *k2Phi = nullptr;
+    Value *j2Start = nullptr, *j2Bound = nullptr;
+    Value *k2Start = nullptr, *k2Bound = nullptr;
+    int64_t j2Step = 0, k2Step = 0;
+    if (!matchHeaderAffineLoop(Sub2, SE, j2Phi, j2Start, j2Bound, j2Step) ||
+        !matchHeaderAffineLoop(LoopK2, SE, k2Phi, k2Start, k2Bound, k2Step))
+      return false;
+    if (j2Step != 1 || k2Step != 1 || j2Start != iPhi ||
+        !sameIntSCEV(j2Bound, nBound, SE) || !isZeroIntVal(k2Start) ||
+        k2Bound != iPhi)
+      return false;
+    Value *bA2 = nullptr, *ptrIJ2 = nullptr;
+    const SCEV *lda2 = nullptr;
+    PHINode *wPhi2 = nullptr;
+    bool tr2 = false;
+    if (!matchNegDotAccumLoop(LoopK2, FactLoop, Sub2, baseA, SE, bA2, lda2,
+                              ptrIJ2, wPhi2, tr2) ||
+        tr2)
+      return false;
+    StoreInst *s2Latch = nullptr;
+    for (BasicBlock *BB : Sub2->blocks()) {
+      if (LoopK2->contains(BB)) continue;
+      for (Instruction &I : *BB) {
+        if (auto *SI = dyn_cast<StoreInst>(&I)) {
+          if (s2Latch) return false;
+          s2Latch = SI;
+        }
+      }
+    }
+    if (wPhi2) {
+      if (!s2Latch || s2Latch->getValueOperand() != wPhi2 ||
+          !samePointer(s2Latch->getPointerOperand(), ptrIJ2))
+        return false;
+    } else if (s2Latch) {
+      return false;
+    }
+    for (BasicBlock *BB : FactLoop->blocks()) {
+      if (Sub1->contains(BB) || Sub2->contains(BB)) continue;
+      for (Instruction &I : *BB)
+        if (isa<StoreInst>(&I)) return false;
+    }
+    kind = 1;
+  } else {
+    // 候选形态 B：原位 Cholesky (Sub2: k = 0..i-1 对角更新，Latch 对角开方)
+    if (topLoops.size() != 1 || !Sub2->getSubLoops().empty()) return false;
+    PHINode *k2Phi = nullptr;
+    Value *k2Start = nullptr, *k2Bound = nullptr;
+    int64_t k2Step = 0;
+    if (!matchHeaderAffineLoop(Sub2, SE, k2Phi, k2Start, k2Bound, k2Step) ||
+        k2Step != 1 || !isZeroIntVal(k2Start) || k2Bound != iPhi)
+      return false;
+    Value *bA2 = nullptr, *ptrII = nullptr;
+    const SCEV *lda2 = nullptr;
+    PHINode *wPhi2 = nullptr;
+    bool tr2 = false;
+    if (!matchNegDotAccumLoop(Sub2, FactLoop, FactLoop, baseA, SE, bA2, lda2,
+                              ptrII, wPhi2, tr2) ||
+        wPhi2)
+      return false;
+
+    StoreInst *sqrtSt = nullptr;
+    for (BasicBlock *BB : FactLoop->blocks()) {
+      if (Sub1->contains(BB) || Sub2->contains(BB)) continue;
+      for (Instruction &I : *BB) {
+        if (auto *SI = dyn_cast<StoreInst>(&I)) {
+          if (sqrtSt) return false;
+          sqrtSt = SI;
+        }
+      }
+    }
+    if (!sqrtSt || !samePointer(sqrtSt->getPointerOperand(), ptrII)) return false;
+    auto *CI = dyn_cast<CallInst>(sqrtSt->getValueOperand());
+    if (!CI || CI->arg_size() != 1) return false;
+    Function *Callee = CI->getCalledFunction();
+    if (!Callee || (Callee->getName() != "sqrt" &&
+                    Callee->getIntrinsicID() != Intrinsic::sqrt))
+      return false;
+    auto *sqLd = dyn_cast<LoadInst>(CI->getArgOperand(0));
+    if (!sqLd || !samePointer(sqLd->getPointerOperand(), ptrII)) return false;
+    kind = 2;
+  }
+
+  Value *baseB = nullptr, *baseX = nullptr, *baseY = nullptr;
+  Loop *LastLoop = FactLoop;
+  if (kind == 1 && topLoops.size() == 3) {
+    Value *b1 = nullptr, *y1 = nullptr, *y2 = nullptr, *x2 = nullptr;
+    Value *pB = nullptr, *pY1 = nullptr, *pY2 = nullptr, *pX = nullptr;
+    if (!matchTriSubstLoop(topLoops[1], false, baseA, ldaElem, nBound, SE,
+                           b1, y1, pB, pY1) ||
+        !matchTriSubstLoop(topLoops[2], true, baseA, ldaElem, nBound, SE,
+                           y2, x2, pY2, pX) ||
+        y1 != y2)
+      return false;
+    baseB = b1;
+    baseY = y1;
+    baseX = x2;
+    LastLoop = topLoops[2];
+    kind = 3;
+  } else if (topLoops.size() != 1) {
+    return false;
+  }
+
+  BasicBlock *Pre = FactLoop->getLoopPreheader();
+  BasicBlock *Exit = LastLoop->getExitBlock();
+  if (!Pre || !Exit) return false;
+  Instruction *IP = Pre->getTerminator();
+
+  LLVMContext &Ctx = F.getContext();
+  Type *PtrTy = PointerType::getUnqual(Ctx);
+  Type *I32 = Type::getInt32Ty(Ctx);
+  Type *F64 = Type::getDoubleTy(Ctx);
+  unsigned elemBytes = DL.getTypeAllocSize(F64);
+  SCEVExpander Exp(SE, DL, "atft.fact.ext");
+
+  Value *nv = tripCountSCEV(FactLoop, SE, Exp, IP);
+  Value *lda_i = elemStrideValExt(ptrIJ1, FactLoop, SE, Exp, IP, elemBytes);
+  Value *lda_j = elemStrideValExt(ptrIJ1, Sub1, SE, Exp, IP, elemBytes);
+  if (!nv || !lda_i || !lda_j) return false;
+
+  Value *NullPtr = ConstantPointerNull::get(cast<PointerType>(PtrTy));
+  Value *OneI64 = ConstantInt::get(I64, 1);
+  Value *argB = baseB ? baseB : NullPtr;
+  Value *argX = baseX ? baseX : NullPtr;
+  Value *argY = baseY ? baseY : NullPtr;
+
+  // 若启用条件数感知双门控（-atft-cond-gate），在修改 F 之前克隆一份干净原函数
+  // 作为极端病态时的精确指令级冗余（TMR）备选通道。
+  Function *CondSafeFn = nullptr;
+  if (AtftCondGate && F.getReturnType()->isVoidTy()) {
+    ValueToValueMapTy VMapSafe;
+    CondSafeFn = CloneFunction(&F, VMapSafe);
+    CondSafeFn->setName(F.getName() + ".atft_cond_safe");
+    CondSafeFn->setLinkage(GlobalValue::InternalLinkage);
+    CondSafeFn->addFnAttr(Attribute::NoInline);
+  }
+
+  auto mk = [&](Value *v) {
+    if (auto *I = dyn_cast<Instruction>(v))
+      I->setMetadata("atft.voter.internal", MDNode::get(Ctx, {}));
+    return v;
+  };
+  Module *Mod = F.getParent();
+  FunctionCallee PreFn = Mod->getOrInsertFunction(
+      "atft_fact_pre", Type::getVoidTy(Ctx),
+      I32, I32, PtrTy, I64, I64, PtrTy, I64);
+  FunctionCallee PostFn = Mod->getOrInsertFunction(
+      "atft_fact_post", Type::getVoidTy(Ctx),
+      I32, I32, PtrTy, I64, I64, PtrTy, I64, PtrTy, I64, PtrTy, I64);
+
+  IRBuilder<> P(IP);
+  mk(P.CreateCall(PreFn, {
+      ConstantInt::get(I32, kind), nv, baseA, lda_i, lda_j, argB, OneI64}));
+  IRBuilder<> E(&*Exit->getFirstInsertionPt());
+  mk(E.CreateCall(PostFn, {
+      ConstantInt::get(I32, kind), nv, baseA, lda_i, lda_j,
+      argB, OneI64, argX, OneI64, argY, OneI64}));
+
+  if (CondSafeFn) {
+    ValueToValueMapTy VMapFast;
+    Function *CondFastFn = CloneFunction(&F, VMapFast);
+    CondFastFn->setName(F.getName() + ".atft_cond_fast");
+    CondFastFn->setLinkage(GlobalValue::InternalLinkage);
+    CondFastFn->addFnAttr(Attribute::NoInline);
+
+    F.deleteBody();
+    BasicBlock *EntryBB = BasicBlock::Create(Ctx, "cond.entry", &F);
+    BasicBlock *FastBB  = BasicBlock::Create(Ctx, "cond.fast", &F);
+    BasicBlock *SafeBB  = BasicBlock::Create(Ctx, "cond.safe", &F);
+    BasicBlock *DoneBB  = BasicBlock::Create(Ctx, "cond.done", &F);
+
+    FunctionCallee NeedTmrFn = Mod->getOrInsertFunction("atft_cond_need_tmr", I32);
+    FunctionCallee RetryFn   = Mod->getOrInsertFunction("atft_cond_consume_retry", I32);
+
+    std::vector<Value *> callArgs;
+    for (Argument &Arg : F.args()) callArgs.push_back(&Arg);
+
+    IRBuilder<> EB(EntryBB);
+    Value *need = mk(EB.CreateCall(NeedTmrFn, {}, "cond.need"));
+    Value *isNeed = mk(EB.CreateICmpNE(need, ConstantInt::get(I32, 0), "cond.is_need"));
+    EB.CreateCondBr(isNeed, SafeBB, FastBB);
+
+    IRBuilder<> FB(FastBB);
+    FB.CreateCall(CondFastFn, callArgs);
+    Value *retry = mk(FB.CreateCall(RetryFn, {}, "cond.retry"));
+    Value *isRetry = mk(FB.CreateICmpNE(retry, ConstantInt::get(I32, 0), "cond.is_retry"));
+    FB.CreateCondBr(isRetry, SafeBB, DoneBB);
+
+    IRBuilder<> SB(SafeBB);
+    SB.CreateCall(CondSafeFn, callArgs);
+    SB.CreateBr(DoneBB);
+
+    IRBuilder<> DB(DoneBB);
+    DB.CreateRetVoid();
+
+    g_factCondSafeNames.insert(CondSafeFn->getName().str());
+    g_dlDispatcherNames.insert(F.getName().str()); // 已是双版本分发器，deadline-gate 不再克隆
+    errs() << "ATFT_COND_GATE_EMITTED," << F.getName() << "," << CondSafeFn->getName() << "\n";
+  }
+
+  const char *tag = (kind == 1) ? "inverse-factorization-lu"
+                  : (kind == 2) ? "inverse-factorization-cholesky"
+                                : "inverse-coupled-lu-solve";
+  errs() << "ATFT_ABFT_INSERTED," << F.getName() << "," << tag
+         << ",nest-depth=3\n";
+  g_abftInserted.insert(&F);
+  return true;
+}
+
 // ----------------------------------------------------------------------------
 // 全量巢描述：给**每一个**最内层循环里的标量 store 落一行，不管它是否匹配
 // 已识别的归约/线性映射形态。
@@ -1765,14 +3424,38 @@ void dumpReductionSums(Function &F, LoopInfo &LI, ScalarEvolution &SE,
                         else if (hasCol && hasK && !hasRow) bi = t;
                       }
                     if (ok && ai >= 0 && bi >= 0 && ai != bi) {
-                      insertABFTForNest(F, nest, SI,
-                                        loads[ai].first->getPointerOperand(),
-                                        loads[bi].first->getPointerOperand(),
-                                        scalarVal, nest[rowIdx], nest[colIdx],
-                                        nest[(unsigned)K], SE, DL);
+                      bool done = insertABFTForNest(
+                          F, nest, SI,
+                          loads[ai].first->getPointerOperand(),
+                          loads[bi].first->getPointerOperand(),
+                          scalarVal, nest[rowIdx], nest[colIdx],
+                          nest[(unsigned)K], SE, DL);
+                      if (done) {
+                        g_abftInsertedNames.insert(F.getName().str());
+                      } else if (AtftABFTExt &&
+                                 tryInsertBilinearExt(F, nest, SI, term, accAcc,
+                                                      depthOf, SE, DL)) {
+                        g_abftInsertedNames.insert(F.getName().str());
+                      }
+                    } else if (AtftABFTExt &&
+                               tryInsertBilinearExt(F, nest, SI, term, accAcc,
+                                                    depthOf, SE, DL)) {
+                      g_abftInsertedNames.insert(F.getName().str());
                     } else {
                       errs() << "ATFT_ABFT_SKIP," << F.getName() << ",role-ambiguous\n";
                     }
+                  } else if (AtftABFTExt &&
+                             tryInsertBilinearExt(F, nest, SI, term, accAcc,
+                                                  depthOf, SE,
+                                                  F.getParent()->getDataLayout())) {
+                    g_abftInsertedNames.insert(F.getName().str());
+                  }
+                } else if (AtftABFTInsert && AtftABFTExt &&
+                           nest.size() >= 3 && accAcc.idxDeps.size() == 1) {
+                  const DataLayout &DL = F.getParent()->getDataLayout();
+                  if (tryInsertBatchedVecMatExt(F, nest, SI, term, accAcc,
+                                                depthOf, SE, DL)) {
+                    g_abftInsertedNames.insert(F.getName().str());
                   }
                 }
                 continue;
@@ -1806,6 +3489,13 @@ void dumpReductionSums(Function &F, LoopInfo &LI, ScalarEvolution &SE,
         if (emitted.insert(line).second) OS << line;
       }
     }
+  }
+  if (AtftABFTInsert && AtftABFTExt && !g_abftInserted.count(&F)) {
+    const DataLayout &DL = F.getParent()->getDataLayout();
+    if (tryInsertPingPongStencilExt(F, LI, SE, DL) ||
+        tryInsertInPlaceTriMMExt(F, LI, SE, DL) ||
+        tryInsertFactorizationCheckExt(F, LI, SE, DL))
+      g_abftInsertedNames.insert(F.getName().str());
   }
 }
 
@@ -3592,9 +5282,26 @@ static std::string atftHostFeatures() {
       if (e.second) { if (!s.empty()) s += ","; s += "+"; s += e.first().str(); }
   return s;
 }
-// 把目标函数的 ISA 对齐到 host(target-cpu/features)，并在有宽 SIMD 时放开向量宽度。
-// 全程从 host 推导——换机器/换架构自动适配，无需改代码。
+static std::string atftRiscvFeatures() {
+  std::string feats = "+64bit,+a,+c,+d,+f,+m,+relax,-save-restore";
+  if (AtftRvvVlen >= 512) feats += ",+v,+zvl512b";
+  else if (AtftRvvVlen >= 256) feats += ",+v,+zvl256b";
+  else if (AtftRvvVlen >= 128) feats += ",+v,+zvl128b";
+  return feats;
+}
+
+// 把目标函数的 ISA 对齐到目标架构（x86 对齐 host，riscv64 按 -atft-rvv-vlen 配置标量或 RVV 宽度）。
 static void atftApplyHostISA(Function &F) {
+  std::string triple = F.getParent()->getTargetTriple();
+  if (triple.find("riscv") != std::string::npos) {
+    F.removeFnAttr("target-cpu");
+    F.addFnAttr("target-features", atftRiscvFeatures());
+    if (AtftRvvVlen >= 128) {
+      unsigned vscale = AtftRvvVlen / 64;
+      F.addFnAttr(Attribute::getWithVScaleRangeArgs(F.getContext(), vscale, vscale));
+    }
+    return;
+  }
   F.addFnAttr("target-cpu", std::string(sys::getHostCPUName()));
   std::string feats = atftHostFeatures();
   if (!feats.empty()) F.addFnAttr("target-features", feats);
@@ -3608,21 +5315,22 @@ static void atftApplyHostISA(Function &F) {
   }
 }
 
-// 模块内跑一遍 default<O3>（复用 LLVM 通用向量化器等）。TargetMachine 必须带 host 特征，
-// 否则 TTI 退化为 baseline、向量化器拿不到宽 SIMD 的 cost model 就不会宽向量化。
+// 模块内跑一遍 default<O3>（复用 LLVM 通用向量化器等）。TargetMachine 适配 x86 host 或交叉目标。
 static void atftRunO3(Module &M) {
   InitializeNativeTarget();
   InitializeNativeTargetAsmPrinter();
   std::string triple = M.getTargetTriple();
   if (triple.empty()) triple = sys::getDefaultTargetTriple();
+  bool isRV = (triple.find("riscv") != std::string::npos);
   std::string err;
   const Target *T = TargetRegistry::lookupTarget(triple, err);
   std::unique_ptr<TargetMachine> TM;
   if (T) {
     TargetOptions opts;
+    std::string cpu = isRV ? "generic-rv64" : std::string(sys::getHostCPUName());
+    std::string feats = isRV ? atftRiscvFeatures() : atftHostFeatures();
     TM.reset(T->createTargetMachine(
-        triple, std::string(sys::getHostCPUName()), atftHostFeatures(),
-        opts, Optional<Reloc::Model>(Reloc::PIC_)));
+        triple, cpu, feats, opts, Optional<Reloc::Model>(Reloc::PIC_)));
   }
   PassBuilder PB(TM.get());
   LoopAnalysisManager LAM;
@@ -3747,13 +5455,13 @@ static int transformFunctionDMRGeneric(Function &F, int ways) {
     Type *t = a->getType();
     unsigned bits = t->getScalarSizeInBits();
     Value *x;
-    if (auto *vt = dyn_cast<FixedVectorType>(t)) {
-      unsigned n = vt->getNumElements();
-      Type *vit = FixedVectorType::get(IntegerType::get(Ctx, bits), n);
+    if (auto *vt = dyn_cast<VectorType>(t)) {
+      ElementCount ec = vt->getElementCount();
+      Type *vit = VectorType::get(IntegerType::get(Ctx, bits), ec);
       x = B.CreateXor(B.CreateBitCast(a, vit), B.CreateBitCast(b, vit));
-      if (bits != 64) x = B.CreateZExtOrTrunc(x, FixedVectorType::get(I64Ty, n));
-      x = B.CreateIntrinsic(Intrinsic::vector_reduce_xor,
-                            {FixedVectorType::get(I64Ty, n)}, {x});
+      Type *vi64t = VectorType::get(I64Ty, ec);
+      if (bits != 64) x = B.CreateZExtOrTrunc(x, vi64t);
+      x = B.CreateIntrinsic(Intrinsic::vector_reduce_xor, {vi64t}, {x});
     } else {
       x = B.CreateXor(B.CreateBitCast(a, IntegerType::get(Ctx, bits)),
                       B.CreateBitCast(b, IntegerType::get(Ctx, bits)));
@@ -4938,19 +6646,127 @@ public:
       for (Function *F : targetFuncs) atftApplyHostISA(*F);
     }
 
+    g_abftInserted.clear();
+    g_abftInsertedNames.clear();
+    g_factCondSafeNames.clear();
+    g_dlFastNames.clear();
+    g_dlTmrNames.clear();
+    g_dlDispatcherNames.clear();
+
     // 通用 DMR/TMR：ISA 对齐 host → 模块内跑 O3(复用 LLVM 向量化器) → 对每个目标函数通用注入
     // 冗余影子+签名/投票。不认循环形状，换没见过的内核也自动生效。处理完直接返回。
     if (AtftDMRGeneric) {
+      if (AtftABFTInsert && AtftABFTExt) {
+        std::ostringstream devnull;
+        for (Function *F : targetFuncs) {
+          expandFMulAddIntrinsics(*F);
+          auto &LI = FAM.getResult<LoopAnalysis>(*F);
+          auto &SE = FAM.getResult<ScalarEvolutionAnalysis>(*F);
+          dumpReductionSums(*F, LI, SE, devnull);
+        }
+      }
       std::set<std::string> targetNames;
       for (Function *F : targetFuncs) {
         targetNames.insert(F->getName().str());
         atftApplyHostISA(*F);
       }
+      // 截止期感知双版本分发（-atft-deadline-gate）：对落入通用指令冗余层的内核
+      // 克隆 快档(.atft_dl_fast: 检错+冷重算) 与 平坦档(.atft_dl_tmr: 无分支三中值)
+      // 两个版本，原函数体重建为运行时选档分发器。代数校验层已接住的内核
+      // （g_abftInsertedNames）行级修复尾延迟天然平坦（现象二），不需要双版本；
+      // 已被 cond-gate 重建为分发器的函数跳过。判据全部来自结构归属，与内核名无关。
+      if (AtftDeadlineGate) {
+        for (Function *F : targetFuncs) {
+          if (!F->getReturnType()->isVoidTy()) continue;
+          const std::string fn = F->getName().str();
+          if (g_abftInsertedNames.count(fn)) continue;
+          if (g_dlDispatcherNames.count(fn)) continue;
+          LLVMContext &Ctx = F->getContext();
+          Module *Mod = F->getParent();
+          Type *I32 = Type::getInt32Ty(Ctx);
+          Type *PtrTy = PointerType::getUnqual(Ctx);
+
+          ValueToValueMapTy VMapTmr;
+          Function *TmrFn = CloneFunction(F, VMapTmr);
+          TmrFn->setName(F->getName() + ".atft_dl_tmr");
+          TmrFn->setLinkage(GlobalValue::InternalLinkage);
+          TmrFn->addFnAttr(Attribute::NoInline);
+
+          ValueToValueMapTy VMapFast;
+          Function *FastFn = CloneFunction(F, VMapFast);
+          FastFn->setName(F->getName() + ".atft_dl_fast");
+          FastFn->setLinkage(GlobalValue::InternalLinkage);
+          FastFn->addFnAttr(Attribute::NoInline);
+
+          F->deleteBody();
+          BasicBlock *EntryBB = BasicBlock::Create(Ctx, "dl.entry", F);
+          BasicBlock *FastBB  = BasicBlock::Create(Ctx, "dl.fast", F);
+          BasicBlock *TmrBB   = BasicBlock::Create(Ctx, "dl.tmr", F);
+
+          FunctionCallee BeginFn = Mod->getOrInsertFunction("atft_dl_begin", I32, PtrTy);
+          FunctionCallee EndFn   = Mod->getOrInsertFunction(
+              "atft_dl_end", Type::getVoidTy(Ctx), PtrTy, I32);
+
+          std::vector<Value *> callArgs;
+          for (Argument &Arg : F->args()) callArgs.push_back(&Arg);
+
+          IRBuilder<> EB(EntryBB);
+          Value *tier = EB.CreateCall(BeginFn, {F}, "dl.tier");
+          Value *isTmr = EB.CreateICmpNE(tier, ConstantInt::get(I32, 0), "dl.is_tmr");
+          EB.CreateCondBr(isTmr, TmrBB, FastBB);
+
+          IRBuilder<> FB(FastBB);
+          FB.CreateCall(FastFn, callArgs);
+          FB.CreateCall(EndFn, {F, ConstantInt::get(I32, 0)});
+          FB.CreateRetVoid();
+
+          IRBuilder<> TB(TmrBB);
+          TB.CreateCall(TmrFn, callArgs);
+          TB.CreateCall(EndFn, {F, ConstantInt::get(I32, 1)});
+          TB.CreateRetVoid();
+
+          g_dlFastNames.insert(FastFn->getName().str());
+          g_dlTmrNames.insert(TmrFn->getName().str());
+          g_dlDispatcherNames.insert(fn);
+          errs() << "ATFT_DEADLINE_GATE_EMITTED," << fn << "\n";
+        }
+      }
+      for (Function &F : M) {
+        if (!F.isDeclaration() &&
+            (F.getName().endswith(".atft_cond_safe") ||
+             F.getName().endswith(".atft_cond_fast") ||
+             F.getName().endswith(".atft_dl_fast") ||
+             F.getName().endswith(".atft_dl_tmr"))) {
+          atftApplyHostISA(F);
+        }
+      }
       atftRunO3(M);                               // 通用向量化(O3 可能改/删函数，故按名重解析)
+      for (const std::string &sn : g_factCondSafeNames) {
+        Function *SF = M.getFunction(sn);
+        if (!SF || SF->isDeclaration()) continue;
+        int inj = transformFunctionDMRGeneric(*SF, 3); // 极端病态备选通道：向量化 3-way 精确中值表决
+        if (inj) errs() << "ATFT_COND_SAFE_TMR," << sn << "," << inj << "\n";
+      }
+      for (const std::string &sn : g_dlTmrNames) {
+        Function *SF = M.getFunction(sn);
+        if (!SF || SF->isDeclaration()) continue;
+        if (AtftDMRNoInject) continue;
+        int inj = transformFunctionDMRGeneric(*SF, 3); // 平坦档：向量化 3-way 精确中值表决
+        if (inj) errs() << "ATFT_DL_TMR," << sn << "," << inj << "\n";
+      }
+      for (const std::string &sn : g_dlFastNames) {
+        Function *SF = M.getFunction(sn);
+        if (!SF || SF->isDeclaration()) continue;
+        if (AtftDMRNoInject) continue;
+        int inj = transformFunctionDMRGeneric(*SF, 2); // 快档：双模检错 + 冷路径重算
+        if (inj) errs() << "ATFT_DL_FAST," << sn << "," << inj << "\n";
+      }
       for (const std::string &n : targetNames) {
         Function *F = M.getFunction(n);
         if (!F || F->isDeclaration()) continue;
         if (AtftDMRNoInject) continue;             // 公平基线：同管线但不注入
+        if (g_dlDispatcherNames.count(n)) continue; // 分发器无循环体，跳过注入
+        if (AtftLayerExclusive && g_abftInsertedNames.count(n)) continue;
         int inj = transformFunctionDMRGeneric(*F, AtftTMRGeneric ? 3 : 2);
         if (inj) errs() << "ATFT_DMR_GENERIC," << n << "," << inj << "\n";
       }
@@ -5094,6 +6910,14 @@ public:
           auto &SE = FAM.getResult<ScalarEvolutionAnalysis>(*F);
           dumpReductionSums(*F, LI, SE, out);
         }
+      }
+      for (const std::string &sn : g_factCondSafeNames) {
+        Function *SF = M.getFunction(sn);
+        if (!SF || SF->isDeclaration()) continue;
+        DominatorTree DT(*SF);
+        LoopInfo LISafe(DT);
+        transformFunctionExactTMR(*SF, LISafe, AtftRankMethod, 1.0);
+        errs() << "ATFT_COND_SAFE_EXACT_TMR," << sn << "\n";
       }
     }
 

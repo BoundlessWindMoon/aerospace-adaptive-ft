@@ -38,7 +38,7 @@ for ax in (ax1, ax2):
     style_axes(ax, grid_axis="y")
 
 # ---- (a) jacobi-1d 分步优化 ----
-stages = ["通道内复制", "+签名批量化", "+联合向量化"]
+stages = ["通道内复制", "签名批量化", "联合向量化"]
 vals = [6.54, 4.40, 1.65]
 cols = ["#B8CDE0", "#6B96BC", "#1F4E79"]
 xs1 = [0, 1, 2]
@@ -57,7 +57,7 @@ for i, drop in [(0, "−33%"), (1, "−63%")]:
              ha="center", va="center", fontsize=7.2, color="#4B5563")
 
 ax1.axhline(2.00, color="#C0392B", ls="--", lw=0.95, zorder=2)
-ax1.text(2.42, 2.12, "2.00×", ha="right", va="bottom", fontsize=7.2, color="#C0392B")
+ax1.text(2.46, 7.30, "双模复制参考 2.00×", ha="right", va="top", fontsize=6.8, color="#C0392B", fontweight="bold", zorder=6)
 ax1.axhline(1.00, color="#6B7280", ls=":", lw=0.8, zorder=1)
 
 ax1.set_xticks(xs1)
@@ -88,7 +88,7 @@ ax2.axvline(n + 0.05, color="#9CA3AF", ls=":", lw=0.75, zorder=1)
 
 # 2.00× 理论下界与 1.00× 基线
 ax2.axhline(2.00, color="#C0392B", ls="--", lw=1.0, zorder=2)
-ax2.text(0.4, 2.04, "朴素复制理论下界 2.00×", ha="left", va="bottom",
+ax2.text(0.4, 2.04, "双模复制参考 2.00×", ha="left", va="bottom",
          fontsize=7.5, color="#C0392B", fontweight="bold")
 ax2.axhline(1.00, color="#6B7280", ls=":", lw=0.8, zorder=1)
 
@@ -120,7 +120,7 @@ ax2.get_xticklabels()[-1].set_color("#1F4E79")
 ax2.set_xlim(-0.8, n + 2.0)
 ax2.set_ylim(0, 2.48)
 ax2.set_ylabel("相对周期开销（×）", fontsize=FS_AXIS)
-ax2.set_title("(b) 通用化后全浮点核开销分布（n = 31）", fontsize=FS_PANEL, fontweight="bold", pad=6, color=C_INK)
+ax2.set_title("(b) 全浮点负载开销分布", fontsize=FS_PANEL, fontweight="bold", pad=6, color=C_INK)
 
 fig.tight_layout()
 save_fig(fig, "fig4_3_descent_ladder")

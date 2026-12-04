@@ -32,7 +32,7 @@ gemm_rec = next((r for r in recs if r["bench"] == "bench_pb_gemm"), None)
 if gemm_rec is not None and gemm_rec not in top:
     top = top + [gemm_rec]
 
-agg = dict(bench="合计（46 核）", total=0, mov=0, fp=0, vote=0, other=0)
+agg = dict(bench="合计（46 负载）", total=0, mov=0, fp=0, vote=0, other=0)
 for b, d in per.items():
     agg["mov"] += d.get("data_mov", 0) + d.get("lane", 0)
     agg["fp"] += d.get("arith_fp", 0)
@@ -83,15 +83,10 @@ for y, r in zip(ypos, rows):
         left += frac
     is_agg = r is agg
     s = short(r["bench"])
-    raw_key = r["bench"].replace("bench_", "").replace("pb_", "").replace("parsec_", "")
     if is_agg:
         label = r["bench"]
         is_bold = True
         lbl_color = C_INK
-    elif raw_key in exact_oh:
-        label = f"{s} ({exact_oh[raw_key]:.1f}×)"
-        is_bold = raw_key in ("gemm", "seidel2d")
-        lbl_color = C_BLUE if is_bold else C_TEXT
     else:
         label = s
         is_bold = False
@@ -114,7 +109,7 @@ ax.set_yticks([])
 ax.set_xticks([0, 25, 50, 75, 100])
 ax.set_xticklabels(["0%", "25%", "50%", "75%", "100%"])
 ax.set_xlabel("新增机器码占比", fontsize=FS_AXIS, color=C_INK)
-ax.set_title("(a) 逐内核新增机器码构成", fontsize=FS_PANEL, fontweight="bold", pad=22, color=C_INK)
+ax.set_title("(a) 逐负载新增机器码构成", fontsize=FS_PANEL, fontweight="bold", pad=22, color=C_INK)
 ax.text(101.8, ypos[0] + 0.65, "新增条数", ha="left", va="bottom",
         fontsize=FS_SMALL, color=C_MUTED)
 ax.tick_params(left=False)
@@ -139,7 +134,7 @@ ax2.axvline(med, color=C_RED, ls="--", lw=1.05, zorder=2)
 ax2.text(med + 0.35, len(vs) * 0.44, f"中位 {med:.1f}%", ha="left", va="center",
          fontsize=FS_ANNO, color=C_RED, fontweight="bold")
 mx_v, mx_n, mx_t = vs[-1]
-ax2.annotate(f"最大 {mx_v:.1f}%\n{mx_n}, n={mx_t}", xy=(mx_v, ys[-1]),
+ax2.annotate(f"最大 {mx_v:.1f}%\n{mx_n}", xy=(mx_v, ys[-1]),
              xytext=(3.2, len(vs) * 0.72), ha="left", va="center",
              fontsize=FS_SMALL, color=C_INK, linespacing=1.3,
              arrowprops=dict(arrowstyle="->", color=C_SUB, lw=0.7))

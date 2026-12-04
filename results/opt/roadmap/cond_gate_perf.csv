@@ -1,0 +1,13 @@
+policy,kernel,N,kappa_true,escalated,median_us,ov_x
+native_avx512,pb_ludcmp,256,1e+02,0,5674.29,1.0
+native_avx512,pb_ludcmp,256,1e+11,0,5680.58,1.0
+native_avx512,pb_cholesky,256,1e+02,0,2665.13,1.0
+native_avx512,pb_cholesky,256,1e+11,0,2568.58,1.0
+cond_gated_dual,pb_ludcmp,256,1e+02,0,5966.88,1.052
+cond_gated_dual,pb_ludcmp,256,1e+11,1,7596.96,1.337
+cond_gated_dual,pb_cholesky,256,1e+02,0,1801.16,0.676
+cond_gated_dual,pb_cholesky,256,1e+11,1,6370.37,2.48
+always_vec_tmr,pb_ludcmp,256,1e+02,0,7204.48,1.27
+always_vec_tmr,pb_ludcmp,256,1e+11,0,7199.68,1.267
+always_vec_tmr,pb_cholesky,256,1e+02,0,6256.62,2.348
+always_vec_tmr,pb_cholesky,256,1e+11,0,6270.04,2.441

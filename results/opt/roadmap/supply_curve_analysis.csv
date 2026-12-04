@@ -1,0 +1,13 @@
+benchmark,n_points,n_frontier,n_hull,max_convex_gap,native_e,cheapest_e0_overhead,frontier,hull
+obpmark_image_proc,8,1,1,0.0,0.0,0.823901464713715,abft_auto:0.824/0.0000,abft_auto:0.824/0.0000
+pb_2mm,8,2,2,0.0,0.06,1.1867032406149916,native:1.000/0.0600;abft_auto:1.187/0.0000,native:1.000/0.0600;abft_auto:1.187/0.0000
+pb_3mm,8,2,2,0.0,0.045,1.1751663301200157,native:1.000/0.0450;abft_auto:1.175/0.0000,native:1.000/0.0450;abft_auto:1.175/0.0000
+pb_cholesky,8,2,2,0.0,0.08,5.799374221398151,native:1.000/0.0800;simd_tmr:5.799/0.0000,native:1.000/0.0800;simd_tmr:5.799/0.0000
+pb_covariance,8,2,2,0.0,0.115,6.365224397435458,abft_auto:0.946/0.1150;simd_tmr:6.365/0.0000,abft_auto:0.946/0.1150;simd_tmr:6.365/0.0000
+pb_floyd_warshall,8,1,1,0.0,0.0,0.7602537507839259,swift:0.760/0.0000,swift:0.760/0.0000
+pb_gemm,8,2,2,0.0,0.055,1.8190524559239643,native:1.000/0.0550;abft_auto:1.819/0.0000,native:1.000/0.0550;abft_auto:1.819/0.0000
+pb_heat3d,8,2,2,0.0,0.055,5.436942488262911,native:1.000/0.0550;simd_tmr:5.437/0.0000,native:1.000/0.0550;simd_tmr:5.437/0.0000
+pb_jacobi2d,8,2,2,0.0,0.045,6.269594627714328,native:1.000/0.0450;simd_tmr:6.270/0.0000,native:1.000/0.0450;simd_tmr:6.270/0.0000
+pb_lu,8,2,2,0.0,0.135,3.813458612607427,abft_auto:0.674/0.1350;simd_tmr:3.813/0.0000,abft_auto:0.674/0.1350;simd_tmr:3.813/0.0000
+pb_nussinov,8,1,1,0.0,0.0,0.9988265241645755,abft_auto:0.999/0.0000,abft_auto:0.999/0.0000
+pb_seidel2d,8,2,2,0.0,0.11,1.4952197263405353,native:1.000/0.1100;simd_tmr:1.495/0.0000,native:1.000/0.1100;simd_tmr:1.495/0.0000

@@ -1,0 +1,13 @@
+kernel,split_role,theory_category,expected_hit,actual_hit,synthesized_tag,nat_sdc_pct,abft_only_sdc_pct,unified_low_sdc_pct,unified_high_sdc_pct,unified_rec_pct
+ho_vit_qkt,Positive,Bilinear (Transposed K^T + Scale),1,1,bilinear-gen(terms=1,23.0,0.0,0.0,0.0,66.33
+ho_kalman_fpft,Positive,Chained 2-Stage Bilinear (F*P*F^T),1,1,bilinear-gen(terms=1;bilinear-gen(terms=1,19.33,0.0,0.0,0.0,71.33
+ho_array_gram,Positive,Lower-Triangular Prefix Homomorphism,1,1,bilinear-gen(terms=1,19.0,0.0,0.0,0.0,70.0
+ho_tri_gain,Positive,In-Place Triangular Operator,1,1,inplace-trmm,21.0,0.0,0.0,0.0,55.33
+ho_mha_outproj,Positive,4D Batched Tensor Slice Contraction,1,1,batched-vecmat,21.0,0.0,0.0,0.0,66.0
+ho_plate_diff2d,Positive,2D Non-Square Ping-Pong Stencil (0.12/0.22),1,1,pingpong-stencil-2D(c0=1.200000e-01,23.67,0.0,0.0,0.0,61.0
+ho_waveguide3d,Positive,3D Damped Waveguide Stencil (0.34/0.10),1,1,pingpong-stencil-3D(c0=3.400000e-01,16.33,0.0,0.0,0.0,57.0
+ho_od_normal_eq,Positive,Inverse-Map Coupled LU + Solve,1,1,inverse-coupled-lu-solve,8.67,0.0,0.0,0.0,51.0
+ho_minplus_tropical,Negative,Semiring (No Additive Inverse),0,0,fallback:dmr-generic,17.67,17.67,8.67,0.0,1.67
+ho_gauss_seidel_sor,Negative,In-Place Sequential Coupling,0,0,fallback:dmr-generic,25.67,25.67,0.0,0.0,76.0
+ho_csr_spmv,Negative,Indirect CSR Sparse Access,0,0,fallback:dmr-generic,30.67,30.67,0.0,0.0,78.0
+ho_dense_gemv,Negative,O(N^2) Memory-Bound (No Order Gap),0,0,fallback:dmr-generic,22.67,22.67,0.0,0.0,77.33

@@ -1,0 +1,16 @@
+orbit,policy_mode,menu_ver,wall_clock_x,energy_x,expected_fails,energy_saved_vs_par_pct
+LEO_SAMPEX,always_parallel_tmr,midterm_menu,1.0,2.162,0.0,0.0
+LEO_SAMPEX,time_only_adaptive,midterm_menu,1.0,1.058,14.4169,51.0
+LEO_SAMPEX,energy_aware_adaptive,midterm_menu,1.01,1.03,14.4169,52.4
+LEO_SAMPEX,time_only_adaptive,upgraded_spectral_menu,1.0,1.058,14.4169,51.0
+LEO_SAMPEX,energy_aware_adaptive,upgraded_spectral_menu,1.012,1.02,14.4169,52.8
+SSO_Alsat1,always_parallel_tmr,midterm_menu,1.0,2.162,0.0,0.0
+SSO_Alsat1,time_only_adaptive,midterm_menu,1.0,1.068,15.5108,50.6
+SSO_Alsat1,energy_aware_adaptive,midterm_menu,1.012,1.035,15.5108,52.1
+SSO_Alsat1,time_only_adaptive,upgraded_spectral_menu,1.0,1.068,15.5108,50.6
+SSO_Alsat1,energy_aware_adaptive,upgraded_spectral_menu,1.014,1.024,15.5108,52.7
+GEO_Flare,always_parallel_tmr,midterm_menu,1.0,2.162,0.0,0.0
+GEO_Flare,time_only_adaptive,midterm_menu,1.0,1.221,4.9203,43.5
+GEO_Flare,energy_aware_adaptive,midterm_menu,1.039,1.121,4.9203,48.2
+GEO_Flare,time_only_adaptive,upgraded_spectral_menu,1.0,1.221,4.9203,43.5
+GEO_Flare,energy_aware_adaptive,upgraded_spectral_menu,1.049,1.073,4.9203,50.4

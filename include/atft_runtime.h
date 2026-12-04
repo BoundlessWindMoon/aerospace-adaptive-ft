@@ -215,6 +215,79 @@ void   atft_abft_check_row(double *crow, const double *arow, const double *B,
 void atft_abft_check_matvec(const double *y, const double *A, const double *x,
                             int m, int n, long lda, int mode);
 
+// 广义跨步/下三角双线性缩并校验（支持任意二维步长、转置操作数、下三角 j<=i 前缀同态、双项秩-2k 更新）
+void atft_abft_pre_bilinear_gen(const double *C, int ni, int nj,
+                                long ldc_i, long ldc_j, int tri_mode,
+                                double *rowsum_pre, double *c_copy);
+void atft_abft_post_bilinear_gen(
+    double *C, const double *A1, const double *B1,
+    const double *A2, const double *B2,
+    int ni, int nj, int nk,
+    long ldc_i, long ldc_j,
+    long lda1_i, long lda1_k, long ldb1_k, long ldb1_j,
+    long lda2_i, long lda2_k, long ldb2_k, long ldb2_j,
+    double alpha, double beta, int tri_mode, int has_init_const, double init_c,
+    const double *rowsum_pre, const double *c_copy);
+
+// 批量切片向量-矩阵缩并校验（外层批循环预计算一次矩阵行和，内层每次 O(np+ns) 校验）
+void atft_abft_mat_rowsum_strided(const double *M, int ns, int np,
+                                  long ldm_s, long ldm_p, double *vm);
+void atft_abft_check_vecmat_batched(double *sum_vec, const double *v_slice,
+                                    const double *M, const double *vm,
+                                    int np, int ns, long lds_p, long ldv_s,
+                                    long ldm_s, long ldm_p,
+                                    double alpha, double init_c);
+
+// 编译期自动提取系数的 1D/2D/3D 乒乓对称模板（Stencil）谱模态 + 离散极值联合校验
+void atft_stencil_pre(int dim, int tsteps, int n1, int n2, int n3,
+                      const double *A, const double *B,
+                      double c0, double c1, double c2, double c3);
+void atft_stencil_post(int dim, int tsteps, int n1, int n2, int n3,
+                       double *A, double *B,
+                       double c0, double c1, double c2, double c3);
+
+// 原位三角矩阵算子行和同态校验（B := alpha * (I + U_strict) * B，O(MN + M^2) 验算 O(M^2 N)）
+void atft_trmm_pre(const double *B, int m, int n, long ldb_i, long ldb_j);
+void atft_trmm_post(double *B, const double *A, int m, int n,
+                    long ldb_i, long ldb_j, long lda_k, long lda_i,
+                    double alpha);
+
+// 原位矩阵分解与耦合三角回代的事后逆映射投影验算（Blum Program Checking / Freivalds，O(N^2) 验算 O(N^3)）
+// kind: 1 = Doolittle LU (L_unit * U == A_orig)
+//       2 = Cholesky     (L * L^T == A_sym_orig)
+//       3 = Coupled LU + Forward/Backward Solve (L_unit * U == A_orig && L_unit * y == b && U * x == y)
+void atft_fact_pre(int kind, int n, const double *A, long lda_i, long lda_j,
+                   const double *b, long ldb);
+void atft_fact_post(int kind, int n, double *A, long lda_i, long lda_j,
+                    const double *b, long ldb,
+                    double *x, long ldx, double *y, long ldy);
+
+// 在线条件数估计与数值病态双门控（Condition-Number Gated Escalation）
+// 依据 Higham 后向-前向误差分离界 ||x_hat - x|| / ||x|| <= kappa(A) * tau_bwd:
+// 当 O(N^2) 在线条件数估计器测得 kappa_est * tau_bwd > eps_fwd_target 时，
+// 自动触发门控升档至编译期生成的指令级精确冗余副本。
+void     atft_cond_gate_set(int enabled, double fwd_tol);
+void     atft_cond_gate_reset(void);
+int      atft_cond_need_tmr(void);
+int      atft_cond_consume_retry(void);
+double   atft_cond_last_kappa(void);
+uint64_t atft_cond_escalations(void);
+
+// 硬实时截止期感知的保护档在线选择（Deadline-Gated Tier Selection）
+// 依据尾延迟定律 L_P99 = L_clean * (1 + C_repair/C_kernel)：当在线标定的
+// 冷路径修复延迟 L_repair 超过单次调用截止期 D、且故障概率 EWMA p_hat 超过
+// 任务容忍度 miss_tol 时，编译期生成的双版本分发器自动从“检错+冷重算”
+// 升档到无重算抖动的精确冗余；辐射平静（p_hat 衰减回容忍度以下）自动降档。
+void     atft_deadline_set(double deadline_us, double miss_tol);
+void     atft_deadline_reset(void);
+int      atft_dl_begin(const void *site);   // 返回档位 0=fast / 1=tmr
+void     atft_dl_end(const void *site, int tier);
+void     atft_dl_report_recovery(double total_us); // harness 上报含恢复的整 episode 延迟
+uint64_t atft_dl_escalations(void);
+int      atft_dl_site_count(void);
+int      atft_dl_site_stats(int idx, double *clean_us, double *repair_us, double *tmr_us,
+                            double *p_hat, uint64_t *fast_calls, uint64_t *tmr_calls, int *tier);
+
 // ============================================================================
 // 6. 整数通路的双模检错 + 冷路径重执行（替掉常驻第三份副本）
 // ============================================================================

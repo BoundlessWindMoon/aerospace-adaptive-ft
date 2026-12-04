@@ -1,0 +1,6 @@
+N,T,working_set_mb,base_ms,dmr_ms,tmr_ms,dmr_overhead_x,tmr_overhead_x,regime
+64,40,0.062,0.122,0.241,0.38,1.975,3.115,L1/L2 Cache (Compute/Port Bound)
+128,40,0.25,0.461,0.853,1.287,1.85,2.792,L1/L2 Cache (Compute/Port Bound)
+512,16,4.0,5.479,5.579,7.585,1.018,1.384,L3 Cache
+1024,8,16.0,11.023,11.153,14.826,1.012,1.345,L3 Cache
+2048,4,64.0,21.784,26.29,32.953,1.207,1.513,DRAM Bandwidth Bound

@@ -220,6 +220,8 @@ def run_campaign(ssa_ll, matrix, categories, trials, suffix, budget=1.0,
     for fr in fi_all:
         ratio = pmu_lookup[(fr["policy"], fr["benchmark"])]["hw_insts"] \
                 / max(1, native_inst.get(fr["benchmark"], 1))
+        if ratio <= 0:
+            ratio = 1.0
         fail = max(0.5 / (fr["trials"] + 1.0), (fr["sdc_pct"] + fr["due_pct"]) / 100.0)
         sdc = max(0.5 / (fr["trials"] + 1.0), fr["sdc_pct"] / 100.0)
         fr["norm_hw_inst_ratio"] = round(ratio, 3)

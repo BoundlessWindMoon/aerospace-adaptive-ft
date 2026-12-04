@@ -1,0 +1,12 @@
+variant,expected_fp,ir_none_ir,ir_early_cse,ir_gvn,ir_newgvn,ir_instcombine_gvn,ir_cvp_gvn_adce,ir_ipo_inline_adce,x86_llc_o2_lanes,x86_clang_o3_lanes,min_retained,verdict
+native,4,4,4,4,4,4,4,4,4,4,4,BASELINE
+V0_all_predicates_asm_sideeffect,8,8,8,8,8,8,8,8,8,8,8,SURVIVES
+V1_no_leafbreak_shared_ssa,8,8,4,4,4,4,4,4,4,4,4,COLLAPSED
+V3_pure_asm_readnone,8,8,4,4,4,4,4,4,8,4,4,COLLAPSED
+V4_launder_invariant_group,8,8,8,4,8,4,4,4,4,4,4,COLLAPSED
+V5_ptrtoint_roundtrip,8,8,4,4,8,4,4,4,8,4,4,COLLAPSED
+V6_no_escape_internal_sink,8,8,8,8,8,8,8,4,8,4,4,COLLAPSED
+V7_dom_equality_branch,8,8,8,4,4,4,4,4,8,8,4,COLLAPSED
+COAST_TMR_noMemRep,12,12,4,4,4,4,4,4,4,4,4,COLLAPSED
+COAST_TMR_clonedGEP,12,12,12,12,4,12,12,12,4,4,4,COLLAPSED
+COAST_TMR_plus_LeafBreak,12,12,12,12,12,12,12,12,12,12,12,SURVIVES

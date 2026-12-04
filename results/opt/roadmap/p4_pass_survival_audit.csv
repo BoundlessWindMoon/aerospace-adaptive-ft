@@ -1,0 +1,7 @@
+kernel,native_o3,dmr_generic_launder,tmr_generic_launder,exact_tmr_barrier,exact_tmr_nobarrier,dmr_ratio,tmr_ratio,nobar_ratio
+pb_gemm,10,19,28,12,15,1.9,2.8,1.5
+pb_jacobi2d,20,40,60,30,30,2.0,3.0,1.5
+pb_heat3d,52,80,120,90,90,1.54,2.31,1.73
+pb_cholesky,5,6,9,14,14,1.2,1.8,2.8
+pb_lu,5,6,9,14,14,1.2,1.8,2.8
+pb_seidel2d,9,9,18,27,27,1.0,2.0,3.0

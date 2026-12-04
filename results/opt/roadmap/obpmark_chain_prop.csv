@@ -1,0 +1,3 @@
+stage,trials,local_corrupt,e2e_bit_sdc,e2e_qor_1pct_sdc,scrub_mask_pct
+Stage1_Prep_Before_Scrub,1000,1000,245,16,75.50
+Stage2_PostScrub_BinCoadd,1000,1000,1000,789,0.00

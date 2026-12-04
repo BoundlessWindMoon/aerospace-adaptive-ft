@@ -71,7 +71,7 @@ for ax in (ax1, ax2):
 ax1.semilogy(tt, ll, color=C_LINE, lw=1.6, zorder=3)
 ax1.axhline(LAM_QUIET, color="#6B7280", ls=":", lw=0.9, zorder=2)
 ax1.text(WIN - 6, LAM_QUIET * 1.28, "平静期基准", ha="right", va="bottom",
-         fontsize=7.0, color="#4B5563")
+         fontsize=7.2, color="#4B5563")
 
 lam_max = float(ll.max())
 ax1.set_ylim(LAM_QUIET * 0.45, lam_max * 4.2)
@@ -94,18 +94,18 @@ ax1.text(x_ar + 5, (y_pk * LAM_QUIET) ** 0.5, "约 200×",
          ha="left", va="center", fontsize=7.2, fontweight="bold", color="#1F2937")
 
 ax1.text(0.02, 0.92, "(a) SAMPEX 近地轨道剖面", transform=ax1.transAxes,
-         ha="left", va="top", fontsize=7.6, fontweight="bold", color="#111827")
+         ha="left", va="top", fontsize=8.6, fontweight="bold", color="#111827")
 
-ax1.set_ylabel("故障率 λ(t)（次/秒）", fontsize=8.0)
+ax1.set_ylabel("故障率 λ(t)（次/秒）", fontsize=FS_AXIS)
 ax1.set_xlim(0, WIN)
 
 # ---- (b) 累积期望故障数 N(t) ----
 ax2.plot(tt, cum, color=C_LINE, lw=1.6, zorder=3)
 ax2.set_ylim(0, cum[-1] * 1.22)
-ax2.set_ylabel("累积期望故障数（次）", fontsize=8.0)
-ax2.set_xlabel("在轨时间（分钟）", fontsize=8.0)
+ax2.set_ylabel("累积期望故障数（次）", fontsize=FS_AXIS)
+ax2.set_xlabel("在轨时间（分钟）", fontsize=FS_AXIS)
 ax2.text(0.02, 0.91, "(b) 累积期望故障数 N(t)", transform=ax2.transAxes,
-         ha="left", va="top", fontsize=7.6, fontweight="bold", color="#111827")
+         ha="left", va="top", fontsize=8.6, fontweight="bold", color="#111827")
 
 # 单次过境净增
 i0 = int(np.argmin(np.abs(tt - widest[0])))
@@ -115,7 +115,7 @@ x_ar2 = widest[1] + 9.0
 ax2.annotate("", xy=(x_ar2, v1), xytext=(x_ar2, v0),
              arrowprops=dict(arrowstyle="<->", color="#374151", lw=0.85))
 ax2.text(x_ar2 + 6, (v0 + v1) / 2.0 - 0.15, f"单次过境 +{v1 - v0:.1f} 次",
-         ha="left", va="center", fontsize=7.0, color="#374151")
+         ha="left", va="center", fontsize=7.2, color="#1F2937")
 
 # 终点累计
 ax2.annotate(f"4 周期累计 {cum[-1]:.1f} 次", xy=(tt[-1] - 1, cum[-1]),
@@ -124,7 +124,7 @@ ax2.annotate(f"4 周期累计 {cum[-1]:.1f} 次", xy=(tt[-1] - 1, cum[-1]),
              arrowprops=dict(arrowstyle="->", lw=0.7, color=C_LINE))
 
 # 平静期平台标注
-ax2.text(145, v0 * 0.35, "平静期平台", ha="center", va="center", fontsize=7.0, color="#6B7280")
+ax2.text(145, v0 * 0.35, "平静期平台", ha="center", va="center", fontsize=7.2, color="#4B5563")
 
 # 严格对齐上下子图纵轴标题
 fig.align_ylabels([ax1, ax2])

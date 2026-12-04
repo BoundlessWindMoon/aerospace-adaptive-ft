@@ -1,0 +1,5 @@
+policy,benchmark,exec_time_us,hw_insts,hw_cycles,rel_l2_err,mean_rel_err,max_abs_err,psnr_db,votes_per_iter,false_alarms
+native,pb_gemm,81.903,0,0,9.367996e-17,5.337648e-17,2.131628e-14,120.0,0,0
+native,pb_jacobi2d,20.224,0,0,0.0,0.0,0.0,120.0,0,0
+opt_simd_f64,pb_gemm,830.805,0,0,9.367996e-17,5.337648e-17,2.131628e-14,120.0,0,0
+opt_simd_f64,pb_jacobi2d,130.958,0,0,0.0,0.0,0.0,120.0,0,0

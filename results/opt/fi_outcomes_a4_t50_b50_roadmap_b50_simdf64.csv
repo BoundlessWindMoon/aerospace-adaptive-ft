@@ -1,0 +1,5 @@
+policy,benchmark,fi_target_type,arch,dyn_target_insts,trials,masked_pct,det_recovered_pct,benign_pct,sdc_pct,due_pct,avg_valid_rel_err,sdc_ci95_lo,sdc_ci95_hi,sdc_ci95_halfwidth,det_recovered_ci95_halfwidth,norm_hw_inst_ratio,mwtf_sdc,mwtf_total
+native,pb_gemm,fp64,x86_64,1033900,50,32.0,0.0,64.0,4.0,0.0,0.000147913,1.104,13.46,6.178,3.567,1.0,25.0,25.0
+native,pb_jacobi2d,fp64,x86_64,184960,50,34.0,0.0,62.0,4.0,0.0,0.0004636379,1.104,13.46,6.178,3.567,1.0,25.0,25.0
+opt_simd_f64,pb_gemm,fp64,x86_64,1381800,50,26.0,46.0,26.0,2.0,0.0,9.844565e-06,0.354,10.495,5.071,13.316,1.0,50.0,50.0
+opt_simd_f64,pb_jacobi2d,fp64,x86_64,277440,50,20.0,50.0,26.0,4.0,0.0,4.393958e-05,1.104,13.46,6.178,13.355,1.0,25.0,25.0

@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <time.h>
 
 // 计量变体（-DATFT_STATS_NOCOUNT）：关掉纯统计用的 total_votes / fault_free_votes
 // 两个全局计数器在表决热路径上的 read-modify-write。它们只为出实验报告
@@ -884,11 +885,11 @@ void atft_abft_check_matvec(const double *y, const double *A, const double *x,
 // 三个槽位：0 = 行和，1 = 原数据副本，2 = B 的列和 vb
 // 行列双向校验另用：3 = C 的列和快照，4 = A 的列和 va，5 = 行 syndrome，
 //                  6 = 列 syndrome，7 = 列 rhs 暂存
-static double *g_scratch[8] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
-static size_t  g_scratch_cap[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+static double *g_scratch[24] = {0};
+static size_t  g_scratch_cap[24] = {0};
 
 double *atft_abft_scratch(int which, long n) {
-    if (which < 0 || which > 7 || n <= 0) return NULL;
+    if (which < 0 || which >= 24 || n <= 0) return NULL;
     size_t need = (size_t)n;
     if (g_scratch_cap[which] < need) {
         double *grown = (double *)realloc(g_scratch[which], sizeof(double) * need);
@@ -1054,6 +1055,1260 @@ void atft_loop_vote_commit(int ok) {
     if (!ok) {
         g_atft_dmr_hit = 1;
         g_atft_state.detected_faults++;
+    }
+}
+
+// ============================================================================
+// 广义二维步长 + 下三角前缀同态双线性校验（覆盖转置操作数、扁平化索引、syrk/syr2k 等）
+// ============================================================================
+void atft_abft_pre_bilinear_gen(const double *C, int ni, int nj,
+                                long ldc_i, long ldc_j, int tri_mode,
+                                double *rowsum_pre, double *c_copy) {
+    if (!g_atft_abft_enabled) return;
+    int nocopy = getenv("ATFT_ABFT_NOCOPY") != NULL;
+    for (int i = 0; i < ni; i++) {
+        int jlim = (tri_mode == 1) ? (i + 1) : nj;
+        double s = 0.0;
+        for (int j = 0; j < jlim; j++) {
+            double v = C[(long)i * ldc_i + (long)j * ldc_j];
+            s += v;
+            if (c_copy && !nocopy) c_copy[(long)i * nj + j] = v;
+        }
+        if (rowsum_pre) rowsum_pre[i] = s;
+    }
+}
+
+void atft_abft_post_bilinear_gen(
+    double *C, const double *A1, const double *B1,
+    const double *A2, const double *B2,
+    int ni, int nj, int nk,
+    long ldc_i, long ldc_j,
+    long lda1_i, long lda1_k, long ldb1_k, long ldb1_j,
+    long lda2_i, long lda2_k, long ldb2_k, long ldb2_j,
+    double alpha, double beta, int tri_mode, int has_init_const, double init_c,
+    const double *rowsum_pre, const double *c_copy) {
+    if (!g_atft_abft_enabled || !C || !A1 || !B1 || ni <= 0 || nj <= 0 || nk <= 0)
+        return;
+    double *vb1 = atft_abft_scratch(8, nk);
+    double *vb2 = (A2 && B2) ? atft_abft_scratch(9, nk) : NULL;
+    if (!vb1 || ((A2 && B2) && !vb2)) return;
+
+    if (tri_mode == 1) {
+        memset(vb1, 0, sizeof(double) * (size_t)nk);
+        if (vb2) memset(vb2, 0, sizeof(double) * (size_t)nk);
+    } else {
+        for (int k = 0; k < nk; k++) {
+            double s1 = 0.0;
+            for (int j = 0; j < nj; j++) s1 += B1[(long)k * ldb1_k + (long)j * ldb1_j];
+            vb1[k] = s1;
+            if (vb2) {
+                double s2 = 0.0;
+                for (int j = 0; j < nj; j++) s2 += B2[(long)k * ldb2_k + (long)j * ldb2_j];
+                vb2[k] = s2;
+            }
+        }
+    }
+
+    for (int i = 0; i < ni; i++) {
+        int jlim = (tri_mode == 1) ? (i + 1) : nj;
+        if (tri_mode == 1) {
+            for (int k = 0; k < nk; k++) {
+                vb1[k] += B1[(long)k * ldb1_k + (long)i * ldb1_j];
+                if (vb2) vb2[k] += B2[(long)k * ldb2_k + (long)i * ldb2_j];
+            }
+        }
+        double lhs = 0.0;
+        for (int j = 0; j < jlim; j++) lhs += C[(long)i * ldc_i + (long)j * ldc_j];
+
+        double acc = 0.0, nrm_a = 0.0, nrm_v = 0.0;
+        for (int k = 0; k < nk; k++) {
+            double a1 = A1[(long)i * lda1_i + (long)k * lda1_k];
+            double v1 = vb1[k];
+            acc += a1 * v1;
+            if (fabs(a1) > nrm_a) nrm_a = fabs(a1);
+            if (fabs(v1) > nrm_v) nrm_v = fabs(v1);
+            if (vb2) {
+                double a2 = A2[(long)i * lda2_i + (long)k * lda2_k];
+                double v2 = vb2[k];
+                acc += a2 * v2;
+                if (fabs(a2) > nrm_a) nrm_a = fabs(a2);
+                if (fabs(v2) > nrm_v) nrm_v = fabs(v2);
+            }
+        }
+        double pre = has_init_const ? ((double)jlim * init_c)
+                                    : (beta * (rowsum_pre ? rowsum_pre[i] : 0.0));
+        double rhs = pre + alpha * acc;
+        double scale = fabs(rhs) > 1.0 ? fabs(rhs) : 1.0;
+        double tol = ATFT_ABFT_KAPPA * ATFT_U_FP64 *
+                     ((double)nk * (vb2 ? 2.0 : 1.0) * nrm_a * nrm_v + scale * (double)jlim);
+        g_atft_abft.checks++;
+        if (fabs(lhs - rhs) <= tol) continue;
+
+        g_atft_abft.flagged++;
+        g_atft_state.detected_faults++;
+        if (g_atft_abft_repair && (has_init_const || c_copy || beta == 0.0)) {
+            for (int j = 0; j < jlim; j++) {
+                double s = 0.0;
+                for (int k = 0; k < nk; k++) {
+                    s += A1[(long)i * lda1_i + (long)k * lda1_k] *
+                         B1[(long)k * ldb1_k + (long)j * ldb1_j];
+                    if (vb2) {
+                        s += A2[(long)i * lda2_i + (long)k * lda2_k] *
+                             B2[(long)k * ldb2_k + (long)j * ldb2_j];
+                    }
+                }
+                double c0 = has_init_const ? init_c
+                                           : ((beta == 0.0 || !c_copy) ? 0.0 : beta * c_copy[(long)i * nj + j]);
+                C[(long)i * ldc_i + (long)j * ldc_j] = c0 + alpha * s;
+            }
+            g_atft_abft.repaired++;
+            g_atft_state.recovered_by_reexec++;
+        }
+    }
+}
+
+// ============================================================================
+// 批量切片向量-矩阵缩并校验（覆盖 4D 张量缩并 doitgen 等）
+// ============================================================================
+void atft_abft_mat_rowsum_strided(const double *M, int ns, int np,
+                                  long ldm_s, long ldm_p, double *vm) {
+    if (!g_atft_abft_enabled || !M || !vm) return;
+    for (int s = 0; s < ns; s++) {
+        double acc = 0.0;
+        for (int p = 0; p < np; p++) acc += M[(long)s * ldm_s + (long)p * ldm_p];
+        vm[s] = acc;
+    }
+}
+
+void atft_abft_check_vecmat_batched(double *sum_vec, const double *v_slice,
+                                    const double *M, const double *vm,
+                                    int np, int ns, long lds_p, long ldv_s,
+                                    long ldm_s, long ldm_p,
+                                    double alpha, double init_c) {
+    if (!g_atft_abft_enabled || !sum_vec || !v_slice || !vm || np <= 0 || ns <= 0)
+        return;
+    double lhs = 0.0;
+    for (int p = 0; p < np; p++) lhs += sum_vec[(long)p * lds_p];
+    double acc = 0.0, nrm_v = 0.0, nrm_m = 0.0;
+    for (int s = 0; s < ns; s++) {
+        double vv = v_slice[(long)s * ldv_s];
+        double mv = vm[s];
+        acc += vv * mv;
+        if (fabs(vv) > nrm_v) nrm_v = fabs(vv);
+        if (fabs(mv) > nrm_m) nrm_m = fabs(mv);
+    }
+    double rhs = (double)np * init_c + alpha * acc;
+    double scale = fabs(rhs) > 1.0 ? fabs(rhs) : 1.0;
+    double tol = ATFT_ABFT_KAPPA * ATFT_U_FP64 *
+                 ((double)ns * nrm_v * nrm_m + scale * (double)np);
+    g_atft_abft.checks++;
+    if (fabs(lhs - rhs) <= tol) return;
+
+    g_atft_abft.flagged++;
+    g_atft_state.detected_faults++;
+    if (g_atft_abft_repair && M) {
+        for (int p = 0; p < np; p++) {
+            double s_acc = 0.0;
+            for (int s = 0; s < ns; s++)
+                s_acc += v_slice[(long)s * ldv_s] * M[(long)s * ldm_s + (long)p * ldm_p];
+            sum_vec[(long)p * lds_p] = init_c + alpha * s_acc;
+        }
+        g_atft_abft.repaired++;
+        g_atft_state.recovered_by_reexec++;
+    }
+}
+
+// ============================================================================
+// 编译期自动提取系数的 1D/2D/3D 乒乓对称模板（Stencil）谱模态 + 离散极值校验
+// ============================================================================
+static struct {
+    int valid;
+    int cached_dim, cached_n1, cached_n2, cached_n3;
+    double cached_c0, cached_c1, cached_c2, cached_c3;
+    double proj0[3];
+    double src[3];
+    double lam[3];
+    double lo, hi;
+    int has_extremum;
+    size_t total_elems;
+} g_stencil_ctx;
+
+static void stencil_build_sin(int n, int k_harm, double *dst) {
+    dst[0] = 0.0;
+    dst[n - 1] = 0.0;
+    double w = 3.14159265358979323846 * (double)k_harm / (double)(n - 1);
+    for (int i = 1; i < n - 1; i++) dst[i] = sin(w * (double)i);
+}
+
+static void stencil_project3(int dim, int n1, int n2, int n3, const double *F,
+                             const double *s1a, const double *s1b,
+                             const double *s2a, const double *s2b,
+                             const double *s3a, const double *s3b,
+                             double out[3]) {
+    out[0] = out[1] = out[2] = 0.0;
+    if (dim == 1) {
+        double a0 = 0.0, a1 = 0.0, a2 = 0.0;
+        for (int i = 1; i < n1 - 1; i++) {
+            double v = F[i];
+            a0 += s1a[i] * v;
+            a1 += s1b[i] * v;
+            a2 += s2a[i] * v; // third 1D mode stored in s2a
+        }
+        out[0] = a0; out[1] = a1; out[2] = a2;
+    } else if (dim == 2) {
+        double a0 = 0.0, a1 = 0.0, a2 = 0.0;
+        for (int i = 1; i < n1 - 1; i++) {
+            const double *row = F + (size_t)i * (size_t)n2;
+            double r_ja = 0.0, r_jb = 0.0;
+            for (int j = 1; j < n2 - 1; j++) {
+                double v = row[j];
+                r_ja += s2a[j] * v;
+                r_jb += s2b[j] * v;
+            }
+            a0 += s1a[i] * r_ja; // (1,1)
+            a1 += s1a[i] * r_jb; // (1,2)
+            a2 += s1b[i] * r_ja; // (2,1)
+        }
+        out[0] = a0; out[1] = a1; out[2] = a2;
+    } else if (dim == 3) {
+        double a0 = 0.0, a1 = 0.0, a2 = 0.0;
+        for (int i = 1; i < n1 - 1; i++) {
+            double p0 = 0.0, p1 = 0.0;
+            for (int j = 1; j < n2 - 1; j++) {
+                const double *row = F + ((size_t)i * (size_t)n2 + (size_t)j) * (size_t)n3;
+                double rk_a = 0.0, rk_b = 0.0;
+                for (int k = 1; k < n3 - 1; k++) {
+                    double v = row[k];
+                    rk_a += s3a[k] * v;
+                    rk_b += s3b[k] * v;
+                }
+                p0 += s2a[j] * rk_a; // j=1, k=1
+                p1 += s2a[j] * rk_b; // j=1, k=2
+                a2 += s1a[i] * s2b[j] * rk_a; // (1,2,1)
+            }
+            a0 += s1a[i] * p0; // (1,1,1)
+            a1 += s1a[i] * p1; // (1,1,2)
+        }
+        out[0] = a0; out[1] = a1; out[2] = a2;
+    }
+}
+
+static void stencil_apply_half(int dim, int n1, int n2, int n3,
+                               const double *src, double *dst,
+                               double c0, double c1, double c2, double c3) {
+    if (dim == 1) {
+        for (int i = 1; i < n1 - 1; i++)
+            dst[i] = c0 * src[i] + c1 * (src[i - 1] + src[i + 1]);
+    } else if (dim == 2) {
+        for (int i = 1; i < n1 - 1; i++)
+            for (int j = 1; j < n2 - 1; j++) {
+                size_t p = (size_t)i * (size_t)n2 + (size_t)j;
+                dst[p] = c0 * src[p] + c1 * (src[p - n2] + src[p + n2])
+                       + c2 * (src[p - 1] + src[p + 1]);
+            }
+    } else if (dim == 3) {
+        size_t s_i = (size_t)n2 * (size_t)n3, s_j = (size_t)n3;
+        for (int i = 1; i < n1 - 1; i++)
+            for (int j = 1; j < n2 - 1; j++)
+                for (int k = 1; k < n3 - 1; k++) {
+                    size_t p = (size_t)i * s_i + (size_t)j * s_j + (size_t)k;
+                    dst[p] = c0 * src[p] + c1 * (src[p - s_i] + src[p + s_i])
+                           + c2 * (src[p - s_j] + src[p + s_j])
+                           + c3 * (src[p - 1] + src[p + 1]);
+                }
+    }
+}
+
+static inline double stencil_b1_val(int q, int n1, const double *A0, const double *B0, double c1) {
+    if (q == 0 || q == n1 - 1) return B0[q];
+    if (q > 1 && q < n1 - 2) return 0.0;
+    double a_l = (q - 1 == 0) ? A0[0] : 0.0;
+    double a_r = (q + 1 == n1 - 1) ? A0[n1 - 1] : 0.0;
+    return c1 * (a_l + a_r);
+}
+
+static inline double stencil_b2_val(int ii, int jj, int n1, int n2,
+                                    const double *A0, const double *B0,
+                                    double c1, double c2) {
+    if (ii == 0 || ii == n1 - 1 || jj == 0 || jj == n2 - 1)
+        return B0[(size_t)ii * (size_t)n2 + (size_t)jj];
+    if (ii > 1 && ii < n1 - 2 && jj > 1 && jj < n2 - 2) return 0.0;
+    double s = 0.0;
+    if (ii - 1 == 0) s += c1 * A0[(size_t)jj];
+    if (ii + 1 == n1 - 1) s += c1 * A0[(size_t)(n1 - 1) * (size_t)n2 + (size_t)jj];
+    if (jj - 1 == 0) s += c2 * A0[(size_t)ii * (size_t)n2];
+    if (jj + 1 == n2 - 1) s += c2 * A0[(size_t)ii * (size_t)n2 + (size_t)(n2 - 1)];
+    return s;
+}
+
+static inline double stencil_b3_val(int ii, int jj, int kk, int n1, int n2, int n3,
+                                    size_t s_i, size_t s_j,
+                                    const double *A0, const double *B0,
+                                    double c1, double c2, double c3) {
+    if (ii == 0 || ii == n1 - 1 || jj == 0 || jj == n2 - 1 || kk == 0 || kk == n3 - 1)
+        return B0[(size_t)ii * s_i + (size_t)jj * s_j + (size_t)kk];
+    if (ii > 1 && ii < n1 - 2 && jj > 1 && jj < n2 - 2 && kk > 1 && kk < n3 - 2)
+        return 0.0;
+    double s = 0.0;
+    if (ii - 1 == 0) s += c1 * A0[(size_t)jj * s_j + (size_t)kk];
+    if (ii + 1 == n1 - 1) s += c1 * A0[(size_t)(n1 - 1) * s_i + (size_t)jj * s_j + (size_t)kk];
+    if (jj - 1 == 0) s += c2 * A0[(size_t)ii * s_i + (size_t)kk];
+    if (jj + 1 == n2 - 1) s += c2 * A0[(size_t)ii * s_i + (size_t)(n2 - 1) * s_j + (size_t)kk];
+    if (kk - 1 == 0) s += c3 * A0[(size_t)ii * s_i + (size_t)jj * s_j];
+    if (kk + 1 == n3 - 1) s += c3 * A0[(size_t)ii * s_i + (size_t)jj * s_j + (size_t)(n3 - 1)];
+    return s;
+}
+
+// 仅在距边界 <=2 的薄壳上计算一步边界源项：复杂度 O(N^{d-1})，不触碰内部体元！
+static void stencil_boundary_source_shell(
+    int dim, int n1, int n2, int n3, const double *A0, const double *B0,
+    double c0, double c1, double c2, double c3,
+    const double *s1a, const double *s1b, const double *s2a, const double *s2b,
+    const double *s3a, const double *s3b, double src_out[3]) {
+    src_out[0] = src_out[1] = src_out[2] = 0.0;
+    if (dim == 1) {
+        for (int i = 1; i < n1 - 1; i++) {
+            if (i > 2 && i < n1 - 3) continue;
+            double v = c0 * stencil_b1_val(i, n1, A0, B0, c1)
+                     + c1 * (stencil_b1_val(i - 1, n1, A0, B0, c1) +
+                             stencil_b1_val(i + 1, n1, A0, B0, c1));
+            src_out[0] += s1a[i] * v;
+            src_out[1] += s1b[i] * v;
+            src_out[2] += s2a[i] * v;
+        }
+    } else if (dim == 2) {
+        for (int i = 1; i < n1 - 1; i++) {
+            int i_near = (i <= 2 || i >= n1 - 3);
+            for (int j = 1; j < n2 - 1; j++) {
+                if (!i_near && j > 2 && j < n2 - 3) continue;
+                double v = c0 * stencil_b2_val(i, j, n1, n2, A0, B0, c1, c2)
+                         + c1 * (stencil_b2_val(i - 1, j, n1, n2, A0, B0, c1, c2) +
+                                 stencil_b2_val(i + 1, j, n1, n2, A0, B0, c1, c2))
+                         + c2 * (stencil_b2_val(i, j - 1, n1, n2, A0, B0, c1, c2) +
+                                 stencil_b2_val(i, j + 1, n1, n2, A0, B0, c1, c2));
+                src_out[0] += s1a[i] * s2a[j] * v;
+                src_out[1] += s1a[i] * s2b[j] * v;
+                src_out[2] += s1b[i] * s2a[j] * v;
+            }
+        }
+    } else if (dim == 3) {
+        size_t s_i = (size_t)n2 * (size_t)n3, s_j = (size_t)n3;
+        for (int i = 1; i < n1 - 1; i++) {
+            int i_near = (i <= 2 || i >= n1 - 3);
+            for (int j = 1; j < n2 - 1; j++) {
+                int ij_near = i_near || (j <= 2 || j >= n2 - 3);
+                for (int k = 1; k < n3 - 1; k++) {
+                    if (!ij_near && k > 2 && k < n3 - 3) continue;
+                    double v = c0 * stencil_b3_val(i, j, k, n1, n2, n3, s_i, s_j, A0, B0, c1, c2, c3)
+                             + c1 * (stencil_b3_val(i - 1, j, k, n1, n2, n3, s_i, s_j, A0, B0, c1, c2, c3) +
+                                     stencil_b3_val(i + 1, j, k, n1, n2, n3, s_i, s_j, A0, B0, c1, c2, c3))
+                             + c2 * (stencil_b3_val(i, j - 1, k, n1, n2, n3, s_i, s_j, A0, B0, c1, c2, c3) +
+                                     stencil_b3_val(i, j + 1, k, n1, n2, n3, s_i, s_j, A0, B0, c1, c2, c3))
+                             + c3 * (stencil_b3_val(i, j, k - 1, n1, n2, n3, s_i, s_j, A0, B0, c1, c2, c3) +
+                                     stencil_b3_val(i, j, k + 1, n1, n2, n3, s_i, s_j, A0, B0, c1, c2, c3));
+                    src_out[0] += s1a[i] * s2a[j] * s3a[k] * v;
+                    src_out[1] += s1a[i] * s2a[j] * s3b[k] * v;
+                    src_out[2] += s1a[i] * s2b[j] * s3a[k] * v;
+                }
+            }
+        }
+    }
+}
+
+void atft_stencil_pre(int dim, int tsteps, int n1, int n2, int n3,
+                      const double *A, const double *B,
+                      double c0, double c1, double c2, double c3) {
+    g_stencil_ctx.valid = 0;
+    if (!g_atft_abft_enabled || !A || !B || tsteps <= 0 || n1 < 5) return;
+    if (dim >= 2 && n2 < 5) return;
+    if (dim >= 3 && n3 < 5) return;
+
+    size_t nn = (size_t)n1 * (size_t)(dim >= 2 ? n2 : 1) * (size_t)(dim >= 3 ? n3 : 1);
+    g_stencil_ctx.total_elems = nn;
+
+    int maxn = n1;
+    if (dim >= 2 && n2 > maxn) maxn = n2;
+    if (dim >= 3 && n3 > maxn) maxn = n3;
+    double *sin_buf = atft_abft_scratch(10, (long)maxn * 6);
+    if (!sin_buf) return;
+    double *s1a = sin_buf, *s1b = sin_buf + maxn;
+    double *s2a = sin_buf + 2 * maxn, *s2b = sin_buf + 3 * maxn;
+    double *s3a = sin_buf + 4 * maxn, *s3b = sin_buf + 5 * maxn;
+
+    if (g_stencil_ctx.cached_dim != dim || g_stencil_ctx.cached_n1 != n1 ||
+        g_stencil_ctx.cached_n2 != n2 || g_stencil_ctx.cached_n3 != n3 ||
+        g_stencil_ctx.cached_c0 != c0 || g_stencil_ctx.cached_c1 != c1 ||
+        g_stencil_ctx.cached_c2 != c2 || g_stencil_ctx.cached_c3 != c3) {
+        stencil_build_sin(n1, 1, s1a);
+        stencil_build_sin(n1, 2, s1b);
+        if (dim == 1) {
+            stencil_build_sin(n1, 3, s2a);
+        } else {
+            stencil_build_sin(n2, 1, s2a);
+            stencil_build_sin(n2, 2, s2b);
+        }
+        if (dim == 3) {
+            stencil_build_sin(n3, 1, s3a);
+            stencil_build_sin(n3, 2, s3b);
+        }
+        const double PI = 3.14159265358979323846;
+        if (dim == 1) {
+            for (int m = 0; m < 3; m++) {
+                double mu = c0 + 2.0 * c1 * cos(PI * (double)(m + 1) / (double)(n1 - 1));
+                g_stencil_ctx.lam[m] = mu * mu;
+            }
+        } else if (dim == 2) {
+            int ks[3] = {1, 1, 2}, ls[3] = {1, 2, 1};
+            for (int m = 0; m < 3; m++) {
+                double mu = c0 + 2.0 * c1 * cos(PI * ks[m] / (double)(n1 - 1))
+                               + 2.0 * c2 * cos(PI * ls[m] / (double)(n2 - 1));
+                g_stencil_ctx.lam[m] = mu * mu;
+            }
+        } else if (dim == 3) {
+            int ka[3] = {1, 1, 1}, kb[3] = {1, 1, 2}, kc[3] = {1, 2, 1};
+            for (int m = 0; m < 3; m++) {
+                double mu = c0 + 2.0 * c1 * cos(PI * ka[m] / (double)(n1 - 1))
+                               + 2.0 * c2 * cos(PI * kb[m] / (double)(n2 - 1))
+                               + 2.0 * c3 * cos(PI * kc[m] / (double)(n3 - 1));
+                g_stencil_ctx.lam[m] = mu * mu;
+            }
+        }
+        g_stencil_ctx.cached_dim = dim;
+        g_stencil_ctx.cached_n1 = n1;
+        g_stencil_ctx.cached_n2 = n2;
+        g_stencil_ctx.cached_n3 = n3;
+        g_stencil_ctx.cached_c0 = c0;
+        g_stencil_ctx.cached_c1 = c1;
+        g_stencil_ctx.cached_c2 = c2;
+        g_stencil_ctx.cached_c3 = c3;
+    }
+
+    stencil_project3(dim, n1, n2, n3, A, s1a, s1b, s2a, s2b, s3a, s3b, g_stencil_ctx.proj0);
+    stencil_boundary_source_shell(dim, n1, n2, n3, A, B, c0, c1, c2, c3,
+                                  s1a, s1b, s2a, s2b, s3a, s3b, g_stencil_ctx.src);
+
+    double wsum = c0 + 2.0 * c1 + (dim >= 2 ? 2.0 * c2 : 0.0) + (dim >= 3 ? 2.0 * c3 : 0.0);
+    g_stencil_ctx.has_extremum = (c0 >= -1e-12 && c1 >= -1e-12 &&
+                                  (dim < 2 || c2 >= -1e-12) && (dim < 3 || c3 >= -1e-12) &&
+                                  wsum <= 1.0 + 1e-9);
+    if (g_stencil_ctx.has_extremum) {
+        double lo = A[0], hi = A[0];
+        for (size_t q = 0; q < nn; q++) {
+            if (A[q] < lo) lo = A[q];
+            if (A[q] > hi) hi = A[q];
+            if (B[q] < lo) lo = B[q];
+            if (B[q] > hi) hi = B[q];
+        }
+        if (wsum < 1.0 - 1e-9) {
+            if (0.0 < lo) lo = 0.0;
+            if (0.0 > hi) hi = 0.0;
+        }
+        g_stencil_ctx.lo = lo;
+        g_stencil_ctx.hi = hi;
+    }
+
+    if (g_atft_abft_repair && !getenv("ATFT_ABFT_NOCOPY")) {
+        double *bakA = atft_abft_scratch(11, (long)nn);
+        double *bakB = atft_abft_scratch(12, (long)nn);
+        if (bakA && bakB) {
+            memcpy(bakA, A, nn * sizeof(double));
+            memcpy(bakB, B, nn * sizeof(double));
+        }
+    }
+    g_stencil_ctx.valid = 1;
+}
+
+void atft_stencil_post(int dim, int tsteps, int n1, int n2, int n3,
+                       double *A, double *B,
+                       double c0, double c1, double c2, double c3) {
+    if (!g_atft_abft_enabled || !g_stencil_ctx.valid) return;
+    g_stencil_ctx.valid = 0;
+
+    int maxn = n1;
+    if (dim >= 2 && n2 > maxn) maxn = n2;
+    if (dim >= 3 && n3 > maxn) maxn = n3;
+    double *sin_buf = atft_abft_scratch(10, (long)maxn * 6);
+    if (!sin_buf) return;
+    double *s1a = sin_buf, *s1b = sin_buf + maxn;
+    double *s2a = sin_buf + 2 * maxn, *s2b = sin_buf + 3 * maxn;
+    double *s3a = sin_buf + 4 * maxn, *s3b = sin_buf + 5 * maxn;
+
+    double act[3];
+    stencil_project3(dim, n1, n2, n3, A, s1a, s1b, s2a, s2b, s3a, s3b, act);
+
+    int bad = 0;
+    size_t nn = g_stencil_ctx.total_elems;
+    for (int m = 0; m < 3; m++) {
+        double pred = g_stencil_ctx.proj0[m];
+        double lm = g_stencil_ctx.lam[m], sr = g_stencil_ctx.src[m];
+        for (int t = 0; t < tsteps; t++) pred = lm * pred + sr;
+        double scale = fabs(pred) > 1.0 ? fabs(pred) : 1.0;
+        double tol = ATFT_ABFT_KAPPA * ATFT_U_FP64 * ((double)nn + (double)tsteps * 16.0) * scale;
+        if (tol < 1e-9 * scale) tol = 1e-9 * scale;
+        if (!(fabs(act[m] - pred) <= tol)) bad = 1;
+    }
+
+    if (!bad && g_stencil_ctx.has_extremum) {
+        double eps = (g_stencil_ctx.hi - g_stencil_ctx.lo) * 1e-9 + 1e-12;
+        double lo = g_stencil_ctx.lo - eps, hi = g_stencil_ctx.hi + eps;
+        for (size_t q = 0; q < nn; q++) {
+            double v = A[q];
+            if (!isfinite(v) || v < lo || v > hi) { bad = 1; break; }
+        }
+    } else if (!bad) {
+        for (size_t q = 0; q < nn; q++)
+            if (!isfinite(A[q])) { bad = 1; break; }
+    }
+
+    g_atft_abft.checks++;
+    if (!bad) return;
+
+    g_atft_abft.flagged++;
+    g_atft_state.detected_faults++;
+    if (g_atft_abft_repair && !getenv("ATFT_ABFT_NOCOPY")) {
+        double *bakA = atft_abft_scratch(11, (long)nn);
+        double *bakB = atft_abft_scratch(12, (long)nn);
+        if (bakA && bakB) {
+            memcpy(A, bakA, nn * sizeof(double));
+            memcpy(B, bakB, nn * sizeof(double));
+            for (int t = 0; t < tsteps; t++) {
+                stencil_apply_half(dim, n1, n2, n3, A, B, c0, c1, c2, c3);
+                stencil_apply_half(dim, n1, n2, n3, B, A, c0, c1, c2, c3);
+            }
+            g_atft_abft.repaired++;
+            g_atft_state.recovered_by_reexec++;
+        }
+    }
+}
+
+// ============================================================================
+// 5C. 原位三角算子行和同态与矩阵分解/求解逆映射事后投影验算
+// ============================================================================
+static struct {
+    int valid;
+    int has_backup;
+    double nrm_b;
+} g_trmm_ctx = {0};
+
+void atft_trmm_pre(const double *B, int m, int n, long ldb_i, long ldb_j) {
+    g_trmm_ctx.valid = 0;
+    g_trmm_ctx.has_backup = 0;
+    if (!g_atft_abft_enabled || !B || m <= 0 || n <= 0) return;
+
+    double *spre = atft_abft_scratch(13, (long)m);
+    if (!spre) return;
+
+    double nrm_b = 0.0;
+    for (int i = 0; i < m; i++) {
+        double s = 0.0;
+        const double *row = B + (long)i * ldb_i;
+        for (int j = 0; j < n; j++) {
+            double v = row[(long)j * ldb_j];
+            s += v;
+            double av = fabs(v);
+            if (av > nrm_b) nrm_b = av;
+        }
+        spre[i] = s;
+    }
+    g_trmm_ctx.nrm_b = nrm_b;
+
+    if (g_atft_abft_repair && !getenv("ATFT_ABFT_NOCOPY")) {
+        double *bakB = atft_abft_scratch(14, (long)m * (long)n);
+        if (bakB) {
+            for (int i = 0; i < m; i++)
+                for (int j = 0; j < n; j++)
+                    bakB[(long)i * n + j] = B[(long)i * ldb_i + (long)j * ldb_j];
+            g_trmm_ctx.has_backup = 1;
+        }
+    }
+    g_trmm_ctx.valid = 1;
+}
+
+void atft_trmm_post(double *B, const double *A, int m, int n,
+                    long ldb_i, long ldb_j, long lda_k, long lda_i,
+                    double alpha) {
+    if (!g_atft_abft_enabled || !g_trmm_ctx.valid || !B || !A) return;
+    g_trmm_ctx.valid = 0;
+
+    double *spre = atft_abft_scratch(13, (long)m);
+    if (!spre) return;
+
+    double nrm_a = 1.0;
+    for (int i = 0; i < m; i++)
+        for (int k = i + 1; k < m; k++) {
+            double av = fabs(A[(long)k * lda_k + (long)i * lda_i]);
+            if (av > nrm_a) nrm_a = av;
+        }
+
+    double base_tol = ATFT_ABFT_KAPPA * ATFT_U_FP64 * (double)(m + n) *
+                      (fabs(alpha) + 1.0) * nrm_a * (g_trmm_ctx.nrm_b + 1.0);
+    if (base_tol < 1e-10) base_tol = 1e-10;
+
+    int bad = 0;
+    for (int i = 0; i < m; i++) {
+        double rhs = spre[i];
+        for (int k = i + 1; k < m; k++)
+            rhs += A[(long)k * lda_k + (long)i * lda_i] * spre[k];
+        rhs *= alpha;
+
+        double lhs = 0.0;
+        const double *row = B + (long)i * ldb_i;
+        for (int j = 0; j < n; j++) lhs += row[(long)j * ldb_j];
+
+        g_atft_abft.checks++;
+        double scale = fabs(rhs) > 1.0 ? fabs(rhs) : 1.0;
+        if (!isfinite(lhs) || !(fabs(lhs - rhs) <= base_tol + 1e-10 * scale)) {
+            bad = 1;
+            break;
+        }
+    }
+    if (!bad) return;
+
+    g_atft_abft.flagged++;
+    g_atft_state.detected_faults++;
+    if (g_atft_abft_repair && g_trmm_ctx.has_backup) {
+        double *bakB = atft_abft_scratch(14, (long)m * (long)n);
+        if (bakB) {
+            for (int i = 0; i < m; i++)
+                for (int j = 0; j < n; j++)
+                    B[(long)i * ldb_i + (long)j * ldb_j] = bakB[(long)i * n + j];
+            for (int i = 0; i < m; i++) {
+                for (int j = 0; j < n; j++) {
+                    double s = B[(long)i * ldb_i + (long)j * ldb_j];
+                    for (int k = i + 1; k < m; k++)
+                        s += A[(long)k * lda_k + (long)i * lda_i] *
+                             B[(long)k * ldb_i + (long)j * ldb_j];
+                    B[(long)i * ldb_i + (long)j * ldb_j] = alpha * s;
+                }
+            }
+            g_atft_abft.repaired++;
+            g_atft_state.recovered_by_reexec++;
+        }
+    }
+}
+
+static struct {
+    int valid;
+    int has_backup;
+    int cached_n;
+    double nrm_a;
+    double norm_inf_a;
+    double nrm_b;
+} g_fact_ctx = {0};
+
+// ============================================================================
+// 在线条件数估计与数值病态双门控（Condition-Number Gated Escalation）
+// ============================================================================
+static int      g_cond_gate_inited = 0;
+static int      g_cond_gate_enabled = 0;
+static double   g_cond_fwd_tol = 1e-4;
+static int      g_cond_need_tmr = 0;
+static int      g_cond_retry_pending = 0;
+static double   g_cond_last_kappa = 1.0;
+static uint64_t g_cond_escalations = 0;
+
+static void cond_gate_lazy_init(void) {
+    if (g_cond_gate_inited) return;
+    g_cond_gate_inited = 1;
+    const char *e = getenv("ATFT_COND_GATE");
+    if (e && atoi(e) != 0) g_cond_gate_enabled = 1;
+    const char *ft = getenv("ATFT_FWD_TOL");
+    if (ft) {
+        double v = atof(ft);
+        if (v > 0.0) g_cond_fwd_tol = v;
+    }
+}
+
+void atft_cond_gate_set(int enabled, double fwd_tol) {
+    g_cond_gate_inited = 1;
+    g_cond_gate_enabled = enabled ? 1 : 0;
+    if (fwd_tol > 0.0) g_cond_fwd_tol = fwd_tol;
+}
+
+void atft_cond_gate_reset(void) {
+    g_cond_need_tmr = 0;
+    g_cond_retry_pending = 0;
+    g_cond_last_kappa = 1.0;
+    g_cond_escalations = 0;
+}
+
+int atft_cond_need_tmr(void) {
+    cond_gate_lazy_init();
+    return g_cond_gate_enabled ? g_cond_need_tmr : 0;
+}
+
+int atft_cond_consume_retry(void) {
+    int r = g_cond_retry_pending;
+    g_cond_retry_pending = 0;
+    return r;
+}
+
+double atft_cond_last_kappa(void) {
+    return g_cond_last_kappa;
+}
+
+uint64_t atft_cond_escalations(void) {
+    return g_cond_escalations;
+}
+
+// ============================================================================
+// 硬实时截止期感知的保护档在线选择（Deadline-Gated Tier Selection）
+// ============================================================================
+// 现象学基础（results/opt/roadmap/diag_tail_latency_deadline.csv）：故障击中触发
+// 冷路径恢复时的尾延迟满足 rho = L_repair / L_clean = 1 + C_repair/C_kernel。
+// 整核重算（seidel2d 通用 DMR）rho ≈ 3.3，行级局部修复（gemm ABFT）rho ≈ 1.09，
+// 寄存器内三中值 VecTMR 无重算分支、尾延迟平坦（P99 ≈ P50）。因此给定单次调用
+// 截止期 D 与环境故障概率 p_hat：只要 p_hat 超过任务容忍度且 L_repair > D，
+// “检错+冷重算”档的期望违约率就不可接受，必须升档到无抖动精确冗余；辐射平静
+// （p_hat 衰减回容忍度以下）则回退便宜档。本块对每个编译期生成的双版本调用点
+// 做在线 EWMA 标定与选档判决，判决只依赖测量量，与具体内核形状无关。
+#define ATFT_DL_MAX_SITES 32
+
+typedef struct {
+    const void *site;       // 调用点键（编译期传入的分发函数地址）
+    double   clean_us;      // 无故障快档调用延迟 EWMA
+    double   repair_us;     // 含恢复的整episode端到端延迟 EWMA（harness 上报或理论下界估计）
+    double   tmr_us;        // 精确冗余档调用延迟 EWMA
+    double   p_hat;         // 单次调用故障概率 EWMA
+    uint64_t flagged0;      // begin 时刻的 ABFT flagged 计数（用于检出本调用内的异常）
+    uint64_t fast_calls;
+    uint64_t tmr_calls;
+    uint64_t since_probe;   // 距上次快档探测的 TMR 档调用数
+    int      tier;          // 当前档位 0=fast(检错+冷重算) 1=tmr(无抖动精确冗余)
+    double   t0_us;         // 本次 begin 时刻（0 = 未在调用内）
+} dl_site_t;
+
+static dl_site_t g_dl_sites[ATFT_DL_MAX_SITES];
+static int        g_dl_inited = 0;
+static int        g_dl_enabled = 0;
+static double     g_dl_deadline_us = 0.0;
+static double     g_dl_miss_tol = 1e-3;
+// EMA 标准定义 alpha = 2/(N+1)（Brown 1956 指数平滑），N 为估计器时间常数（次调用）。
+// 默认 N=64；可用 ATFT_DL_EWMA_N 校准。这是估计器常数，不是拍脑袋阈值。
+static double     g_dl_alpha = 2.0 / 65.0;
+static uint64_t   g_dl_escalations = 0;
+static dl_site_t *g_dl_last_site = NULL;
+static int        g_dl_force = 0;   // 0=自动选档 1=锁快档 2=锁精确冗余档（消融对照用）
+
+static double dl_now_us(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec * 1e6 + (double)ts.tv_nsec * 1e-3;
+}
+
+static void dl_env_read(void) {
+    static int env_read = 0;
+    if (env_read) return;
+    env_read = 1;
+    const char *d = getenv("ATFT_DEADLINE_US");
+    if (d) {
+        double v = atof(d);
+        if (v > 0.0) { g_dl_deadline_us = v; g_dl_enabled = 1; }
+    }
+    const char *m = getenv("ATFT_DL_MISS_TOL");
+    if (m) {
+        double v = atof(m);
+        if (v >= 0.0) g_dl_miss_tol = v;
+    }
+    const char *a = getenv("ATFT_DL_EWMA_N");
+    if (a) {
+        double v = atof(a);
+        if (v >= 1.0) g_dl_alpha = 2.0 / (v + 1.0);
+    }
+    const char *f = getenv("ATFT_DL_FORCE");
+    if (f) g_dl_force = atoi(f);
+}
+
+static void dl_lazy_init(void) {
+    if (g_dl_inited) return;
+    g_dl_inited = 1;
+    dl_env_read();
+}
+
+void atft_deadline_set(double deadline_us, double miss_tol) {
+    dl_env_read();   // 先保证 ATFT_DL_FORCE 等环境已读，再应用显式覆盖
+    g_dl_inited = 1;
+    if (deadline_us > 0.0) {
+        g_dl_deadline_us = deadline_us;
+        g_dl_enabled = 1;
+    } else {
+        g_dl_enabled = 0;
+    }
+    if (miss_tol >= 0.0) g_dl_miss_tol = miss_tol;
+}
+
+void atft_deadline_reset(void) {
+    memset(g_dl_sites, 0, sizeof(g_dl_sites));
+    g_dl_escalations = 0;
+    g_dl_last_site = NULL;
+}
+
+static dl_site_t *dl_site_of(const void *site) {
+    for (int i = 0; i < ATFT_DL_MAX_SITES; ++i)
+        if (g_dl_sites[i].site == site) return &g_dl_sites[i];
+    for (int i = 0; i < ATFT_DL_MAX_SITES; ++i)
+        if (g_dl_sites[i].site == NULL) {
+            g_dl_sites[i].site = site;
+            return &g_dl_sites[i];
+        }
+    return NULL;
+}
+
+int atft_dl_begin(const void *site) {
+    dl_lazy_init();
+    if (!g_dl_enabled) { g_dl_last_site = NULL; return 0; }
+    dl_site_t *s = dl_site_of(site);
+    if (!s) return 0;
+    s->t0_us = dl_now_us();
+    s->flagged0 = g_atft_abft.flagged;
+    g_dl_last_site = s;
+
+    if (g_dl_force == 1) return 0;   // 消融：锁快档（始终检错+冷重算）
+    if (g_dl_force == 2) return 1;   // 消融：锁精确冗余档（始终无抖动三中值）
+
+    if (s->tier == 1) {
+        // TMR 档中值表决吸收故障、不产生检出事件，p_hat 在其间无新证据。
+        // 每两个估计器时间常数做一次快档探测（explore），用真实证据驱动降档，
+        // 平静期探测代价即快档本身；突发期探测最多引入 1/(2N) 比例的风险敞口。
+        uint64_t probe_interval = (uint64_t)(2.0 / g_dl_alpha);
+        if (s->since_probe >= probe_interval) {
+            s->since_probe = 0;
+            return 0;
+        }
+        // 平静证据足够（p_hat 已衰减回容忍度以下）-> 降档回便宜档（闭环）
+        if (s->p_hat <= g_dl_miss_tol) s->tier = 0;
+        return s->tier;
+    }
+    // 快档修复延迟超截止期 且 环境故障概率超任务容忍度 -> 升档无抖动精确冗余
+    if (s->repair_us > g_dl_deadline_us && s->p_hat > g_dl_miss_tol) {
+        s->tier = 1;
+        g_dl_escalations++;
+    }
+    return s->tier;
+}
+
+void atft_dl_end(const void *site, int tier) {
+    if (!g_dl_enabled) return;
+    dl_site_t *s = dl_site_of(site);
+    if (!s || s->t0_us <= 0.0) return;
+    double dt = dl_now_us() - s->t0_us;
+    s->t0_us = 0.0;
+
+    if (tier == 1) {
+        s->tmr_calls++;
+        s->since_probe++;
+        s->tmr_us = (s->tmr_calls == 1) ? dt : s->tmr_us + g_dl_alpha * (dt - s->tmr_us);
+        return; // 表决吸收，无故障观测，p_hat 保持冻结
+    }
+
+    s->fast_calls++;
+    int struck = (g_atft_dmr_hit != 0) || (g_atft_abft.flagged > s->flagged0);
+    if (struck) {
+        s->p_hat += g_dl_alpha * (1.0 - s->p_hat);
+        // 修复 episode 全延迟由 harness 经 atft_dl_report_recovery 上报后覆盖；
+        // 此处先给理论下界估计：冷路径恢复至少整核重算一次（C_repair >= C_kernel
+        // => rho >= 2），而行级/内部修复的 dt 已含修复代价（dt >= clean）。
+        double lb = dt;
+        if (s->clean_us > 0.0 && 2.0 * s->clean_us > lb) lb = 2.0 * s->clean_us;
+        s->repair_us = (s->repair_us <= 0.0) ? lb : s->repair_us + g_dl_alpha * (lb - s->repair_us);
+    } else {
+        s->p_hat += g_dl_alpha * (0.0 - s->p_hat);
+        s->clean_us = (s->fast_calls == 1) ? dt : s->clean_us + g_dl_alpha * (dt - s->clean_us);
+    }
+}
+
+void atft_dl_report_recovery(double total_us) {
+    if (!g_dl_enabled || !g_dl_last_site) return;
+    dl_site_t *s = g_dl_last_site;
+    if (!(total_us > 0.0)) return;
+    s->repair_us = (s->repair_us <= 0.0) ? total_us
+                                         : s->repair_us + g_dl_alpha * (total_us - s->repair_us);
+}
+
+uint64_t atft_dl_escalations(void) {
+    return g_dl_escalations;
+}
+
+int atft_dl_site_count(void) {
+    int n = 0;
+    for (int i = 0; i < ATFT_DL_MAX_SITES; ++i)
+        if (g_dl_sites[i].site != NULL) n++;
+    return n;
+}
+
+int atft_dl_site_stats(int idx, double *clean_us, double *repair_us, double *tmr_us,
+                       double *p_hat, uint64_t *fast_calls, uint64_t *tmr_calls, int *tier) {
+    int seen = -1;
+    for (int i = 0; i < ATFT_DL_MAX_SITES; ++i) {
+        if (g_dl_sites[i].site == NULL) continue;
+        seen++;
+        if (seen != idx) continue;
+        if (clean_us)   *clean_us   = g_dl_sites[i].clean_us;
+        if (repair_us)  *repair_us  = g_dl_sites[i].repair_us;
+        if (tmr_us)     *tmr_us     = g_dl_sites[i].tmr_us;
+        if (p_hat)      *p_hat      = g_dl_sites[i].p_hat;
+        if (fast_calls) *fast_calls = g_dl_sites[i].fast_calls;
+        if (tmr_calls)  *tmr_calls  = g_dl_sites[i].tmr_calls;
+        if (tier)       *tier       = g_dl_sites[i].tier;
+        return 1;
+    }
+    return 0;
+}
+
+// O(N^2) Cline-Higham 对抗选符号三角逆范数估计 + 对角主元比下界
+// 利用刚算出的三角因子（LU 或 Cholesky），零 O(N^3) 求逆开销即可给出同数量级精确的 kappa(A)。
+static double estimate_cond_from_factors(int kind, int n, const double *A,
+                                         long lda_i, long lda_j, double norm_inf_a) {
+    double *buf = atft_abft_scratch(19, (long)n * 2);
+    if (!buf || n <= 0) return 1.0;
+    double *v = buf, *w = buf + n;
+
+    double dmax = 0.0, dmin = 1e300;
+    for (int i = 0; i < n; i++) {
+        double d = fabs(A[(long)i * lda_i + (long)i * lda_j]);
+        if (!isfinite(d) || d <= 1e-300) return 1e16;
+        if (d > dmax) dmax = d;
+        if (d < dmin) dmin = d;
+    }
+    double k_diag = (kind == 2) ? ((dmax / dmin) * (dmax / dmin)) : (dmax / dmin);
+
+    double wmax = 0.0;
+    if (kind == 2) {
+        // Solve L * v = e (e_i in {+1, -1} chosen adversarially to maximize |v_i|)
+        for (int i = 0; i < n; i++) {
+            const double *row = A + (long)i * lda_i;
+            double s = 0.0;
+            for (int j = 0; j < i; j++) s += row[(long)j * lda_j] * v[j];
+            double e = (s <= 0.0) ? 1.0 : -1.0;
+            double d = row[(long)i * lda_j];
+            v[i] = (e - s) / d;
+        }
+        // Solve L^T * w = v
+        for (int i = n - 1; i >= 0; i--) {
+            double s = v[i];
+            for (int j = i + 1; j < n; j++)
+                s -= A[(long)j * lda_i + (long)i * lda_j] * w[j];
+            double d = A[(long)i * lda_i + (long)i * lda_j];
+            w[i] = s / d;
+            double aw = fabs(w[i]);
+            if (aw > wmax) wmax = aw;
+        }
+    } else {
+        // Solve L_unit * v = e (adversarial sign choice)
+        for (int i = 0; i < n; i++) {
+            const double *row = A + (long)i * lda_i;
+            double s = 0.0;
+            for (int j = 0; j < i; j++) s += row[(long)j * lda_j] * v[j];
+            double e = (s <= 0.0) ? 1.0 : -1.0;
+            v[i] = e - s;
+        }
+        // Solve U * w = v
+        for (int i = n - 1; i >= 0; i--) {
+            const double *row = A + (long)i * lda_i;
+            double s = v[i];
+            for (int j = i + 1; j < n; j++) s -= row[(long)j * lda_j] * w[j];
+            double d = row[(long)i * lda_j];
+            w[i] = s / d;
+            double aw = fabs(w[i]);
+            if (aw > wmax) wmax = aw;
+        }
+    }
+
+    if (!isfinite(wmax)) return 1e16;
+    double k_est = norm_inf_a * wmax;
+    return (k_est > k_diag) ? k_est : k_diag;
+}
+
+static void fact_ensure_probes(int n, double **r0_out, double **r1_out) {
+    double *rbuf = atft_abft_scratch(15, (long)n * 2);
+    if (!rbuf) { *r0_out = *r1_out = NULL; return; }
+    double *r0 = rbuf, *r1 = rbuf + n;
+    if (g_fact_ctx.cached_n != n) {
+        for (int j = 0; j < n; j++) {
+            r0[j] = 1.0 + 0.37 * sin(0.731 * (double)(j + 1) + 0.41);
+            r1[j] = 1.0 + 0.41 * cos(1.193 * (double)(j + 1) + 0.27);
+        }
+        g_fact_ctx.cached_n = n;
+    }
+    *r0_out = r0;
+    *r1_out = r1;
+}
+
+void atft_fact_pre(int kind, int n, const double *A, long lda_i, long lda_j,
+                   const double *b, long ldb) {
+    g_fact_ctx.valid = 0;
+    g_fact_ctx.has_backup = 0;
+    if (!g_atft_abft_enabled || !A || n <= 0) return;
+
+    double *r0 = NULL, *r1 = NULL;
+    fact_ensure_probes(n, &r0, &r1);
+    double *zbuf = atft_abft_scratch(16, (long)n * 2);
+    if (!r0 || !r1 || !zbuf) return;
+    double *z0 = zbuf, *z1 = zbuf + n;
+
+    double nrm_a = 0.0;
+    double norm_inf_a = 0.0;
+    if (kind == 2) {
+        double *rabs = atft_abft_scratch(20, (long)n);
+        for (int i = 0; i < n; i++) {
+            z0[i] = 0.0; z1[i] = 0.0;
+            if (rabs) rabs[i] = 0.0;
+        }
+        for (int i = 0; i < n; i++) {
+            const double *row = A + (long)i * lda_i;
+            double d = row[(long)i * lda_j];
+            double ad = fabs(d);
+            if (ad > nrm_a) nrm_a = ad;
+            if (rabs) rabs[i] += ad;
+            z0[i] += d * r0[i];
+            z1[i] += d * r1[i];
+            for (int j = 0; j < i; j++) {
+                double v = row[(long)j * lda_j];
+                double av = fabs(v);
+                if (av > nrm_a) nrm_a = av;
+                if (rabs) { rabs[i] += av; rabs[j] += av; }
+                z0[i] += v * r0[j];
+                z0[j] += v * r0[i];
+                z1[i] += v * r1[j];
+                z1[j] += v * r1[i];
+            }
+        }
+        if (rabs) {
+            for (int i = 0; i < n; i++)
+                if (rabs[i] > norm_inf_a) norm_inf_a = rabs[i];
+        } else {
+            norm_inf_a = (double)n * nrm_a;
+        }
+    } else {
+        for (int i = 0; i < n; i++) {
+            const double *row = A + (long)i * lda_i;
+            double s0 = 0.0, s1 = 0.0, rsum = 0.0;
+            for (int j = 0; j < n; j++) {
+                double v = row[(long)j * lda_j];
+                double av = fabs(v);
+                if (av > nrm_a) nrm_a = av;
+                rsum += av;
+                s0 += v * r0[j];
+                s1 += v * r1[j];
+            }
+            if (rsum > norm_inf_a) norm_inf_a = rsum;
+            z0[i] = s0;
+            z1[i] = s1;
+        }
+    }
+    g_fact_ctx.nrm_a = nrm_a;
+    g_fact_ctx.norm_inf_a = norm_inf_a;
+
+    double nrm_b = 0.0;
+    if (kind == 3 && b) {
+        for (int i = 0; i < n; i++) {
+            double av = fabs(b[(long)i * ldb]);
+            if (av > nrm_b) nrm_b = av;
+        }
+    }
+    g_fact_ctx.nrm_b = nrm_b;
+
+    if (g_atft_abft_repair && !getenv("ATFT_ABFT_NOCOPY")) {
+        double *bakA = atft_abft_scratch(17, (long)n * (long)n);
+        if (bakA) {
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < n; j++)
+                    bakA[(long)i * n + j] = A[(long)i * lda_i + (long)j * lda_j];
+            g_fact_ctx.has_backup = 1;
+        }
+    }
+    g_fact_ctx.valid = 1;
+}
+
+void atft_fact_post(int kind, int n, double *A, long lda_i, long lda_j,
+                    const double *b, long ldb,
+                    double *x, long ldx, double *y, long ldy) {
+    if (!g_atft_abft_enabled || !g_fact_ctx.valid || !A || n <= 0) return;
+    g_fact_ctx.valid = 0;
+
+    double *r0 = NULL, *r1 = NULL;
+    fact_ensure_probes(n, &r0, &r1);
+    double *zbuf = atft_abft_scratch(16, (long)n * 2);
+    double *ubuf = atft_abft_scratch(18, (long)n * 2);
+    if (!r0 || !r1 || !zbuf || !ubuf) return;
+    double *z0 = zbuf, *z1 = zbuf + n;
+    double *u0 = ubuf, *u1 = ubuf + n;
+
+    // Higham (2002, Theorem 9.3) 机器精度后向误差紧界（消除拍脑袋常数 1e-8/1e-7）：
+    //   tau_fact = kappa_safe * (2n + 4) * u_fp64 * (n * ||A||_max * ||r||_inf)
+    // 支持 ATFT_ABFT_FACT_LEGACY_TOL=1 切回旧启发式常数以便消融对照。
+    int legacy_tol = getenv("ATFT_ABFT_FACT_LEGACY_TOL") != NULL;
+    double gamma_n = 8.0 * (2.0 * (double)n + 4.0) * ATFT_U_FP64;
+    double tol = legacy_tol
+        ? (1e-8 * (1.0 + (double)n * g_fact_ctx.nrm_a))
+        : (gamma_n * (1.0 + (double)n * g_fact_ctx.nrm_a * 1.42));
+    int bad = 0;
+
+    if (kind == 2) {
+        for (int j = 0; j < n; j++) { u0[j] = 0.0; u1[j] = 0.0; }
+        for (int i = 0; i < n; i++) {
+            const double *row = A + (long)i * lda_i;
+            double ri0 = r0[i], ri1 = r1[i];
+            for (int j = 0; j <= i; j++) {
+                double v = row[(long)j * lda_j];
+                u0[j] += v * ri0;
+                u1[j] += v * ri1;
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            const double *row = A + (long)i * lda_i;
+            double w0 = 0.0, w1 = 0.0;
+            for (int j = 0; j <= i; j++) {
+                double v = row[(long)j * lda_j];
+                w0 += v * u0[j];
+                w1 += v * u1[j];
+            }
+            if (!isfinite(w0) || !isfinite(w1) ||
+                !(fabs(w0 - z0[i]) <= tol) || !(fabs(w1 - z1[i]) <= tol)) {
+                bad = 1;
+                break;
+            }
+        }
+    } else {
+        for (int i = 0; i < n; i++) {
+            const double *row = A + (long)i * lda_i;
+            double s0 = 0.0, s1 = 0.0;
+            for (int j = i; j < n; j++) {
+                double v = row[(long)j * lda_j];
+                s0 += v * r0[j];
+                s1 += v * r1[j];
+            }
+            u0[i] = s0;
+            u1[i] = s1;
+        }
+        for (int i = 0; i < n; i++) {
+            const double *row = A + (long)i * lda_i;
+            double w0 = u0[i], w1 = u1[i];
+            for (int j = 0; j < i; j++) {
+                double v = row[(long)j * lda_j];
+                w0 += v * u0[j];
+                w1 += v * u1[j];
+            }
+            if (!isfinite(w0) || !isfinite(w1) ||
+                !(fabs(w0 - z0[i]) <= tol) || !(fabs(w1 - z1[i]) <= tol)) {
+                bad = 1;
+                break;
+            }
+        }
+    }
+
+    if (!bad && kind == 3 && b && x && y) {
+        double tol_s = legacy_tol
+            ? (1e-7 * (1.0 + g_fact_ctx.nrm_b + (double)n * g_fact_ctx.nrm_a))
+            : (2.0 * gamma_n * (1.0 + g_fact_ctx.nrm_b + (double)n * g_fact_ctx.nrm_a));
+        for (int i = 0; i < n; i++) {
+            const double *row = A + (long)i * lda_i;
+            double ly = y[(long)i * ldy];
+            for (int j = 0; j < i; j++)
+                ly += row[(long)j * lda_j] * y[(long)j * ldy];
+            double ux = 0.0;
+            for (int j = i; j < n; j++)
+                ux += row[(long)j * lda_j] * x[(long)j * ldx];
+            double yi = y[(long)i * ldy];
+            if (!isfinite(ly) || !isfinite(ux) ||
+                !(fabs(ly - b[(long)i * ldb]) <= tol_s) ||
+                !(fabs(ux - yi) <= tol_s * (1.0 + fabs(yi)))) {
+                bad = 1;
+                break;
+            }
+        }
+    }
+
+    g_atft_abft.checks++;
+    if (!bad) {
+        // 数值条件数在线门控：当启用 ATFT_COND_GATE 时，以 O(N^2) 估计 kappa(A)。
+        // 若 kappa_est * (4 * tau_bwd_rel) > eps_fwd_target，说明后向验算的不可观测带
+        // 经条件数放大后已危及前向目标精度，触发升级至精确指令级冗余副本！
+        cond_gate_lazy_init();
+        if (g_cond_gate_enabled) {
+            double k_est = estimate_cond_from_factors(
+                kind, n, A, lda_i, lda_j, g_fact_ctx.norm_inf_a);
+            g_cond_last_kappa = k_est;
+            double tau_bwd_rel = (kind == 3) ? (2.0 * gamma_n) : gamma_n;
+            if (k_est * (4.0 * tau_bwd_rel) > g_cond_fwd_tol) {
+                g_cond_need_tmr = 1;
+                g_cond_escalations++;
+                if (g_fact_ctx.has_backup) {
+                    double *bakA = atft_abft_scratch(17, (long)n * (long)n);
+                    if (bakA) {
+                        for (int i = 0; i < n; i++)
+                            for (int j = 0; j < n; j++)
+                                A[(long)i * lda_i + (long)j * lda_j] = bakA[(long)i * n + j];
+                        g_cond_retry_pending = 1;
+                    }
+                }
+            } else {
+                g_cond_need_tmr = 0;
+            }
+        }
+        return;
+    }
+
+    g_atft_abft.flagged++;
+    g_atft_state.detected_faults++;
+    if (g_atft_abft_repair && g_fact_ctx.has_backup) {
+        double *bakA = atft_abft_scratch(17, (long)n * (long)n);
+        if (!bakA) return;
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < n; j++)
+                A[(long)i * lda_i + (long)j * lda_j] = bakA[(long)i * n + j];
+        if (kind == 2) {
+            for (int i = 0; i < n; i++) {
+                for (int j = 0; j < i; j++) {
+                    double w = A[(long)i * lda_i + (long)j * lda_j];
+                    for (int k = 0; k < j; k++)
+                        w -= A[(long)i * lda_i + (long)k * lda_j] *
+                             A[(long)j * lda_i + (long)k * lda_j];
+                    A[(long)i * lda_i + (long)j * lda_j] =
+                        w / A[(long)j * lda_i + (long)j * lda_j];
+                }
+                double w = A[(long)i * lda_i + (long)i * lda_j];
+                for (int k = 0; k < i; k++) {
+                    double aik = A[(long)i * lda_i + (long)k * lda_j];
+                    w -= aik * aik;
+                }
+                A[(long)i * lda_i + (long)i * lda_j] = sqrt(w);
+            }
+        } else {
+            for (int i = 0; i < n; i++) {
+                for (int j = 0; j < i; j++) {
+                    double w = A[(long)i * lda_i + (long)j * lda_j];
+                    for (int k = 0; k < j; k++)
+                        w -= A[(long)i * lda_i + (long)k * lda_j] *
+                             A[(long)k * lda_i + (long)j * lda_j];
+                    A[(long)i * lda_i + (long)j * lda_j] =
+                        w / A[(long)j * lda_i + (long)j * lda_j];
+                }
+                for (int j = i; j < n; j++) {
+                    double w = A[(long)i * lda_i + (long)j * lda_j];
+                    for (int k = 0; k < i; k++)
+                        w -= A[(long)i * lda_i + (long)k * lda_j] *
+                             A[(long)k * lda_i + (long)j * lda_j];
+                    A[(long)i * lda_i + (long)j * lda_j] = w;
+                }
+            }
+            if (kind == 3 && b && x && y) {
+                for (int i = 0; i < n; i++) {
+                    double w = b[(long)i * ldb];
+                    for (int j = 0; j < i; j++)
+                        w -= A[(long)i * lda_i + (long)j * lda_j] * y[(long)j * ldy];
+                    y[(long)i * ldy] = w;
+                }
+                for (int i = n - 1; i >= 0; i--) {
+                    double w = y[(long)i * ldy];
+                    for (int j = i + 1; j < n; j++)
+                        w -= A[(long)i * lda_i + (long)j * lda_j] * x[(long)j * ldx];
+                    x[(long)i * ldx] = w / A[(long)i * lda_i + (long)i * lda_j];
+                }
+            }
+        }
+        g_atft_abft.repaired++;
+        g_atft_state.recovered_by_reexec++;
     }
 }
 

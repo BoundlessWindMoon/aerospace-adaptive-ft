@@ -1,0 +1,6 @@
+kernel,nat_avx512_p50_us,uni_clean_p50_us,vec_tmr_clean_p50_us,scalar_tmr_clean_p50_us,uni_clean_ov_x,vec_tmr_clean_ov_x,scalar_tmr_clean_ov_x,uni_rec_spike_p99_at_2pct_x,uni_rec_spike_max_at_2pct_x,uni_effective_p99_ov_x,vec_tmr_p99_ov_x
+pb_gemm,381.35,449.83,895.99,9388.5,1.18,2.35,24.619,1.086,1.099,1.281,2.508
+pb_trmm,1220.19,1251.59,2426.84,3998.36,1.026,1.989,3.277,1.801,1.95,1.848,2.035
+pb_jacobi2d,223.28,311.5,532.99,3336.05,1.395,2.387,14.941,1.871,2.049,2.61,2.441
+pb_cholesky,247.14,291.08,789.24,1376.86,1.178,3.193,5.571,1.621,1.726,1.91,3.323
+pb_seidel2d,1527.73,1610.64,1755.3,2637.31,1.054,1.149,1.726,3.29,3.527,3.469,1.161

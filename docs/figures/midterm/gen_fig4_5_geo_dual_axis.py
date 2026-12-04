@@ -78,7 +78,7 @@ h1, l1 = ax1.get_legend_handles_labels()
 h2, l2 = ax2.get_legend_handles_labels()
 ax2.legend(h1 + h2, l1 + l2, loc="lower right", bbox_to_anchor=(0.99, 0.02),
            ncol=2, frameon=True, facecolor="white", edgecolor="#D1D5DB", framealpha=0.96,
-           fontsize=6.8, borderpad=0.28, handlelength=1.3, columnspacing=0.8)
+           fontsize=7.5, borderpad=0.28, handlelength=1.3, columnspacing=0.8)
 
 # 右侧放大面板：降档窗口
 W0, W1 = t_dn - 2.5, t_dn + 7.5

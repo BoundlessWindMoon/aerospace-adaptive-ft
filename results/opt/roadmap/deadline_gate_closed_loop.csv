@@ -1,0 +1,4 @@
+policy,scenario,phase,kernel,p_hit,deadline_us,samples,mean_us,p50_us,p99_us,max_us,miss_pct,sdc_pct,escalations,fast_calls,tmr_calls,strike_pct,ewma_clean_us,ewma_repair_us,ewma_tmr_us,ewma_p_hat
+deadline_gated,C,calm1,pb_seidel2d,0.0000,22888.77,600,12752.13,12715.08,13621.37,15964.50,0.000,0.000,0,600,0,0.000,12723.49,0.00,0.00,0.00000
+deadline_gated,C,burst,pb_seidel2d,0.0200,22888.77,600,16769.47,19072.60,32412.16,60705.10,1.667,0.000,2,857,346,0.500,12756.02,38174.78,19182.03,0.02976
+deadline_gated,C,calm2,pb_seidel2d,0.0000,22888.77,600,14045.61,12726.18,19182.42,22942.31,0.167,0.000,0,1335,468,0.000,12746.20,38174.78,19109.95,0.00000

@@ -1,0 +1,6 @@
+kernel,repair_granularity,theory_bound,theory_spike_lower_bound,measured_spike_p99_x,measured_spike_max_x,bound_holds
+pb_gemm,row-local O(N^2),1 + 1/N,1.008,1.086,1.099,1
+pb_trmm,whole-kernel reexec,>= 2,2.0,1.801,1.95,0
+pb_jacobi2d,whole-kernel reexec,>= 2,2.0,1.871,2.049,1
+pb_cholesky,whole-kernel reexec,>= 2,2.0,1.621,1.726,0
+pb_seidel2d,whole-kernel reexec,>= 2,2.0,3.29,3.527,1

@@ -42,7 +42,7 @@ ax1.annotate(f"N={p_end[0]}: {p_end[1]:.2f}×", xy=p_end, xytext=(-48, 16),
 ax1.set_xlabel("矩阵规模 N", fontsize=FS_AXIS)
 ax1.set_ylabel("相对周期开销（×）", fontsize=FS_AXIS)
 ax1.set_ylim(0.95, 1.85)
-ax1.set_title("(a) 编译期自动插桩（硬件周期口径）", fontsize=FS_PANEL, fontweight="bold", pad=6, color=C_INK)
+ax1.set_title("(a) 编译期自动插桩", fontsize=FS_PANEL, fontweight="bold", pad=6, color=C_INK)
 ax1.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#D1D5DB", fontsize=FS_LEG)
 
 def fit_a_plus_c_over_n(pts):
@@ -69,12 +69,12 @@ for kern, lbl, col, mk, ls in [
 
 ax2.axhline(1.20, color="#555555", ls="-.", lw=0.85, zorder=1)
 ax2.text(max(p[0] for p in data["cholesky"]), 1.215, "1.20×", ha="right", va="bottom",
-         fontsize=7.3, color="#444444")
+         fontsize=7.3, color="#4B5563")
 ax2.axhline(1.0, color="#6B7280", ls=":", lw=0.8, zorder=1)
 ax2.set_xlabel("矩阵规模 N", fontsize=FS_AXIS)
 ax2.set_ylabel("相对墙钟开销（×）", fontsize=FS_AXIS)
 ax2.set_ylim(0.95, 1.45)
-ax2.set_title("(b) 通用随机投影原语（墙钟口径）", fontsize=FS_PANEL, fontweight="bold", pad=6, color=C_INK)
+ax2.set_title("(b) 通用随机投影原语", fontsize=FS_PANEL, fontweight="bold", pad=6, color=C_INK)
 ax2.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#D1D5DB", fontsize=FS_LEG)
 
 fig.tight_layout()

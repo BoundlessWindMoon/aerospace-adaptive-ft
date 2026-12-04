@@ -1,0 +1,8 @@
+kernel,dyn_fp_native,dyn_fp_prot_total,checker_dyn_share_pct,dyn_fp_exact_tmr_total,tmr_dyn_expansion_x,nat_sdc_1e4_pct,prot_orig_sdc_1e4_pct,prot_blind_false_alarm_pct,prot_blind_det_rec_pct,prot_blind_due_pct,prot_blind_sdc_1e4_pct,prot_blind_sdc_1e8_pct,tmr_blind_sdc_1e4_pct,tmr_blind_sdc_1e8_pct
+pb_gemm,334080,336384,0.68,1002240,3.0,19.83,0.00,0.17,69.00,0.00,0.00,0.00,0.00,0.00
+pb_syrk,170520,175512,2.84,511560,3.0,19.33,0.00,2.17,65.67,0.00,0.00,0.00,0.00,0.00
+pb_trmm,110592,115303,4.09,331776,3.0,25.83,0.00,3.00,52.50,0.00,0.00,0.00,0.00,0.00
+pb_jacobi2d,338560,340909,0.69,1015680,3.0,23.17,0.00,0.67,57.83,0.00,0.00,0.00,0.00,0.00
+pb_cholesky,56400,56497,0.17,169200,3.0,14.83,0.00,0.00,30.50,0.00,0.00,7.00,0.00,0.00
+pb_ludcmp,115104,115395,0.25,345312,3.0,16.50,0.00,0.00,29.17,0.00,0.00,9.50,0.00,0.00
+pb_seidel2d,228528,457056,50.0,685584,3.0,24.67,0.00,49.33,50.17,0.00,0.00,0.00,0.00,0.00

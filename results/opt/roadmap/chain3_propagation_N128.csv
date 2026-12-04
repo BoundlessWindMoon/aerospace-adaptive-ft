@@ -1,0 +1,9 @@
+CLEAN,n=128,t=20,res_clean=6.365148e-17,res_tol=1.000000e-12
+PROP,A1,exp,300,per_sdc=22,e2e_sdc=0,masked=22,amplified=0,res_det=0,due=21,n_finite=279,mean_per=8.598e-03,mean_e2e=7.674e-04,max_per=2.418e-02,max_e2e=2.175e-03
+PROP,A1,mant,300,per_sdc=0,e2e_sdc=0,masked=0,amplified=0,res_det=0,due=0,n_finite=300,mean_per=1.012e-04,mean_e2e=8.962e-06,max_per=4.038e-03,max_e2e=3.611e-04
+PROP,b,exp,300,per_sdc=280,e2e_sdc=1,masked=279,amplified=0,res_det=0,due=20,n_finite=280,mean_per=1.193e-01,mean_e2e=7.240e-03,max_per=1.304e-01,max_e2e=1.089e-02
+PROP,b,mant,300,per_sdc=9,e2e_sdc=0,masked=9,amplified=0,res_det=0,due=0,n_finite=300,mean_per=1.145e-03,mean_e2e=7.031e-05,max_per=6.506e-02,max_e2e=4.058e-03
+PROP,x,exp,300,per_sdc=272,e2e_sdc=32,masked=240,amplified=0,res_det=272,due=28,n_finite=272,mean_per=2.715e+00,mean_e2e=2.426e-01,max_per=2.416e+01,max_e2e=2.066e+00
+PROP,x,mant,300,per_sdc=11,e2e_sdc=0,masked=11,amplified=0,res_det=164,due=0,n_finite=300,mean_per=1.054e-03,mean_e2e=9.565e-05,max_per=3.260e-02,max_e2e=2.993e-03
+PROP,C,exp,300,per_sdc=31,e2e_sdc=31,masked=0,amplified=0,res_det=0,due=23,n_finite=277,mean_per=9.147e-03,mean_e2e=9.147e-03,max_per=2.473e-02,max_e2e=2.473e-02
+PROP,C,mant,300,per_sdc=0,e2e_sdc=0,masked=0,amplified=0,res_det=0,due=0,n_finite=300,mean_per=9.834e-05,mean_e2e=9.834e-05,max_per=3.018e-03,max_e2e=3.018e-03

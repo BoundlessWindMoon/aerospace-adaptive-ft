@@ -28,6 +28,7 @@ set_target_properties(FaultInjectorPass PROPERTIES
 
 # 3. 容错策略运行时支持库: libatft_rt.a
 add_library(atft_rt STATIC runtime/atft_runtime.c)
+target_compile_options(atft_rt PRIVATE -O3 -march=native)
 target_include_directories(atft_rt PUBLIC ${CMAKE_SOURCE_DIR}/include)
 
 # 4. 独立评测裁判运行时库 (Linux PMU 硬件计数器 + One-Fault-Per-Run + QoR 判分): libharness_rt.a

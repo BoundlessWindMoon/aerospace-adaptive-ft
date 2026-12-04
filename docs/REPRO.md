@@ -95,6 +95,45 @@
 - **图脚本与产物**：`docs/figures/midterm/gen_*.py` → `fig*.pdf/.png`，
   统一风格 `paper_plot_style.py`（WQY 微米黑，矢量 PDF+PNG 双出）。
 
+## 7. 学位论文封板核心实验与新版主图（2026-12-03 新增）
+
+全部新结果位于 `results/opt/roadmap/`，冻结基线 `results/rq1_*.csv` 与 `results/opt/*_matrix_solid*` 未作任何修改。
+
+- **一键现场核验演示（编译判定 + 机器码存活审计 + 实时注错，约 5 秒）**
+  - 命令：`python3 experiments/roadmap/run_thesis_demo.py`
+- **地基 P4：SSA 冗余存活三谓词消融、COAST 后端折叠复现与通道加权判据（第 4 章，图 3）**
+  - 脚本：`python3 experiments/roadmap/verify_survival_predicates.py`
+  - 输出：`results/opt/roadmap/p4_predicate_matrix.csv`、`p4_pass_lane_oracle.csv`、`docs/P4_SURVIVAL_VERIFICATION_RESULT.md`
+- **结构轴 C-A：6 类不变量（14 负载）编译期自动合成注错与绑核规模收敛（第 3 章，图 2）**
+  - 二进制注错：`python3 experiments/roadmap/evaluate_abft_ext_pass.py` → `results/opt/roadmap/abft_ext_pass_evaluation.csv`
+  - 绑核配对计时规模收敛：`experiments/roadmap/pass_abft_scaling.c`（`taskset -c 2`）→ `results/opt/roadmap/abft_ext_scaling.csv`
+  - Stencil 谱模态与尾数条件数专项：`experiments/roadmap/stencil_checksum.c`、`stencil_checksum_3d.c` → `docs/STENCIL_SPECTRAL_RESULT.md`
+- **泛化与复合辐射边界：冻结 Pass 未见算子盲测（Held-out）与多比特翻转/突发（MBU & Burst）**
+  - 冻结编译器 12 未见外部算子盲测：`python3 experiments/roadmap/evaluate_heldout_generalization.py` → `results/opt/roadmap/heldout_generalization.csv`、`docs/HELDOUT_GENERALIZATION_RESULT.md`
+  - 空间 MBU（1/2/4/8-bit）与多粒子突发（2x/4x Burst）：`python3 experiments/roadmap/evaluate_mbu_burst_robustness.py` → `results/opt/roadmap/mbu_burst_robustness.csv`、`docs/MBU_AND_BURST_ROBUSTNESS_RESULT.md`
+- **载体轴 C-C：同二进制跨存储层次 Roofline 扫描与 RISC-V 跨平台验证（第 4 章，图 4）**
+  - L1→L3→DRAM 扫描与多核轨道能量账本：`python3 experiments/roadmap/evaluate_energy_and_cost_model.py`（含 `roofline_cache_dram_sweep.c`）→ `results/opt/roadmap/roofline_cache_dram_sweep.csv`、`orbital_energy_pricing.csv`、`docs/ENERGY_AND_ROOFLINE_MODEL_RESULT.md`
+  - RISC-V `qemu-riscv64` 二进制注错与 `rv64gcv` `VLEN=128/256/512` 审计：`python3 experiments/roadmap/evaluate_riscv_cross_platform.py` → `results/opt/roadmap/riscv_qemu_fi_evaluation.csv`、`riscv_rvv_vlen_sweep.csv`、`docs/RISCV_CROSS_PLATFORM_RESULT.md`
+- **环境与组合轴 C-B：真实星载应用、ESA OBPMark 优先级反转与下游传播（第 5 章，图 5/6）**
+  - 8 个星载负载双档注错：`python3 experiments/roadmap/evaluate_aerospace_pipelines.py` → `results/opt/roadmap/aerospace_workloads_e2e.csv`
+  - ESA `OBPMark v0.3` 串联误差掩没与 `13.6×` 优先级反转：`experiments/roadmap/obpmark_chain_prop.c` → `results/opt/roadmap/obpmark_chain_prop.csv`、`docs/AEROSPACE_PIPELINES_E2E_RESULT.md`
+  - 下凸包极点、归一化放大与决策边界 `erfc` 定律：`experiments/roadmap/analyze_supply_curve.py`、`margin_flip.c`、`composition_aware_allocation.py` → `supply_curve_analysis.csv`、`margin_flip_N128.csv`、`composition_allocation.csv`
+- **全套新版学位论文主图一键重绘（PDF / SVG / PNG 300dpi）**
+  - 命令：`python3 docs/figures/thesis/generate_all_thesis_figures.py`
+  - 输出：`docs/figures/thesis/fig1..fig6.[pdf|svg|png]`
+
+## 8. 权威多维指标诊断与两个自适应门控闭环（2026-12-04 新增）
+
+- **SDC 之外的四维权威指标诊断（结局分类/多容差谱、校验器盲注暴露、κ(A) 相变、尾延迟）**
+  - 命令：`python3 experiments/roadmap/run_diagnostic_metrics.py`
+  - 输出：`results/opt/roadmap/diag_{bitfield_qor_spectrum,checker_exposure,condition_number_sweep,tail_latency_deadline}.csv`、`docs/DIAGNOSTIC_METRICS_AND_PHENOMENA.md`
+- **点 A：Higham 紧界 + 条件数 κ(A) 双门控（`-atft-cond-gate`）**
+  - 命令：`python3 experiments/roadmap/evaluate_cond_gate.py`
+  - 输出：`results/opt/roadmap/cond_gate_{fi_sweep,perf}.csv`、`docs/CONDITION_GATED_ABFT_RESULT.md`
+- **点 B：截止期感知保护档在线选择（`-atft-deadline-gate`，GNC 硬实时 vs 批处理反转）**
+  - 命令：`python3 experiments/roadmap/evaluate_deadline_gate.py`
+  - 输出：`results/opt/roadmap/deadline_gate_{law,scenarios,closed_loop,perf}.csv`、`docs/DEADLINE_GATE_RESULT.md`
+
 ## 归档说明
 
 `results/opt/archive/`：2026-11 的 pgsp / path-frontier / delta-profile / boundary /

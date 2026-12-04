@@ -38,7 +38,7 @@ ax.axvline(X_STATIC, color=C_RED, ls="--", lw=1.1, zorder=3, label="静态全程
 
 # 拐点客观数值标注
 ax.annotate(f"({x[1]:.2f}×, {y[1]:.1f} 次)", xy=(x[1], y[1]), xytext=(1.08, 28.0),
-            ha="left", va="center", fontsize=7.6, color="#374151",
+            ha="left", va="center", fontsize=7.6, color="#4B5563",
             arrowprops=dict(arrowstyle="->", lw=0.7, color="#6B7280"), zorder=5)
 
 # 轴外进程级软件三模基线提示（去掉“文献”二字）

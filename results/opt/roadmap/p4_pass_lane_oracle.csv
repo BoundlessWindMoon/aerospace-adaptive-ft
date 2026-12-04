@@ -1,0 +1,9 @@
+kernel,base_inst,dmr_inst,naive_inst_ratio,base_lane_ops,dmr_lane_ops,dmr_lane_ratio,tmr_lane_ops,tmr_lane_ratio
+pb_gemm,10,19,1.9,47,93,1.98,139,2.96
+pb_2mm,8,14,1.75,24,32,1.33,48,2.0
+pb_jacobi2d,20,40,2.0,90,180,2.0,270,3.0
+pb_heat3d,60,80,1.33,300,540,1.8,810,2.7
+pb_seidel2d,9,9,1.0,9,18,2.0,27,3.0
+pb_cholesky,3,6,2.0,5,10,2.0,15,3.0
+pb_lu,3,6,2.0,5,10,2.0,15,3.0
+pb_durbin,7,11,1.57,25,54,2.16,79,3.16

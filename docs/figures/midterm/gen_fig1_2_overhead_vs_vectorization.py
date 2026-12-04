@@ -62,7 +62,7 @@ for pol, label, color, mk, sz, ls in SERIES_CFG:
     ax.scatter(
         xs, ys, s=sz, marker=mk, facecolor=color, edgecolor="white",
         linewidth=0.6, zorder=4,
-        label=f"{label}（ρ = {rho:.2f}，均值 {geo:.1f}×）"
+        label=f"{label}（ρ = {rho:.2f}）"
     )
 
 exact_rows = [r for r in all_rows if r["policy"] == "exact-tmr"]
@@ -72,7 +72,7 @@ ANN = {
     "pb_jacobi2d":   ("jacobi-2d",       (-6, -8),  "right", "top"),
     "pb_covariance": ("covariance",      (7, 5),    "left",  "bottom"),
     "pb_2mm":        ("2mm",             (7, -4),   "left",  "top"),
-    "pb_cholesky":   ("3mm, cholesky",   (7, 3),    "left",  "bottom"),
+    "pb_cholesky":   ("3mm\ncholesky",   (7, 3),    "left",  "bottom"),
     "pb_lu":         ("lu",              (7, 0),    "left",  "center"),
     "pb_seidel2d":   ("seidel-2d (3.0×)", (7, -2),  "left",  "center"),
 }
@@ -91,10 +91,10 @@ for r in exact_rows:
     )
 
 ax.axhline(3.17, color="#555555", ls="-.", lw=0.85, zorder=1)
-ax.text(1.535, 3.28, "进程级软件三模 3.17× [2]", ha="right", va="bottom", fontsize=7.2, color="#444444")
+ax.text(1.535, 3.28, "进程级软件三模 3.17×", ha="right", va="bottom", fontsize=7.2, color="#4B5563")
 
 ax.axhline(1.41, color="#888888", ls=":", lw=0.85, zorder=1)
-ax.text(1.535, 1.45, "SWIFT 1.41× [1]", ha="right", va="bottom", fontsize=7.2, color="#666666")
+ax.text(1.535, 1.45, "SWIFT 1.41×", ha="right", va="bottom", fontsize=7.2, color="#4B5563")
 
 ax.set_yscale("log")
 ax.set_ylim(1.15, 72)
@@ -106,7 +106,7 @@ ax.tick_params(axis="y", which="minor", length=2.0, width=0.55, color=C_SPINE)
 
 ax.set_xlim(0.95, 1.56)
 ax.set_xticks([1.0, 1.1, 1.2, 1.3, 1.4, 1.5])
-ax.set_xlabel("内核平均向量宽度", fontsize=FS_AXIS)
+ax.set_xlabel("负载平均向量宽度", fontsize=FS_AXIS)
 ax.set_ylabel("周期开销比（×）", fontsize=FS_AXIS)
 
 ax.legend(

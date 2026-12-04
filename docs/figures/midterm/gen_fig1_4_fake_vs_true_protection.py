@@ -49,7 +49,7 @@ def panel(x, title, footer_top, footer_bot, footer_col):
                                 boxstyle="round,pad=0.02,rounding_size=0.08",
                                 facecolor="white", edgecolor=C_PANEL, linewidth=0.85, zorder=1))
     ax.text(x + 1.875, 5.02, title, ha="center", va="top",
-            fontsize=8.3, fontweight="bold", color=C_INK, zorder=4)
+            fontsize=8.2, fontweight="bold", color=C_INK, zorder=4)
     # 底部实测分隔线与结果
     ax.plot([x + 0.18, x + 3.57], [0.98, 0.98], color="#E5E7EB", lw=0.8, zorder=2)
     if footer_bot:
@@ -66,7 +66,7 @@ def panel(x, title, footer_top, footer_bot, footer_col):
 # Panel (a): 编译前插入的冗余 IR 数据流图
 # ============================================================
 x0 = 0.20
-panel(x0, "(a) 编译前冗余 IR", "主链 + 影子链 + 比对", None, C_INK)
+panel(x0, "(a) 编译前冗余 IR", "", None, C_INK)
 cxL, cxR = x0 + 1.10, x0 + 2.65
 
 node(cxL, 4.30, 1.15, 0.42, "load a, b", C_PRIM_F, C_PRIM_E)
@@ -78,7 +78,7 @@ node(cxR, 3.35, 1.15, 0.42, "v1 = fmul", C_DUP_F, C_DUP_E, bold=True)
 node(cxL, 2.40, 1.15, 0.42, "s0 = fadd", C_PRIM_F, C_PRIM_E)
 node(cxR, 2.40, 1.15, 0.42, "s1 = fadd", C_DUP_F, C_DUP_E)
 
-node(x0 + 1.875, 1.50, 1.55, 0.42, "fcmp / 表决", C_CHK_F, C_CHK_E, bold=True)
+node(x0 + 1.875, 1.50, 1.55, 0.42, "表决并 store", C_CHK_F, C_CHK_E, bold=True)
 
 edge(cxL, 4.08, cxL, 3.57)
 edge(cxR, 4.08, cxR, 3.57, C_DUP_E)
@@ -125,7 +125,7 @@ node(cxL, 4.30, 1.15, 0.40, "load a, b", C_PRIM_F, C_PRIM_E)
 node(cxR, 4.30, 1.15, 0.40, "load a', b'", C_DUP_F, C_DUP_E)
 
 # 存活构造屏障（实心深钢蓝高亮节点）
-node(cxR, 3.66, 1.25, 0.34, "asm volatile 屏障", C_BAR_F, C_DUP_E, text_color="white", fs=6.8, bold=True)
+node(cxR, 3.66, 1.60, 0.34, "asm sideeffect 屏障", C_BAR_F, C_DUP_E, text_color="white", fs=6.8, bold=True)
 
 node(cxL, 2.95, 1.15, 0.40, "v0 = fmul", C_PRIM_F, C_PRIM_E, bold=True)
 node(cxR, 2.95, 1.15, 0.40, "v1 = fmul", C_DUP_F, C_DUP_E, bold=True)
