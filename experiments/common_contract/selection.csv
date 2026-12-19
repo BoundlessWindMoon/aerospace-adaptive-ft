@@ -1,0 +1,4 @@
+required,min_groups,eligible,fastest,us
+C,1,global1 row group4 group16 cross shared private,global1,33.2527
+C B_lane A_lane,4,group4 group16 cross private,group4,34.0088
+C B_lane A_lane A_broadcast,16,group16 cross private,group16,35.0093

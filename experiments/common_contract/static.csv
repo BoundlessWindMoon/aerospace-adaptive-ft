@@ -1,0 +1,33 @@
+kind,policy,max_fanout,eligible,first_conflict
+C,native,1,0,no_check
+C,global1,1,1,
+C,row,1,1,
+C,group4,1,1,
+C,group16,1,1,
+C,cross,1,1,
+C,shared,1,1,
+C,private,1,1,
+B_lane,native,4,0,no_check
+B_lane,global1,4,0,"((0, 0), (1, 0))"
+B_lane,row,4,1,
+B_lane,group4,4,1,
+B_lane,group16,4,1,
+B_lane,cross,4,1,
+B_lane,shared,4,0,common_load
+B_lane,private,4,1,
+A_lane,native,2,0,no_check
+A_lane,global1,2,0,"((0, 0), (0, 8))"
+A_lane,row,2,0,"((0, 0), (0, 8))"
+A_lane,group4,2,1,
+A_lane,group16,2,1,
+A_lane,cross,2,1,
+A_lane,shared,2,0,common_load
+A_lane,private,2,1,
+A_broadcast,native,16,0,no_check
+A_broadcast,global1,16,0,"((0, 0), (0, 1))"
+A_broadcast,row,16,0,"((0, 0), (0, 1))"
+A_broadcast,group4,16,0,"((0, 0), (0, 1))"
+A_broadcast,group16,16,1,
+A_broadcast,cross,16,1,
+A_broadcast,shared,16,0,common_load
+A_broadcast,private,16,1,

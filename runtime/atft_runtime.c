@@ -1,4 +1,5 @@
 #include "atft_runtime.h"
+#include <float.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -557,9 +558,26 @@ int g_atft_abft_colcheck = 0;
 // （n=64 实测 1.5~1.9pp 检出率/倍频）。所以它应当由残差量出来，而不是给一个常数。
 // 默认仍是 32.0，冻结基线行为不变；ATFT_ABFT_KAPPA 可覆盖。
 static double g_abft_kappa = 32.0;
+static int g_abft_row_bound = 0;
+enum { RELU_ROWS, RELU_COLUMNS, RELU_NEEDED, RELU_AUTO };
+static int g_relu_columns = RELU_ROWS;
+static int g_relu_split_ecc = 0;
+
+// Serial, like the ReLU scope. Positive gain favors the extra projection.
+typedef struct {
+    double gain_us;
+    unsigned samples, skipped;
+} relu_cost_t;
+static relu_cost_t relu_cost[2][32];
+static struct {
+    relu_cost_t *cost;
+    double start_us, replay_us, column_us;
+    atft_relu_status_t result;
+} relu_pending;
+static double dl_now_us(void);
 #define ATFT_ABFT_KAPPA g_abft_kappa
 
-// 行列双向校验下"定位不出单错"的次数（多错或行列不一致），只用于诊断报告
+// 双向校验无法完成或无法唯一定位的次数，仅用于诊断报告
 static unsigned long long g_abft_rc_ambiguous = 0;
 
 // 行列双向校验的核心（定义在下面 post_gemm 之前）
@@ -567,7 +585,7 @@ static int atft_abft_rowcol_core(double *C, const double *A, const double *B,
                                  int ni, int nj, int nk, long ldc, long lda,
                                  long ldb, double alpha, double beta,
                                  const double *rowpre, const double *colpre,
-                                 double init_c);
+                                 double init_c, const double *linepre);
 
 static void atft_abft_report(void) {
     fprintf(stderr, "ATFT_ABFT_STATS,checks=%llu,flagged=%llu,repaired=%llu,"
@@ -581,6 +599,15 @@ static void atft_abft_report(void) {
 void atft_abft_set(int enabled, int repair) {
     g_atft_abft_enabled = enabled ? 1 : 0;
     g_atft_abft_repair = repair ? 1 : 0;
+    const char *columns = getenv("ATFT_ABFT_RELU_COLUMNS");
+    g_relu_split_ecc = columns && !strcmp(columns, "auto-ecc");
+    g_relu_columns = g_relu_split_ecc || (columns && !strcmp(columns, "auto")) ? RELU_AUTO :
+                     columns && !strcmp(columns, "needed") ? RELU_NEEDED :
+                     columns && atoi(columns) != 0 ? RELU_COLUMNS : RELU_ROWS;
+    memset(relu_cost, 0, sizeof(relu_cost));
+    relu_pending.cost = NULL;
+    const char *bound = getenv("ATFT_ABFT_ROW_BOUND");
+    g_abft_row_bound = bound && atoi(bound) != 0;
     const char *k = getenv("ATFT_ABFT_KAPPA");
     if (k) {
         double v = atof(k);
@@ -623,38 +650,375 @@ void atft_abft_post_gemm_rc(double *C, const double *A, const double *B,
                             double alpha, double beta, const double *rowsum_pre,
                             const double *colsum_pre) {
     if (!g_atft_abft_enabled || !rowsum_pre || !colsum_pre) return;
-    atft_abft_rowcol_core(C, A, B, ni, nj, nk, ldc, lda, ldb, alpha, beta,
-                          rowsum_pre, colsum_pre, 0.0);
+    if (!atft_abft_rowcol_core(C, A, B, ni, nj, nk, ldc, lda, ldb, alpha, beta,
+                               rowsum_pre, colsum_pre, 0.0, NULL))
+        g_abft_rc_ambiguous++;
 }
 
 // ----------------------------------------------------------------------------
-// 行列双向校验 + 单错定位修正。
-//
-// 为什么加列方向：行校验只给"哪一行错了"，所以修复必须重算整行，而重算
-// C_new = beta*C_old + alpha*A*B 需要 C 的原值，于是被迫留 O(n^2) 快照。
-// 加一条列校验后，行 syndrome 给 i、列 syndrome 给 j，而 syndrome 本身就是
-// 错误的幅值：单错时 s_i = C[i][j]_bad - C[i][j]_true，于是
-//       C[i][j] -= (s_i + t_j)/2
-// 就是修复，O(1)，**不需要任何原数据副本** —— 只要 O(n) 的行/列预和。
-// 代价是一个校验族：va[k] = sum_i A[i][k] 之后 rhs_j = sum_k va[k]*B[k][j]，
-// 两步都是 O(n^2)，相对内核 O(n^3) 仍降一阶。
-//
-// 离线度量（experiments/abft_capability.py）给出的取舍：同样 2 个校验族、同样
-// 的定位能力下，经典加权校验和 w=j+1 会把阈值抬高 n 倍，所以这里用行+列而不是加权。
-//
-// rowpre/colpre 为 NULL 时表示初值是已知常量 init_c（归约前整矩阵都是 c）。
-// 返回 1 表示本函数已经完成检查（调用方不要再跑自己的行循环）。
-// ----------------------------------------------------------------------------
+// H(X)=Xw+X^T w. Store the first d-1 entries. Permute the median
+// label to the omitted position, then center the weight grid. See
+// experiments/structural_audit/line_geometry.py for the inverse norm.
+// The two compile-time controls are for isolated geometry ablations.
+static double abft_weight(int t, int d) {
+#ifndef ATFT_LINE_OMIT_END
+    int mid = (d-1)/2;
+    if (t == mid) t = d-1;
+    else if (t == d-1) t = mid;
+#endif
+#ifdef ATFT_LINE_UNCENTERED
+    return t;
+#else
+    return t - 0.5*(d-1);
+#endif
+}
+
+static double abft_max_weight(int d) {
+#ifdef ATFT_LINE_UNCENTERED
+    return d-1;
+#else
+    return 0.5*(d-1);
+#endif
+}
+
+static void abft_line_sum(const double *C, int m, int n, long ldc, double *h) {
+    int q = (m > n ? m : n) - 1;
+    for (int t = 0; t < q; t++) h[t] = 0.0;
+    for (int i = 0; i < m; i++) {
+        double weighted = 0.0;
+        for (int j = 0; j < n; j++) {
+            double x = C[(long)i * ldc + j];
+            weighted += abft_weight(j,q+1) * x;
+            if (j < q) h[j] += abft_weight(i,q+1) * x;
+        }
+        if (i < q) h[i] += weighted;
+    }
+}
+
+void atft_abft_pre_line(const double *C, int m, int n, long ldc, double *buf) {
+    if (!g_atft_abft_enabled || !buf || m <= 0 || n <= 0) return;
+    atft_abft_pre_colsum(C, m, n, ldc, buf);
+    abft_line_sum(C, m, n, ldc, buf + n);
+}
+
+void atft_abft_post_gemm_line(double *C, const double *A, const double *B,
+                              int ni, int nj, int nk, long ldc, long lda, long ldb,
+                              double alpha, double beta, const double *rowsum_pre,
+                              const double *buf) {
+    if (!g_atft_abft_enabled || !rowsum_pre || !buf || ni <= 0 || nj <= 0) return;
+    if (!atft_abft_rowcol_core(C, A, B, ni, nj, nk, ldc, lda, ldb, alpha, beta,
+                               rowsum_pre, buf, 0.0, buf + nj))
+        g_abft_rc_ambiguous++;
+}
+
+// For a projection P with nonnegative absolute coefficients |P|, put
+// Z=|P||observed| and T=|P|(|alpha| |A||B|). Let E be the difference
+// from the clean *floating-point* output, not the exact product.
+// Let X=|beta| |P||old|. Use gamma_l = lu/(1-lu), u=2^-53.
+// The longest paths for the clean GEMM, projected prediction, and
+// observed checksum have lengths k+2, d+k+6, d+3. Their gammas are g,f,z.
+// |s-PE| <= z*Z + (g+f)*(T+X).
+// (1-g)*X <= Z + |P||E| + (1+g)*T, so for c >= (g+f)/(1-g)
+// |s-PE| <= b + c |P||E|, b=(z+c)*Z+2*c*T.
+// No old magnitudes need to survive the update. Assumes finite normal
+// binary64 operations, round to nearest, no reassociation or FTZ.
+// For signed 32-bit dimensions the 1.0001 margin covers gamma denominators
+// and rounding in these positive bounds (each path has < 2^34 operations).
+static double abft_noise_factor(int m, int n, int k) {
+    return ((m > n ? m : n) + 2.0*k + 8.0) * 0x1p-53 * 1.0001;
+}
+
+// Compute ordinary row/column projections of cz*|C| + cp*|A||B|
+// without forming the product. bc has n+2*k working entries.
+static void abft_abs_projections(const double *C, const double *A, const double *B,
+                                 int m, int n, int k, long ldc, long lda, long ldb,
+                                 double cz, double cp, double *br, double *bc) {
+    double *sa = bc + n, *sb = sa + k;
+    for (int p = 0; p < k; p++) {
+        sa[p] = sb[p] = 0.0;
+        for (int j = 0; j < n; j++) sb[p] += fabs(B[(long)p * ldb + j]);
+    }
+    for (int j = 0; j < n; j++) bc[j] = 0.0;
+    for (int i = 0; i < m; i++) {
+        double z = 0.0, prod = 0.0;
+        for (int j = 0; j < n; j++) {
+            double x = fabs(C[(long)i * ldc + j]);
+            z += x;
+            bc[j] += x;
+        }
+        for (int p = 0; p < k; p++) {
+            double x = fabs(A[(long)i * lda + p]);
+            sa[p] += x;
+            prod += x * sb[p];
+        }
+        br[i] = cz*z + cp * prod;
+    }
+    for (int j = 0; j < n; j++) bc[j] *= cz;
+    for (int p = 0; p < k; p++) {
+        double x = cp * sa[p];
+        for (int j = 0; j < n; j++) bc[j] += x * fabs(B[(long)p * ldb + j]);
+    }
+}
+
+static double abft_max_entry(const double *x, int m, int n, long ld) {
+    double bound = 0.0;
+    for (int i = 0; i < m; i++)
+        for (int j = 0; j < n; j++) {
+            double a = fabs(x[(long)i*ld+j]);
+            if (!isfinite(a)) return INFINITY;
+            if (a > bound) bound = a;
+        }
+    return bound;
+}
+
+// Pre-update bound for beta*C + AB. S bounds X+T on each ordinary
+// checksum. For the perpendicular checksum of a component e, no flag
+// implies |e| <= 2*b+c*|e|. Since Z <= (1+g)*S+|e| and z<=c,
+// |e| <= (8+4*g)*c*S/(1-5*c) < 9*c*S for the supported dimensions.
+// This concerns missed errors, not the residual after a flagged update.
+// The reference path requires the exact scalar multiply/add order.
+#if defined(__GNUC__) && !defined(__clang__)
+__attribute__((optimize("fp-contract=off")))
+#endif
+double *atft_abft_pre_adaptive(const double *C, const double *A, const double *B,
+                               int m, int n, int k, long ldc, long lda, long ldb,
+                               double beta, double atol, double *rs, double *cs) {
+#ifdef __clang__
+#pragma clang fp contract(off)
+#endif
+    if (!g_atft_abft_enabled || m <= 0 || n <= 0 || k <= 0) return NULL;
+    long double largest = fabsl(beta) * abft_max_entry(C,m,n,ldc);
+    long double scale = largest +
+                        (long double)k * abft_max_entry(A,m,k,lda) * abft_max_entry(B,k,n,ldb);
+    long double factor = 9.0L * abft_noise_factor(m,n,k);
+    long double bound = factor * (m>n ? m : n) * scale;
+    // A large entry need not fill a whole row. Refine only at the
+    // decision boundary. The largest row/column mass is at least the
+    // largest entry of |beta*C|, even when the product is sparse.
+    if (bound > atol && factor * largest <= atol) {
+        double *mass = atft_abft_scratch(22, (long)m + n + 2L*k);
+        if (mass) {
+            abft_abs_projections(C,A,B,m,n,k,ldc,lda,ldb,fabs(beta),1.0,mass,mass+m);
+            bound = factor * abft_max_entry(mass,1,m,0);
+            bound = fmaxl(bound, factor * abft_max_entry(mass+m,1,n,0));
+        }
+    }
+    if (rs && cs && beta != 0.0 && isfinite(bound) && bound <= atol) {
+        atft_abft_pre_rowsum(C,m,n,ldc,rs);
+        atft_abft_pre_line(C,m,n,ldc,cs);
+        return rs;
+    }
+    if ((size_t)m > SIZE_MAX / sizeof(double) / (size_t)n) return NULL;
+    double *ref = atft_abft_scratch(23, (long)m*n);
+    if (!ref) return NULL;
+    for (int i = 0; i < m; i++) {
+        double *r = ref + (long)i*n;
+        for (int j = 0; j < n; j++) r[j] = beta * C[(long)i*ldc+j];
+        for (int p = 0; p < k; p++)
+            for (int j = 0; j < n; j++)
+                r[j] += A[(long)i*lda+p] * B[(long)p*ldb+j];
+    }
+    return ref;
+}
+
+void atft_abft_post_adaptive(double *C, const double *A, const double *B,
+                             int m, int n, int k, long ldc, long lda, long ldb,
+                             double beta, const double *rs, const double *cs,
+                             const double *choice) {
+    if (!g_atft_abft_enabled || m <= 0 || n <= 0 || k <= 0) return;
+    if (choice && choice == rs) {
+        if (cs && atft_abft_rowcol_core(C,A,B,m,n,k,ldc,lda,ldb,1.0,beta,rs,cs,0.0,cs+n))
+            return;
+        choice = NULL; // Treat unavailable checker scratch as inconclusive.
+    }
+    int bad = 0, valid = choice != NULL;
+    if (choice) {
+        for (int i = 0; i < m; i++)
+            for (int j = 0; j < n; j++) {
+                double x = choice[(long)i*n+j];
+                valid &= isfinite(x);
+                bad |= C[(long)i*ldc+j] != x;
+            }
+        g_atft_abft.checks += (uint64_t)m*n;
+    }
+    if (valid && !bad) return;
+    g_atft_abft.flagged++;
+    g_atft_state.detected_faults++;
+    if (!valid) {
+        g_abft_rc_ambiguous++;
+        return;
+    }
+    if (!g_atft_abft_repair) return;
+    for (int i = 0; i < m; i++)
+        memcpy(C+(long)i*ldc, choice+(long)i*n, (size_t)n*sizeof(double));
+    g_atft_abft.repaired++;
+    g_atft_state.recovered_by_reexec++;
+}
+
+// A perpendicular checksum observes one error component. Eliminate the
+// unknown |E_t| from |s_t-E_t| <= b_t + c |E_t|.
+static double abft_radius(double s, double b, double c) {
+    return 1.00001 * (b + c * fabs(s)) / (1.0 - c);
+}
+
+// Both orientations are possible at a singleton intersection. Bound
+// both worlds before touching C, including all subthreshold components.
+static int abft_intersection(double *pos, int i, int j, int m, int n,
+                             const double *sr, const double *sc,
+                             const double *br, const double *bc, double c) {
+    double delta = 0.5 * sr[i] + 0.5 * sc[j];
+    double fixed = *pos - delta;
+    if (!isfinite(fixed)) return 0;
+    for (int axis = 0; axis < 2; axis++) {
+        const double *s = axis ? sc : sr, *b = axis ? bc : br;
+        int p = axis ? j : i;
+        double r = abft_radius(s[p], b[p], c);
+        double lower = fabs(s[p]) - r;
+        double upper = fabs(s[p]-delta) + r + 0x1p-52 * fabs(fixed);
+        for (int t = 0; t < (axis ? n : m); t++)
+            if (t != p)
+                upper = fmax(upper, fabs(s[t]) + abft_radius(s[t], b[t], c));
+        if (!(2.0001 * upper < lower)) return 0;
+    }
+    *pos = fixed;
+    return 1;
+}
+
+// Two or more significant perpendicular sums force the orientation.
+// Escalate to H only if ordinary sums cannot locate the damaged line.
+// One surviving candidate is sufficient because the true candidate
+// satisfies every interval test under the stated single-line model.
+static int abft_decode_line(double *C, const double *A, const double *B,
+                            int m, int n, int k, long ldc, long lda, long ldb,
+                            double alpha, double beta, const double *pre,
+                            double *va, double *vb, const double *v,
+                            int row, int hit, const double *br, const double *bc,
+                            double c) {
+    int length = row ? n : m, count = row ? m : n;
+    int d = m > n ? m : n;
+    const double *b = row ? bc : br;
+    double lower = 0.0, mass = 0.0, dot = 0.0, dot_err = 0.0;
+    for (int t = 0; t < length; t++) {
+        double r = abft_radius(v[t], b[t], c);
+        double w = abft_weight(t,d);
+        lower = fmax(lower, fabs(v[t])-r);
+        mass += fabs(v[t])+r;
+        dot += w*v[t];
+        dot_err += fabs(w)*r;
+    }
+    if (!isfinite(mass) || !isfinite(dot) || !isfinite(dot_err)) return 0;
+    if (hit < 0) {
+        if (!pre) return 0;
+        double *h = atft_abft_scratch(21, d);
+        if (!h) return 0;
+        abft_line_sum(C, m, n, ldc, h);
+        for (int p = 0; p < k; p++) {
+            va[p] = vb[p] = 0.0;
+            for (int i = 0; i < m; i++) va[p] += abft_weight(i,d) * A[(long)i * lda + p];
+            for (int j = 0; j < n; j++) vb[p] += abft_weight(j,d) * B[(long)p * ldb + j];
+        }
+        for (int t = 0; t < d-1; t++) {
+            double x = 0.0, y = 0.0;
+            for (int p = 0; p < k; p++) {
+                if (t < m) x += A[(long)t * lda + p] * vb[p];
+                if (t < n) y += va[p] * B[(long)p * ldb + t];
+            }
+            h[t] -= beta * pre[t] + alpha * (x+y);
+            if (!isfinite(h[t])) return 0;
+        }
+        double wmax = abft_max_weight(d);
+        for (int r = 0; r < count; r++) {
+            int match = 1;
+            for (int t = 0; t < d-1; t++) {
+                double w = abft_weight(r,d);
+                double pred = (t < length ? w*v[t] : 0.0) + (r == t ? dot : 0.0);
+                double err = (t < length ? fabs(w)*abft_radius(v[t],b[t],c) : 0.0)
+                           + (r == t ? dot_err : 0.0);
+                // H combines row t and column t. Include error in h,
+                // measured v and rounding of the prediction itself.
+                double noise = wmax * ((t<m ? br[t] : 0.0) + (t<n ? bc[t] : 0.0)
+                                       + 4.0*c*mass);
+                double tol = 1.00001 * (err+noise);
+                if (!isfinite(tol) || !isfinite(pred)) return 0;
+                if (fabs(pred-h[t]) > tol) { match = 0; break; }
+            }
+            if (match) {
+                if (hit >= 0) return 0;
+                hit = r;
+            }
+        }
+    }
+    if (hit < 0) return 0;
+    double *base = C + (row ? (long)hit * ldc : hit);
+    long stride = row ? 1 : ldc;
+    // Require a factor-two reduction of ||E||_inf before any write.
+    // Do not modify components consistent with zero.
+    for (int t = 0; t < length; t++) {
+        double fixed = base[t*stride] - v[t];
+        double upper = abft_radius(v[t],b[t],c) +
+                       (fabs(v[t]) > b[t] ? 0x1p-52 * fabs(fixed) : fabs(v[t]));
+        if (!isfinite(fixed) || !(2.0001 * upper < lower)) return 0;
+    }
+    for (int t = 0; t < length; t++)
+        if (fabs(v[t]) > b[t]) base[t*stride] -= v[t];
+    return 1;
+}
+
+// If the total error on one damaged line is zero, its index is missing.
+// Probe one perpendicular line with nonzero syndrome. With trusted inputs,
+// exact arithmetic and one damaged line, exactly one probe differs. Reuse
+// that dot product when replaying the line: at most ni+nj-1 dot products.
+static double abft_entry(const double *A, const double *B, long lda, long ldb,
+                         int nk, int i, int j, double alpha, double init_c) {
+    double s = 0.0;
+    for (int k = 0; k < nk; k++)
+        s += A[(long)i * lda + k] * B[(long)k * ldb + j];
+    return init_c + alpha * s;
+}
+
+static int abft_replay_line(double *C, const double *A, const double *B,
+                            int ni, int nj, int nk, long ldc, long lda, long ldb,
+                            double alpha, double init_c, int row, int line,
+                            int probe, double *buffer) {
+    int length = row ? nj : ni;
+    int missing = line < 0;
+    if (missing) {
+        double largest = 0.0;
+        for (int t = 0; t < (row ? ni : nj); t++) {
+            int i = row ? t : probe, j = row ? probe : t;
+            double ref = abft_entry(A, B, lda, ldb, nk, i, j, alpha, init_c);
+            double delta = fabs(C[(long)i * ldc + j] - ref);
+            if (!isfinite(delta)) return 0;
+            if (delta > largest) {
+                largest = delta;
+                line = t;
+                buffer[probe] = ref;
+            }
+        }
+        if (line < 0) return 0;
+    }
+    for (int t = 0; t < length; t++) {
+        if (missing && t == probe) continue;
+        buffer[t] = abft_entry(A, B, lda, ldb, nk, row ? line : t,
+                               row ? t : line, alpha, init_c);
+        if (!isfinite(buffer[t])) return 0;
+    }
+    for (int t = 0; t < length; t++)
+        C[(long)(row ? line : t) * ldc + (row ? t : line)] = buffer[t];
+    return 1;
+}
+
 static int atft_abft_rowcol_core(double *C, const double *A, const double *B,
                                  int ni, int nj, int nk, long ldc, long lda,
                                  long ldb, double alpha, double beta,
                                  const double *rowpre, const double *colpre,
-                                 double init_c) {
+                                 double init_c, const double *linepre) {
     double *vb = atft_abft_scratch(2, nk);
     double *va = atft_abft_scratch(4, nk);
     double *srow = atft_abft_scratch(5, ni);
     double *scol = atft_abft_scratch(6, nj);
-    if (!vb || !va || !srow || !scol) return 0;
+    double *rcol = atft_abft_scratch(7, nj);
+    if (!vb || !va || !srow || !scol || !rcol) return 0;
 
     double nrm_a = 0.0, nrm_b = 0.0;
     for (int k = 0; k < nk; k++) {
@@ -680,8 +1044,20 @@ static int atft_abft_rowcol_core(double *C, const double *A, const double *B,
         if (rmax > nrm_a) nrm_a = rmax;
     }
 
-    double base_tol = ATFT_ABFT_KAPPA * ATFT_U_FP64 * (double)nk * nrm_a * nrm_b;
-    int bad_i = -1, bad_j = -1, n_bad_i = 0, n_bad_j = 0;
+    int scaled = colpre && beta != 0.0;
+    double c = abft_noise_factor(ni, nj, nk);
+    double *br = NULL, *bc = NULL;
+    if (scaled) {
+        br = atft_abft_scratch(22, (long)ni + nj + 2L*nk);
+        if (!br) return 0;
+        bc = br + ni;
+        double cz = c + ((ni > nj ? ni : nj) + 3.0) * 0x1p-53 * 1.0001;
+        abft_abs_projections(C, A, B, ni, nj, nk, ldc, lda, ldb,
+                             cz, 2.0*c*fabs(alpha), br, bc);
+    }
+    double base_tol = ATFT_ABFT_KAPPA * ATFT_U_FP64 * (double)nk *
+                      fabs(alpha) * nrm_a * nrm_b;
+    int bad_i = -1, bad_j = -1, n_bad_i = 0, n_bad_j = 0, invalid = 0;
 
     for (int i = 0; i < ni; i++) {
         const double *crow = C + (long)i * ldc;
@@ -694,17 +1070,16 @@ static int atft_abft_rowcol_core(double *C, const double *A, const double *B,
         double scale = fabs(rhs) > 1.0 ? fabs(rhs) : 1.0;
         srow[i] = lhs - rhs;
         g_atft_abft.checks++;
-        if (!(fabs(srow[i]) <= base_tol + ATFT_ABFT_KAPPA * ATFT_U_FP64 * scale * (double)nj)) {
+        double tol = base_tol + ATFT_ABFT_KAPPA * ATFT_U_FP64 * scale * (double)nj;
+        if (scaled) tol = br[i];
+        if (!isfinite(srow[i]) || !isfinite(tol)) invalid = 1;
+        if (fabs(srow[i]) > tol) {
             n_bad_i++;
-            bad_i = i;
+            if (bad_i < 0 || fabs(srow[i]) > fabs(srow[bad_i])) bad_i = i;
         }
     }
-    if (n_bad_i == 0) return 1;
 
-    // 列方向：lhs 与 rhs 都按**行**扫出来（列主序遍历在 2mm 上实测把周期倍率
-    // 从 1.40 推到 1.57，而换成行扫后代价回到 O(n^2) 应有的水平）
-    double *rcol = atft_abft_scratch(7, nj);
-    if (!rcol) return 0;
+    // Even a zero row syndrome leaves every zero-sum row error possible.
     for (int j = 0; j < nj; j++) {
         scol[j] = 0.0;
         rcol[j] = colpre ? beta * colpre[j] : (double)ni * init_c;
@@ -718,49 +1093,55 @@ static int atft_abft_rowcol_core(double *C, const double *A, const double *B,
         double w = alpha * va[k];
         for (int j = 0; j < nj; j++) rcol[j] += w * brow[j];
     }
-    // 列方向只用来**定位**，不要求它自己越过阈值。
-    // 教训：第一版要求行、列都判为异常才修，结果近阈值的错误只触发行方向、
-    // 列方向够不到阈值 -> 拒修 -> 输出保持错误，gemm 的 SDC 从 0.00 变成 2.50。
-    // 既然行方向已经判定"这一行有错"，列方向最大的 syndrome 就是最优的列估计，
-    // 不需要它独立显著（与离线度量里的匹配滤波定位器一致）。
-    double best = -1.0;
     for (int j = 0; j < nj; j++) {
         scol[j] -= rcol[j];
         g_atft_abft.checks++;
-        double a = fabs(scol[j]);
-        if (a > best) { best = a; bad_j = j; }
+        double tol = base_tol + ATFT_ABFT_KAPPA * ATFT_U_FP64 *
+                                fmax(1.0, fabs(rcol[j])) * (double)ni;
+        if (scaled) tol = bc[j];
+        if (!isfinite(scol[j]) || !isfinite(tol)) invalid = 1;
+        if (fabs(scol[j]) > tol) {
+            n_bad_j++;
+            if (bad_j < 0 || fabs(scol[j]) > fabs(scol[bad_j])) bad_j = j;
+        }
     }
-
+    if (!invalid && !n_bad_i && !n_bad_j) return 1;
     g_atft_abft.flagged++;
     g_atft_state.detected_faults++;
-    // 两个方向对误差幅值的估计必须大致一致，否则单错模型不成立（多错、或者
-    // 校验自身被打坏），这时拒修 —— 乱改比不改危险（坑清单第 15 条）。
-    int consistent = (bad_j >= 0) &&
-                     (fabs(srow[bad_i] - scol[bad_j]) <= 0.5 * fabs(srow[bad_i]));
-    if (n_bad_i == 1 && consistent && g_atft_abft_repair) {
-        if (!colpre) {
-            // 初值是已知常量：单个元素可以按输入**精确重算**，不依赖 syndrome 的
-            // 数值，修复因此是自洽的（与整行重算同性质，只是只算一个元素）。
-            double s = 0.0;
-            const double *arow = A + (long)bad_i * lda;
-            for (int k = 0; k < nk; k++) s += arow[k] * B[(long)k * ldb + bad_j];
-            C[(long)bad_i * ldc + bad_j] = init_c + alpha * s;
-        } else {
-            // beta != 0 且没有快照：只能用 syndrome 修正，残差是两条通路的舍入差。
-            C[(long)bad_i * ldc + bad_j] -= srow[bad_i];
+    if (!g_atft_abft_repair) return 1;
+
+    // A single damaged row or column cannot have multiple significant
+    // syndromes on BOTH axes. Never report a partial replay as recovery.
+    int ok = 0;
+    if (invalid || (n_bad_i > 1 && n_bad_j > 1)) {
+        g_abft_rc_ambiguous++;
+        return 1;
+    }
+    if (scaled) {
+        if (n_bad_i == 1 && n_bad_j == 1) {
+            ok = abft_intersection(C + (long)bad_i * ldc + bad_j, bad_i, bad_j,
+                                   ni, nj, srow, scol, br, bc, c);
+        } else if (n_bad_i > 1 || n_bad_j > 1) {
+            int row = n_bad_j > 1;
+            ok = abft_decode_line(C, A, B, ni, nj, nk, ldc, lda, ldb, alpha, beta,
+                                  linepre, va, vb, row ? scol : srow, row,
+                                  row ? bad_i : bad_j, br, bc, c);
         }
-        g_atft_abft.repaired++;
-        g_atft_state.recovered_by_reexec++;
-    } else if (!colpre && g_atft_abft_repair) {
-        // 定位失败的兜底：初值已知时整行都能按输入重算，不需要旧值。
-        // 这说明"O(n^2) 快照"的真实用途不是纠错本身，而是**定位失败时的兜底**。
-        const double *arow = A + (long)bad_i * lda;
-        double *crow = C + (long)bad_i * ldc;
-        for (int j = 0; j < nj; j++) {
-            double s = 0.0;
-            for (int k = 0; k < nk; k++) s += arow[k] * B[(long)k * ldb + j];
-            crow[j] = init_c + alpha * s;
+    } else if (n_bad_i == 1 && n_bad_j == 1) {
+        double fixed = abft_entry(A, B, lda, ldb, nk, bad_i, bad_j, alpha, init_c);
+        if (isfinite(fixed)) {
+            C[(long)bad_i * ldc + bad_j] = fixed;
+            ok = 1;
         }
+    } else {
+        // Multiple bad columns imply one damaged row, and vice versa.
+        // If only a single sum fires, replay that whole line.
+        int row = n_bad_j > 1 || (n_bad_i == 1 && n_bad_j == 0);
+        ok = abft_replay_line(C, A, B, ni, nj, nk, ldc, lda, ldb, alpha, init_c,
+                              row, row ? bad_i : bad_j, row ? bad_j : bad_i,
+                              row ? scol : srow);
+    }
+    if (ok) {
         g_atft_abft.repaired++;
         g_atft_state.recovered_by_reexec++;
     } else {
@@ -974,16 +1355,25 @@ double atft_abft_row_presum(const double *crow, int nj, double *crow_copy) {
 // 比做循环分布更一般 —— 分布只是让快照点存在，而这里直接把初值算出来。
 // 重算也不需要原数据副本：原值就是 c。
 // ----------------------------------------------------------------------------
+void atft_abft_check_matrix_const_rc(double *C, const double *A, const double *B,
+                                     int ni, int nj, int nk, long ldc, long lda,
+                                     long ldb, double alpha, double init_c) {
+    if (!g_atft_abft_enabled) return;
+    if (!atft_abft_rowcol_core(C, A, B, ni, nj, nk, ldc, lda, ldb, alpha,
+                               1.0, NULL, NULL, init_c, NULL))
+        g_abft_rc_ambiguous++;
+}
+
 void atft_abft_check_matrix_const(double *C, const double *A, const double *B,
                                   int ni, int nj, int nk, long ldc, long lda,
                                   long ldb, double alpha, double init_c) {
     if (!g_atft_abft_enabled) return;
+    if (g_atft_abft_colcheck) {
+        atft_abft_check_matrix_const_rc(C, A, B, ni, nj, nk, ldc, lda, ldb, alpha, init_c);
+        return;
+    }
     double *vb = atft_abft_scratch(2, nk);
     if (!vb) return;
-    if (g_atft_abft_colcheck &&
-        atft_abft_rowcol_core(C, A, B, ni, nj, nk, ldc, lda, ldb, alpha, 1.0,
-                              NULL, NULL, init_c))
-        return;
     for (int k = 0; k < nk; k++) {
         double s = 0.0;
         const double *row = B + (long)k * ldb;
@@ -1061,10 +1451,78 @@ void atft_loop_vote_commit(int ok) {
 // ============================================================================
 // 广义二维步长 + 下三角前缀同态双线性校验（覆盖转置操作数、扁平化索引、syrk/syr2k 等）
 // ============================================================================
+// A caller declares the output contract for one GEMM. No inference from
+// function names, and no change to the policy of unrelated checks.
+static struct {
+    const double *out;
+    int rows, cols, seen, zero_start;
+    double rtol, radius;
+    int radius_bin;
+    double start_us;
+    atft_relu_status_t status;
+} relu_scope;
+
+void atft_abft_relu_begin(const double *out, int rows, int cols, double rtol) {
+    relu_pending.cost = NULL;
+    memset(&relu_scope, 0, sizeof(relu_scope));
+    if (!out || rows <= 0 || cols <= 0 || !(rtol > 0 && rtol < 1)) return;
+    relu_scope.out = out;
+    relu_scope.rows = rows;
+    relu_scope.cols = cols;
+    relu_scope.rtol = rtol;
+    if (g_relu_columns == RELU_AUTO) relu_scope.start_us = dl_now_us();
+}
+
+atft_relu_status_t atft_abft_relu_end(void) {
+    return atft_abft_relu_end_bound(NULL);
+}
+
+atft_relu_status_t atft_abft_relu_end_bound(double *radius) {
+    atft_relu_status_t status = relu_scope.status;
+    if (relu_scope.out && g_atft_dmr_hit) status = ATFT_RELU_ALARM;
+    if (radius) *radius = status == ATFT_RELU_SINGLE ? relu_scope.radius : INFINITY;
+    if (relu_pending.cost && status != relu_pending.result) relu_pending.cost = NULL;
+    memset(&relu_scope, 0, sizeof(relu_scope));
+    return status;
+}
+
+// Both actions retain exactly the same acceptance rule. Neither a cheap
+// estimate nor a calm ECC history can turn a missing proof into SINGLE.
+static int relu_try_columns(void) {
+    if (g_relu_columns != RELU_AUTO) return g_relu_columns != RELU_ROWS;
+    // Pool samples unless the monitor is explicitly used as a predictor.
+    int high = g_relu_split_ecc && atft_get_mode() == ATFT_MODE_HIGH;
+    relu_cost_t *cost = &relu_cost[high][relu_scope.radius_bin];
+    // Only a projection reveals its value. Probe on first use and after
+    // 15 skips. Never force an expensive replay just to measure its cost.
+    if (cost->samples && cost->gain_us <= 0 && ++cost->skipped < 16) return 0;
+    cost->skipped = 0;
+    relu_pending.cost = cost;
+    relu_pending.start_us = dl_now_us();
+    relu_pending.replay_us = relu_pending.start_us - relu_scope.start_us;
+    return 1;
+}
+
+void atft_abft_relu_finish(int replay_changed) {
+    relu_cost_t *cost = relu_pending.cost;
+    if (!cost) return;
+    relu_pending.cost = NULL;
+    // SINGLE avoids the check run. ALARM avoids a third run only when
+    // the first output actually differs from the retry (e.g. ReLU can
+    // mask a pre-activation error). Otherwise only the column cost remains.
+    int saved = relu_pending.result == ATFT_RELU_SINGLE ||
+                (relu_pending.result == ATFT_RELU_ALARM && replay_changed);
+    double gain = (saved ? relu_pending.replay_us : 0) - relu_pending.column_us;
+    if (cost->samples < 16) cost->samples++;
+    cost->gain_us += (gain - cost->gain_us) / cost->samples;
+}
+
 void atft_abft_pre_bilinear_gen(const double *C, int ni, int nj,
                                 long ldc_i, long ldc_j, int tri_mode,
                                 double *rowsum_pre, double *c_copy) {
     if (!g_atft_abft_enabled) return;
+    int zero = g_relu_columns && C == relu_scope.out && !tri_mode &&
+               ni == relu_scope.rows && nj == relu_scope.cols && ldc_i == nj && ldc_j == 1;
     int nocopy = getenv("ATFT_ABFT_NOCOPY") != NULL;
     for (int i = 0; i < ni; i++) {
         int jlim = (tri_mode == 1) ? (i + 1) : nj;
@@ -1072,10 +1530,194 @@ void atft_abft_pre_bilinear_gen(const double *C, int ni, int nj,
         for (int j = 0; j < jlim; j++) {
             double v = C[(long)i * ldc_i + (long)j * ldc_j];
             s += v;
+            if (zero && v != 0.0) zero = 0;
             if (c_copy && !nocopy) c_copy[(long)i * nj + j] = v;
         }
         if (rowsum_pre) rowsum_pre[i] = s;
     }
+    if (C == relu_scope.out) relu_scope.zero_start = zero;
+}
+
+// On an accepted row, |s-e| <= b+c|e| and |s| <= b give
+// (s-b)/(1-c) <= e <= (s+b)/(1-c).  Keep the two signs separate.
+static long double relu_limit(double b, double signed_s, double c) {
+    return ((long double)b + signed_s) * (1.0L + 1e-12L) / (1.0L - c);
+}
+
+// v is the observed activation and delta is the change to its clean value.
+// The excess squared error is convex in delta for 0 < eps < 1, so testing
+// the two endpoints covers the whole interval, including zero.
+static int relu_endpoint_ok(long double v, long double delta,
+                            long double lower, long double eps2) {
+    long double clean = lower + delta * (2*v + delta);
+    return clean > 0 && delta * delta <= eps2 * clean;
+}
+
+static int relu_interval_ok(long double z, long double lo, long double hi,
+                            long double lower, long double eps2) {
+    // Avoid subtracting two nearly equal positive activations.
+    long double v = z > 0 ? z : 0;
+    long double left = z > 0 ? -fminl(hi, z) : 0;
+    long double right = z > 0 ? -lo : fmaxl(0, z - lo);
+    return relu_endpoint_ok(v, left, lower, eps2) &&
+           relu_endpoint_ok(v, right, lower, eps2);
+}
+
+// A shortcut may request a column, but it cannot authorize release
+// except when ReLU is identically zero over the row interval.
+static int relu_needs_column(long double z, long double lo, long double hi,
+                             long double lower, long double eps2, int wide) {
+    if (z <= lo) return 0;
+    if (wide && z >= 0) return 1;
+    return !relu_interval_ok(z, lo, hi, lower, eps2);
+}
+
+typedef struct {
+    const double *B, *sum_a, *abs_a;
+    long bk, bj;
+    int k;
+    double c;
+    double *s, *bound;
+} relu_columns_t;
+
+// Both evaluation orders use the same projection and rounding envelope.
+static int relu_measure_column(relu_columns_t *cols, const double *C, int m, int n, int j) {
+    double lhs = 0, z = 0, rhs = 0, t = 0;
+    for (int i = 0; i < m; i++) {
+        double value = C[(long)i*n + j];
+        lhs += value;
+        z += fabs(value);
+    }
+    for (int p = 0; p < cols->k; p++) {
+        double b = cols->B[(long)p*cols->bk + (long)j*cols->bj];
+        rhs += cols->sum_a[p] * b;
+        t += cols->abs_a[p] * fabs(b);
+    }
+    double s = lhs - rhs, tol = 2.0 * cols->c * (z + t);
+    if (!isfinite(tol) || !isfinite(s)) return 0;
+    g_atft_abft.checks++;
+    if (fabs(s) > tol) {
+        g_atft_abft.flagged++;
+        g_atft_state.detected_faults++;
+        return -1;
+    }
+    cols->s[j] = s;
+    cols->bound[j] = tol;
+    return 1;
+}
+
+static atft_relu_status_t assess_relu(const double *C, int m, int n, double c,
+                                     const double *residual, const double *bound,
+                                     double energy, double max_radius,
+                                     relu_columns_t *cols, double max_col) {
+    // Row sums of squares followed by a sum of rows have path length <=
+    // m+n+2. With signed int dimensions gamma_path < 5e-7. Discount tiny
+    // squares as well. Never divide by a zero or unrepresentable norm.
+    double lower = energy * (1.0 - 1e-6) - DBL_MIN * (double)m * n;
+    if (!isfinite(lower) || lower <= DBL_MIN || !isfinite(max_radius))
+        return ATFT_RELU_UNAVAILABLE;
+    long double eps = relu_scope.rtol * (1.0L - 1e-12L);
+    // Either direction independently bounds the same single change.
+    long double radius = relu_limit(max_radius, 0, c);
+    int needed = cols && g_relu_columns == RELU_NEEDED;
+    if (cols && !needed) radius = fminl(radius, relu_limit(max_col, 0, cols->c));
+    relu_scope.radius = nextafter((double)radius, INFINITY);
+    long double budget = eps * sqrtl(lower) / (1 + eps);
+    if (radius <= budget) return ATFT_RELU_SINGLE;
+    if (!cols && g_relu_columns == RELU_AUTO) {
+        // Relative to the SAME error budget as the decision, before any
+        // column access. Bucketing affects cost prediction only.
+        long double ratio = budget > 0 ? radius / budget : INFINITY;
+        relu_scope.radius_bin = ratio < 0x1p31L ? ilogbl(ratio) : 31;
+    }
+
+    int single = 1, sign = 1, small = 0;
+    for (int i = 0; i < m; i++) {
+        long double pos = relu_limit(bound[i], residual[i], c);
+        long double neg = relu_limit(bound[i], -residual[i], c);
+        if (pos <= budget && neg <= budget) continue;
+        // Let q = min(pos,neg). For z in [0,q], adding q is hardest
+        // to rule out at smaller z. For z >= q, subtracting q is harder
+        // than adding it at z=q. One failed test covers all z >= 0.
+        long double q = pos < neg ? pos : neg;
+        int wide = needed && !relu_endpoint_ok(q, q, lower, eps*eps);
+        for (int j = 0; j < n; j++) {
+            long double hi = pos, lo = -neg;
+            long double z = C[(long)i*n + j];
+            if (cols) {
+                // An unread column is needed only if the row interval
+                // admits a harmful change here. Cache it for later rows.
+                if (needed && cols->bound[j] < 0) {
+                    if (!relu_needs_column(z, lo, hi, lower, eps*eps, wide)) continue;
+                    int ok = relu_measure_column(cols, C, m, n, j);
+                    if (ok < 0) return ATFT_RELU_ALARM;
+                    if (!ok) return ATFT_RELU_UNRESOLVED;
+                    if (relu_limit(cols->bound[j] + fabs(cols->s[j]), 0, cols->c) <= budget) {
+                        if (++small == n) return ATFT_RELU_SINGLE;
+                        continue;
+                    }
+                }
+                double b = cols->bound[j], s = cols->s[j];
+                // |s| <= b and cols->c < 1e-6 for int dimensions. A
+                // previously measured small column protects every row.
+                if (needed && b <= budget * 0.25L) continue;
+                hi = fminl(hi, relu_limit(b, s, cols->c));
+                lo = fmaxl(lo, -relu_limit(b, -s, cols->c));
+                if (hi <= budget && -lo <= budget) continue;
+            }
+            if (single && !relu_interval_ok(z, lo, hi, lower, eps*eps)) {
+                // No other column can shrink this intersection. Stop only
+                // for replay: a later column could still signal an alarm.
+                if (needed) return ATFT_RELU_UNRESOLVED;
+                single = 0;
+            }
+            if (needed) continue;
+            // A sign flip requires e = 2z, changing the activation by -z.
+            if (sign && lo <= 2*z && 2*z <= hi &&
+                !relu_endpoint_ok(z > 0 ? z : 0, -z, lower, eps*eps))
+                sign = 0;
+            if (!single && !sign) return ATFT_RELU_UNRESOLVED;
+        }
+    }
+    return single ? ATFT_RELU_SINGLE : ATFT_RELU_SIGN_ONLY;
+}
+
+// Optional second measurement, triggered by an inconclusive row check. This
+// direction needs the old column sums. For C initially zero they are known
+// exactly, even with snapshots disabled. Reuse the row checker's K-vectors.
+static atft_relu_status_t refine_relu_columns(
+    const double *C, const double *A, const double *B, int m, int n, int k,
+    long ai, long ak, long bk, long bj, double *sum_a, double *abs_a,
+    double row_c, const double *residual, const double *bound,
+    double energy, double max_radius, atft_relu_status_t prior) {
+    double *columns = atft_abft_scratch(9, 2L*n);
+    if (!columns) return prior;
+    double max_col = 0.0;
+    double col_c = abft_noise_factor(1, m, k);
+    for (int p = 0; p < k; p++) {
+        double total = 0, mass = 0;
+        for (int i = 0; i < m; i++) {
+            double a = A[(long)i*ai + (long)p*ak];
+            total += a;
+            mass += fabs(a);
+        }
+        sum_a[p] = total;
+        abs_a[p] = mass;
+    }
+    relu_columns_t cols = {B, sum_a, abs_a, bk, bj, k, col_c, columns, columns+n};
+    if (g_relu_columns == RELU_NEEDED) {
+        // A valid tolerance is nonnegative, even when the column is zero.
+        for (int j = 0; j < n; j++) cols.bound[j] = -1;
+    } else {
+        for (int j = 0; j < n; j++) {
+            int ok = relu_measure_column(&cols, C, m, n, j);
+            if (ok < 0) return ATFT_RELU_ALARM;
+            if (!ok) return prior;
+            double radius = fabs(cols.s[j]) + cols.bound[j];
+            if (radius > max_col) max_col = radius;
+        }
+    }
+    return assess_relu(C, m, n, row_c, residual, bound, energy, max_radius, &cols, max_col);
 }
 
 void atft_abft_post_bilinear_gen(
@@ -1089,18 +1731,44 @@ void atft_abft_post_bilinear_gen(
     const double *rowsum_pre, const double *c_copy) {
     if (!g_atft_abft_enabled || !C || !A1 || !B1 || ni <= 0 || nj <= 0 || nk <= 0)
         return;
-    double *vb1 = atft_abft_scratch(8, nk);
+    // Use the row projection of the line-check noise bound only for
+    // rectangular C += A*B. Keep the legacy threshold for other contracts.
+    int supported = !tri_mode && !A2 && !B2 && alpha == 1.0 && beta == 1.0 &&
+                    (!has_init_const || init_c == 0.0);
+    int assess = 0;
+    if (C == relu_scope.out) {
+        relu_scope.status = ATFT_RELU_UNAVAILABLE;
+        assess = !relu_scope.seen && supported && ni == relu_scope.rows &&
+                 nj == relu_scope.cols && ldc_i == nj && ldc_j == 1;
+        relu_scope.seen = 1;
+    }
+    int bounded = supported && (g_abft_row_bound || assess);
+    double *vb1 = atft_abft_scratch(8, (bounded ? 2L * nk : nk) + (assess ? 2L * ni : 0));
     double *vb2 = (A2 && B2) ? atft_abft_scratch(9, nk) : NULL;
+    if (bounded && (!vb1 || (!has_init_const && !rowsum_pre))) {
+        atft_loop_vote_commit(0);
+        return;
+    }
     if (!vb1 || ((A2 && B2) && !vb2)) return;
+    double *abs_b = bounded ? vb1 + nk : NULL;
+    double coeff = bounded ? 2.0 * abft_noise_factor(1, nj, nk) : 0.0;
+    double *residual = assess ? abs_b + nk : NULL;
+    double *bound = assess ? residual + ni : NULL;
+    double energy = 0.0, max_radius = 0.0;
 
     if (tri_mode == 1) {
         memset(vb1, 0, sizeof(double) * (size_t)nk);
         if (vb2) memset(vb2, 0, sizeof(double) * (size_t)nk);
     } else {
         for (int k = 0; k < nk; k++) {
-            double s1 = 0.0;
-            for (int j = 0; j < nj; j++) s1 += B1[(long)k * ldb1_k + (long)j * ldb1_j];
+            double s1 = 0.0, mass = 0.0;
+            for (int j = 0; j < nj; j++) {
+                double b = B1[(long)k * ldb1_k + (long)j * ldb1_j];
+                s1 += b;
+                if (bounded) mass += fabs(b);
+            }
             vb1[k] = s1;
+            if (bounded) abs_b[k] = mass;
             if (vb2) {
                 double s2 = 0.0;
                 for (int j = 0; j < nj; j++) s2 += B2[(long)k * ldb2_k + (long)j * ldb2_j];
@@ -1117,14 +1785,20 @@ void atft_abft_post_bilinear_gen(
                 if (vb2) vb2[k] += B2[(long)k * ldb2_k + (long)i * ldb2_j];
             }
         }
-        double lhs = 0.0;
-        for (int j = 0; j < jlim; j++) lhs += C[(long)i * ldc_i + (long)j * ldc_j];
+        double lhs = 0.0, observed = 0.0, product = 0.0, row_energy = 0.0;
+        for (int j = 0; j < jlim; j++) {
+            double value = C[(long)i * ldc_i + (long)j * ldc_j];
+            lhs += value;
+            if (bounded) observed += fabs(value);
+            if (assess && value > 0) row_energy += value * value;
+        }
 
         double acc = 0.0, nrm_a = 0.0, nrm_v = 0.0;
         for (int k = 0; k < nk; k++) {
             double a1 = A1[(long)i * lda1_i + (long)k * lda1_k];
             double v1 = vb1[k];
             acc += a1 * v1;
+            if (bounded) product += fabs(a1) * abs_b[k];
             if (fabs(a1) > nrm_a) nrm_a = fabs(a1);
             if (fabs(v1) > nrm_v) nrm_v = fabs(v1);
             if (vb2) {
@@ -1138,15 +1812,38 @@ void atft_abft_post_bilinear_gen(
         double pre = has_init_const ? ((double)jlim * init_c)
                                     : (beta * (rowsum_pre ? rowsum_pre[i] : 0.0));
         double rhs = pre + alpha * acc;
-        double scale = fabs(rhs) > 1.0 ? fabs(rhs) : 1.0;
-        double tol = ATFT_ABFT_KAPPA * ATFT_U_FP64 *
-                     ((double)nk * (vb2 ? 2.0 : 1.0) * nrm_a * nrm_v + scale * (double)jlim);
+        // For clean data (z+c)*Z + 2*c*T <= 2*c*(Z+T). Unlike a
+        // fixed absolute floor, this scales with binary rescaling of B and C.
+        double tol;
+        if (bounded) {
+            tol = coeff * (observed + product);
+        } else {
+            double scale = fabs(rhs) > 1.0 ? fabs(rhs) : 1.0;
+            tol = ATFT_ABFT_KAPPA * ATFT_U_FP64 *
+                  ((double)nk * (vb2 ? 2.0 : 1.0) * nrm_a * nrm_v + scale * (double)jlim);
+        }
         g_atft_abft.checks++;
-        if (fabs(lhs - rhs) <= tol) continue;
+        double s = lhs - rhs;
+        if ((!bounded || isfinite(tol)) && fabs(s) <= tol) {
+            if (assess) {
+                energy += row_energy;
+                residual[i] = s;
+                bound[i] = tol;
+                if (fabs(s) + tol > max_radius) max_radius = fabs(s) + tol;
+            }
+            continue;
+        }
 
+        if (assess) {
+            relu_scope.status = ATFT_RELU_ALARM;
+            assess = 0; // a repaired row must not certify the original execution
+        }
         g_atft_abft.flagged++;
         g_atft_state.detected_faults++;
-        if (g_atft_abft_repair && (has_init_const || c_copy || beta == 0.0)) {
+        // The low policy still passes scratch storage when pre_bilinear_gen
+        // skips the snapshot. Never recover beta*C from stale scratch data.
+        if (g_atft_abft_repair && (has_init_const || beta == 0.0 ||
+                                   (c_copy && !getenv("ATFT_ABFT_NOCOPY")))) {
             for (int j = 0; j < jlim; j++) {
                 double s = 0.0;
                 for (int k = 0; k < nk; k++) {
@@ -1164,6 +1861,22 @@ void atft_abft_post_bilinear_gen(
             g_atft_abft.repaired++;
             g_atft_state.recovered_by_reexec++;
         }
+    }
+    if (assess) {
+        atft_relu_status_t result = assess_relu(C, ni, nj, coeff * 0.5, residual, bound,
+                                                energy, max_radius, NULL, 0);
+        if ((has_init_const || relu_scope.zero_start) &&
+            (result == ATFT_RELU_UNRESOLVED || result == ATFT_RELU_SIGN_ONLY) &&
+            relu_try_columns()) {
+            result = refine_relu_columns(C, A1, B1, ni, nj, nk,
+                                         lda1_i, lda1_k, ldb1_k, ldb1_j, vb1, abs_b,
+                                         coeff * 0.5, residual, bound, energy, max_radius, result);
+            if (g_relu_columns == RELU_AUTO) {
+                relu_pending.column_us = dl_now_us() - relu_pending.start_us;
+                relu_pending.result = result;
+            }
+        }
+        relu_scope.status = result;
     }
 }
 

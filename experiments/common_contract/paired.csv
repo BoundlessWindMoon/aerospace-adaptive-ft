@@ -1,0 +1,8 @@
+a,b,rounds,faster,median_saving_pct
+global1,row,125,86,0.375
+global1,group16,125,110,4.979
+group4,group16,125,118,2.99
+group4,reload_row,125,123,14.705
+group16,private,125,125,38.162
+group16,cross,125,115,8.394
+native,group16,125,120,10.909

@@ -1,0 +1,8 @@
+case,exp2,bit,clean_row,clean_refined,clean_checks,events,row_alarm,column_alarm
+suite,0,63,single,single,16,0,0,0
+suite,-40,63,single,single,16,0,0,0
+suite,-44,63,single,single,16,0,0,0
+cancel_34,0,63,sign_only,single,272,4096,4096,0
+cancel_35,0,63,sign_only,single,272,4096,4096,0
+cancel_36,0,63,unresolved,single,272,4096,0,4096
+cancel_35,0,54,sign_only,single,272,4096,0,4096

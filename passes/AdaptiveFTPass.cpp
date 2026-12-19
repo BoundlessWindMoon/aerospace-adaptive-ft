@@ -20,6 +20,7 @@
 //
 //===----------------------------------------------------------------------===//
 
+#include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/Analysis/LoopInfo.h"
 #include "llvm/Analysis/ScalarEvolution.h"
 #include "llvm/Analysis/ScalarEvolutionExpressions.h"
@@ -29,6 +30,7 @@
 #include "llvm/IR/Function.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/InlineAsm.h"
+#include "llvm/IR/IntrinsicInst.h"
 #include "llvm/IR/Intrinsics.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/Module.h"
@@ -130,11 +132,31 @@ static cl::opt<bool> AtftABFTInsert(
     cl::desc("Insert algebraic-check calls around recognized matmul-shaped reductions"),
     cl::init(false));
 
+static cl::opt<unsigned> AtftMinGemmReuse(
+    "atft-abft-min-gemm-reuse",
+    cl::desc("For plain matrix-level C=AB require MNK >= R*(MK+KN+MN) "
+             "with static dimensions (0 disables this policy). Use generic "
+             "DMR for protection of declined candidates."),
+    cl::init(0));
+
 static cl::opt<bool> AtftABFTColCheck(
     "atft-abft-colcheck",
     cl::desc("Add a column-direction algebraic check so single errors are locatable "
              "(drops the O(n^2) snapshot; see docs/HANDOFF.md section 9)"),
     cl::init(false));
+
+static cl::opt<bool> AtftABFTLineRepair(
+    "atft-abft-line-repair",
+    cl::desc("Simple matrix GEMM: use both checksum axes and save max(M,N)-1 "
+             "extra sums for single-row or single-column recovery with beta*C"),
+    cl::init(false));
+
+static cl::opt<double> AtftABFTLineDetectAtol(
+    "atft-abft-line-detect-atol",
+    cl::desc("With -atft-abft-line-repair: preselect an independent reference "
+             "when single-line detection above this absolute tolerance is "
+             "uncertain (strict beta*C + AB only, 0 disables)"),
+    cl::init(0.0));
 
 static cl::opt<bool> AtftABFTExt(
     "atft-abft-ext",
@@ -153,6 +175,20 @@ static cl::opt<bool> AtftLayerExclusive(
              "check do NOT also get instruction redundancy (this is what the "
              "layering criterion actually claims)"),
     cl::init(false));
+
+static cl::opt<bool> AtftRegionCompose(
+    "atft-region-compose",
+    cl::desc("With generic DMR and extended ABFT, exclude only checked matrix "
+             "updates and protect residual FP writes, returns and branch predicates"),
+    cl::init(false));
+
+// Ablations use the same SSA slicer, O3 placement and sticky mismatch check.
+static cl::opt<bool> AtftRegionIncludeUpdates(
+    "atft-region-include-updates", cl::Hidden,
+    cl::desc("Also duplicate ABFT-checked matrix updates in region mode"));
+static cl::opt<bool> AtftRegionSkipPredicates(
+    "atft-region-skip-predicates", cl::Hidden,
+    cl::desc("Omit direct FP branch sinks in region mode"));
 
 // 记录哪些函数真的插上了代数校验。分层判据说"搜到就进代数校验层，搜不到就回落
 // 指令冗余层"，但实现里两层一直是**叠加**的 —— 这个集合是把它改成互斥所需的。
@@ -1252,12 +1288,7 @@ static Value *tripCountSCEV(Loop *L, ScalarEvolution &SE, SCEVExpander &Exp,
 // 旧版本把"巢内有别的写入"当成拒绝条件，那是症状补丁；这里改成**往内找 L***，
 // 粒度随之确定。
 //
-// 准入判据（与离线搜索同一套口径）：校验要在 L* 外面每一组下标上各做一次，
-// 每次至少要读一遍归约维，所以
-//     deg(校验) >= (L* 外的循环层数) + 1
-// 取等号作为下界，当且仅当它严格小于内核的 deg（= 巢深度）时才插。
-//     gemm : L* = k 层，外面只剩 i，1 + 1 = 2 < 3  -> 插
-//     2mm  : L* = k 层，外面是 i 与 j，2 + 1 = 3 >= 3 -> 不插（判据自己拒掉）
+// 循环深度只用于初筛。矩形归约的代价还取决于各维实际长度。
 // ---------------------------------------------------------------------------
 // 某个访问相对循环 L 的 AddRec 步长（字节）。取不到返回 nullptr。
 static const SCEV *addrStepFor(Value *Ptr, Loop *L, ScalarEvolution &SE) {
@@ -1355,11 +1386,152 @@ static Loop *reductionRegion(const std::vector<Loop *> &nest, StoreInst *SI,
   return nullptr;
 }
 
+// A logical entry count, independent of any machine timing model. Check the
+// actual trip counts, before narrowing for the runtime ABI. No claim about
+// aliasing, floating-point tolerances, or checker independence follows from it.
+static bool admitGemmReuse(Function &F, Loop *I, Loop *J, Loop *K,
+                           ScalarEvolution &SE) {
+  auto extent = [&](Loop *L) -> uint64_t {
+    auto *Count = dyn_cast<SCEVConstant>(SE.getBackedgeTakenCount(L));
+    if (!Count || !L->getExitingBlock() || Count->getAPInt().getActiveBits() > 31)
+      return 0;
+    uint64_t N = Count->getAPInt().getZExtValue() +
+                 (L->getExitingBlock() == L->getLoopLatch());
+    return N <= INT32_MAX ? N : 0;
+  };
+  uint64_t M = extent(I), N = extent(J), D = extent(K);
+  bool known = M && N && D;
+  // Each dimension fits in 31 bits. Both sides fit in 128 bits including R.
+  uint64_t reads = M * D + D * N + M * N;
+  APInt updates = APInt(128, M * N) * D;
+  bool admit = !AtftMinGemmReuse ||
+               (known && updates.uge(APInt(128, reads) * AtftMinGemmReuse.getValue()));
+  errs() << "ATFT_ABFT_REUSE," << F.getName() << ",m=" << M << ",n=" << N
+         << ",k=" << D;
+  if (known)
+    errs() << ",entries=" << reads << ",updates=" << updates;
+  else
+    errs() << ",entries=unknown,updates=unknown";
+  errs() << ",min=" << AtftMinGemmReuse.getValue() << ",decision="
+         << (!AtftMinGemmReuse ? "observe" : !known ? "unknown" :
+             admit ? "admit" : "below-budget") << "\n";
+  return admit;
+}
+
+// Independent replay preserves the original operation order only for
+// a strict, unscaled product with a separate beta*C initialization.
+// Do not move a read of A or B ahead of possible writes or calls.
+static bool canPrecomputeGemm(Loop *region, StoreInst *update, Value *baseC,
+                              Value *baseA, Value *baseB) {
+  auto *out = dyn_cast<Argument>(baseC);
+  if (!out || !out->hasNoAliasAttr() || baseA == baseC || baseB == baseC ||
+      !isa<Argument>(baseA) || !isa<Argument>(baseB))
+    return false;
+  auto *add = dyn_cast<BinaryOperator>(update->getValueOperand());
+  if (!add || add->getOpcode() != Instruction::FAdd) return false;
+  for (BasicBlock *block : region->blocks()) {
+    for (Instruction &inst : *block) {
+      if (isa<FPMathOperator>(&inst) && inst.getFastMathFlags().any()) return false;
+      if (auto *load = dyn_cast<LoadInst>(&inst))
+        if (!load->isSimple()) return false;
+      if (inst.mayWriteToMemory()) {
+        auto *store = dyn_cast<StoreInst>(&inst);
+        if (!store || gepBasePtr(store->getPointerOperand()) != baseC) return false;
+      }
+    }
+  }
+  return true;
+}
+
+// Both matrix ABIs use the stripped allocation bases and assume every update
+// executes over the advertised domain. A matching expression alone proves
+// neither. Check the two supported initialization schedules, i-j-k (inline)
+// and i-k-j (sibling loop), also allowing the output axes to be interchanged.
+static const char *matrixDomainFailure(const std::vector<Loop *> &nest,
+                                      StoreInst *update, Loop *K,
+                                      ArrayRef<Value *> inputs,
+                                      ScalarEvolution &SE) {
+  DominatorTree DT(*update->getFunction());
+  auto canonical = [](Loop *L) {
+    auto *exit = L->getExitingBlock();
+    return L->getLoopLatch() && exit &&
+           (exit == L->getHeader() || exit == L->getLoopLatch());
+  };
+  if (!update->isSimple()) return "non-simple-update";
+  BasicBlock *required = update->getParent();
+  for (auto it = nest.rbegin(); it != nest.rend(); ++it) {
+    Loop *L = *it;
+    if (!canonical(L) || !required || !DT.dominates(required, L->getLoopLatch()))
+      return "conditional-update";
+    required = L->getLoopPreheader();
+  }
+
+  LoopToScevMapT zero;
+  for (Loop *L : nest)
+    zero[L] = SE.getZero(Type::getInt64Ty(update->getContext()));
+  auto startsAtBase = [&](Value *ptr) {
+    return SCEVLoopAddRecRewriter::rewrite(SE.getSCEV(ptr), zero, SE) ==
+           SE.getSCEV(gepBasePtr(ptr));
+  };
+  Value *dst = update->getPointerOperand();
+  if (!startsAtBase(dst)) return "output-origin";
+  for (Value *ptr : inputs)
+    if (!startsAtBase(ptr)) return "input-origin";
+
+  StoreInst *init = nullptr;
+  for (BasicBlock *BB : nest.front()->blocks())
+    for (Instruction &I : *BB)
+      if (auto *S = dyn_cast<StoreInst>(&I)) {
+        if (S == update || gepBasePtr(S->getPointerOperand()) != gepBasePtr(dst))
+          continue;
+        if (init) return "multiple-initializers";
+        init = S;
+      }
+  if (!init) return nullptr; // Entry snapshot.
+  auto *beforeK = K->getLoopPreheader();
+  auto *block = init->getParent();
+  if (!beforeK || K->contains(block) || !init->isSimple() ||
+      init->getValueOperand()->getType() != update->getValueOperand()->getType())
+    return "init-schedule";
+  Value *src = init->getPointerOperand();
+  if (K == nest.back() && nest[1]->contains(block) &&
+      DT.dominates(block, beforeK) && SE.getSCEV(src) == SE.getSCEV(dst)) {
+    for (Loop *child : nest[1]->getSubLoops())
+      if (child->contains(block)) return "init-schedule";
+    return nullptr;
+  }
+  if (K != nest[1]) return "init-order";
+  Loop *J = nest.back();
+  for (Loop *Z : nest.front()->getSubLoops()) {
+    if (!Z->contains(block)) continue;
+    if (!canonical(Z) || !Z->getSubLoops().empty() ||
+        !DT.dominates(block, Z->getLoopLatch()) ||
+        !DT.dominates(Z->getHeader(), beforeK))
+      return "conditional-init";
+    auto *count = SE.getBackedgeTakenCount(Z);
+    if (isa<SCEVCouldNotCompute>(count) || count != SE.getBackedgeTakenCount(J) ||
+        (Z->getExitingBlock() == Z->getLoopLatch()) !=
+        (J->getExitingBlock() == J->getLoopLatch()))
+      return "init-count";
+    // Rename the initialization IV to the update IV, retaining any
+    // surrounding extensions, base offset and outer-loop dependence.
+    auto *iv = J->getCanonicalInductionVariable();
+    if (!iv) return "init-iv";
+    LoopToScevMapT rename;
+    rename[Z] = SE.getSCEV(iv);
+    if (SCEVLoopAddRecRewriter::rewrite(SE.getSCEV(src), rename, SE) !=
+        SE.getSCEV(dst))
+      return "init-address";
+    return nullptr;
+  }
+  return "init-schedule";
+}
+
 static bool insertABFTForNest(Function &F, const std::vector<Loop *> &nest,
                               StoreInst *SI, Value *termA, Value *termB,
                               Value *alphaVal, Loop *LoopI, Loop *LoopJ,
                               Loop *LoopK, ScalarEvolution &SE,
-                              const DataLayout &DL) {
+                              const DataLayout &DL, const char *&declined) {
   Module *M = F.getParent();
   LLVMContext &Ctx = M->getContext();
   Type *F64 = Type::getDoubleTy(Ctx);
@@ -1446,13 +1618,22 @@ static bool insertABFTForNest(Function &F, const std::vector<Loop *> &nest,
       errs() << "ATFT_ABFT_SKIP," << F.getName() << ",matrix-bind-missing\n";
       return false;
     }
+    declined = matrixDomainFailure(nest, SI, LoopK, {termA, termB}, SE);
+    if (declined) return false;
+    if (nest.size() == 3 && initConst && initConst->isZero() && !alphaVal &&
+        !admitGemmReuse(F, LoopI, LoopJ, LoopK, SE)) {
+      declined = "gemm-reuse-policy"; // Another matcher must not silently bypass the budget.
+      return false;
+    }
     IRBuilder<> E2(&*Exit->getFirstInsertionPt());
     Value *alpha2 = (alphaVal && alphaVal->getType() == F64)
                         ? alphaVal : ConstantFP::get(F64, 1.0);
     Instruction *call = nullptr;
     if (initConst) {
       FunctionCallee MatFn = M->getOrInsertFunction(
-          "atft_abft_check_matrix_const", Type::getVoidTy(Ctx), PtrTy, PtrTy, PtrTy,
+          (AtftABFTColCheck || AtftABFTLineRepair)
+              ? "atft_abft_check_matrix_const_rc" : "atft_abft_check_matrix_const",
+          Type::getVoidTy(Ctx), PtrTy, PtrTy, PtrTy,
           I32, I32, I32, I64, I64, I64, F64, F64);
       call = E2.CreateCall(
           MatFn, {baseC, baseA, bB, niv, njv, nkv, ldc, lda, ldbv, alpha2,
@@ -1478,18 +1659,46 @@ static bool insertABFTForNest(Function &F, const std::vector<Loop *> &nest,
       Value *niL = mk(P.CreateSExt(niv, I64));
       Value *njL = mk(P.CreateSExt(njv, I64));
       Value *rs = mk(P.CreateCall(ScratchFn, {ConstantInt::get(I32, 0), niL}));
-      mk(P.CreateCall(PreSumFn, {baseC, niv, njv, ldc, rs}));
-      if (AtftABFTColCheck) {
+      bool wantGuard = AtftABFTLineRepair && AtftABFTLineDetectAtol > 0.0;
+      bool adaptive = wantGuard && std::isfinite(AtftABFTLineDetectAtol.getValue()) &&
+                      !alphaVal && canPrecomputeGemm(Star, SI, baseC, baseA, bB);
+      if (wantGuard)
+        errs() << "ATFT_ABFT_LINE," << F.getName()
+               << (adaptive ? ",adaptive" : ",unsupported-replay,line-repair-only")
+               << "\n";
+      if (!adaptive) mk(P.CreateCall(PreSumFn, {baseC, niv, njv, ldc, rs}));
+      if (AtftABFTColCheck || AtftABFTLineRepair) {
         // 列方向预和取代原数据副本：O(n) 取代 O(n^2)，换来单错可定位。
         FunctionCallee PreColFn = M->getOrInsertFunction(
-            "atft_abft_pre_colsum", Type::getVoidTy(Ctx), PtrTy, I32, I32, I64, PtrTy);
+            AtftABFTLineRepair ? "atft_abft_pre_line" : "atft_abft_pre_colsum",
+            Type::getVoidTy(Ctx), PtrTy, I32, I32, I64, PtrTy);
         FunctionCallee PostRcFn = M->getOrInsertFunction(
-            "atft_abft_post_gemm_rc", Type::getVoidTy(Ctx), PtrTy, PtrTy, PtrTy,
+            AtftABFTLineRepair ? "atft_abft_post_gemm_line" : "atft_abft_post_gemm_rc",
+            Type::getVoidTy(Ctx), PtrTy, PtrTy, PtrTy,
             I32, I32, I32, I64, I64, I64, F64, F64, PtrTy, PtrTy);
-        Value *cs = mk(P.CreateCall(ScratchFn, {ConstantInt::get(I32, 3), njL}));
-        mk(P.CreateCall(PreColFn, {baseC, niv, njv, ldc, cs}));
-        call = E2.CreateCall(PostRcFn, {baseC, baseA, bB, niv, njv, nkv, ldc, lda,
-                                        ldbv, alpha2, initScale, rs, cs});
+        Value *count = njL;
+        if (AtftABFTLineRepair) {
+          Value *d = mk(P.CreateSelect(mk(P.CreateICmpSGT(niL, njL)), niL, njL));
+          count = mk(P.CreateAdd(njL, mk(P.CreateSub(d, ConstantInt::get(I64, 1)))));
+        }
+        Value *cs = mk(P.CreateCall(ScratchFn, {ConstantInt::get(I32, 3), count}));
+        if (adaptive) {
+          FunctionCallee Choose = M->getOrInsertFunction(
+              "atft_abft_pre_adaptive", PtrTy, PtrTy, PtrTy, PtrTy, I32, I32, I32,
+              I64, I64, I64, F64, F64, PtrTy, PtrTy);
+          FunctionCallee Verify = M->getOrInsertFunction(
+              "atft_abft_post_adaptive", Type::getVoidTy(Ctx), PtrTy, PtrTy, PtrTy,
+              I32, I32, I32, I64, I64, I64, F64, PtrTy, PtrTy, PtrTy);
+          Value *choice = mk(P.CreateCall(Choose, {baseC, baseA, bB, niv, njv, nkv,
+              ldc, lda, ldbv, initScale, ConstantFP::get(F64, AtftABFTLineDetectAtol),
+              rs, cs}));
+          call = E2.CreateCall(Verify, {baseC, baseA, bB, niv, njv, nkv, ldc, lda,
+                                       ldbv, initScale, rs, cs, choice});
+        } else {
+          mk(P.CreateCall(PreColFn, {baseC, niv, njv, ldc, cs}));
+          call = E2.CreateCall(PostRcFn, {baseC, baseA, bB, niv, njv, nkv, ldc, lda,
+                                          ldbv, alpha2, initScale, rs, cs});
+        }
       } else {
         Value *cp = mk(P.CreateCall(ScratchFn, {ConstantInt::get(I32, 1),
                                                 mk(P.CreateMul(niL, njL))}));
@@ -1745,6 +1954,7 @@ static bool matchSingleBilinearTerm(
     Value *prod, const std::map<const Loop *, unsigned> &depthOf,
     Loop *OuterLoop, unsigned rowIdx, unsigned colIdx, unsigned kIdx,
     ScalarEvolution &SE, BilinearTermDesc &out) {
+  if (!prod->getType()->isDoubleTy()) return false;
   std::vector<Value *> factors;
   std::vector<Value *> wl{prod};
   while (!wl.empty()) {
@@ -1757,6 +1967,8 @@ static bool matchSingleBilinearTerm(
         continue;
       }
     }
+    // Preserve factor multiplicity even when operands share an SSA node.
+    if (factors.size() == 3) return false;
     factors.push_back(v);
   }
   LoadInst *la = nullptr, *lb = nullptr;
@@ -1786,7 +1998,7 @@ static bool matchSingleBilinearTerm(
 static bool tryInsertBilinearExt(
     Function &F, const std::vector<Loop *> &nest, StoreInst *SI, Value *term,
     const AccessInfo &accAcc, const std::map<const Loop *, unsigned> &depthOf,
-    ScalarEvolution &SE, const DataLayout &DL) {
+    ScalarEvolution &SE, const DataLayout &DL, const char *&declined) {
   if (nest.size() != 3 || accAcc.idxDeps.size() != 2) return false;
   int K = -1;
   for (unsigned d = 0; d < 3; ++d)
@@ -1878,6 +2090,21 @@ static bool tryInsertBilinearExt(
     ldb2_j = elemStrideValExt(bterms[1].loadB->getPointerOperand(), LoopJ, SE, Exp, IP, elemBytes);
     if (!baseA2 || !baseB2 || !lda2_i || !lda2_k || !ldb2_k || !ldb2_j)
       return false;
+  }
+
+  SmallVector<Value *, 4> inputs;
+  for (const auto &t : bterms) {
+    inputs.push_back(t.loadA->getPointerOperand());
+    inputs.push_back(t.loadB->getPointerOperand());
+  }
+  declined = matrixDomainFailure(nest, SI, LoopK, inputs, SE);
+  if (declined) return false;
+
+  if (!triMode && bterms.size() == 1 && !bterms[0].alpha &&
+      initConst && initConst->isZero() &&
+      !admitGemmReuse(F, LoopI, LoopJ, LoopK, SE)) {
+    declined = "gemm-reuse-policy";
+    return false;
   }
 
   Module *M = F.getParent();
@@ -3311,7 +3538,9 @@ void dumpAllNests(Function &F, LoopInfo &LI, ScalarEvolution &SE,
 }
 
 void dumpReductionSums(Function &F, LoopInfo &LI, ScalarEvolution &SE,
-                       std::ostream &OS) {
+                       std::ostream &OS,
+                       SmallPtrSetImpl<StoreInst *> *checkedUpdates = nullptr) {
+  bool partialGemm = false, vetoedGemm = false;
   std::set<std::string> emitted;   // 结构相同的描述去重
   std::vector<Loop *> innermost;
   for (Loop *L : LI.getLoopsInPreorder())
@@ -3371,84 +3600,49 @@ void dumpReductionSums(Function &F, LoopInfo &LI, ScalarEvolution &SE,
                 std::string line = emitLine("REDUCTION", accAcc, opMix, terms);
                 if (emitted.insert(line).second) OS << line;
 
-                // 编译期插桩：只认"矩阵乘形态"——三层巢、累加器二维、
-                // 两个二维项各与累加器共享一维。形态不符就不插，绝不猜。
-                // 不再限定"三层巢的矩阵乘形状"：只要求累加器是二维、
-                // 两个数组项、角色唯一，深度与是否值得插由代价判据决定
+                // Address incidence alone does not prove a product. The simple
+                // and strided ABIs must agree on the exact term grammar.
                 if (AtftABFTInsert && nest.size() >= 2 && accAcc.idxDeps.size() == 2) {
-                  std::vector<std::pair<LoadInst *, AccessInfo>> loads;
-                  Value *scalarVal = nullptr;
-                  std::vector<Value *> wl2{term};
-                  std::set<Value *> seen2;
-                  while (!wl2.empty()) {
-                    Value *v = wl2.back();
-                    wl2.pop_back();
-                    if (!seen2.insert(v).second) continue;
-                    if (auto *LD = dyn_cast<LoadInst>(v)) {
-                      AccessInfo ai;
-                      if (describeAccessSCEV(LD->getPointerOperand(), SE, depthOf, ai))
-                        loads.push_back({LD, ai});
-                      continue;
-                    }
-                    if (auto *BO = dyn_cast<BinaryOperator>(v)) {
-                      if (BO->getOpcode() == Instruction::FMul ||
-                          BO->getOpcode() == Instruction::FAdd) {
-                        wl2.push_back(BO->getOperand(0));
-                        wl2.push_back(BO->getOperand(1));
-                      }
-                      continue;
-                    }
-                    if (v->getType()->isDoubleTy() && nest.front()->isLoopInvariant(v) &&
-                        !scalarVal)
-                      scalarVal = v;
+                  const DataLayout &DL = F.getParent()->getDataLayout();
+                  unsigned row = 0, col = 0, k = 0;
+                  while (k < nest.size() && accAcc.idxDeps.count(k)) ++k;
+                  unsigned eb = DL.getTypeAllocSize(Type::getDoubleTy(F.getContext()));
+                  bool rectangular = nest.size() == 3 && k < nest.size() &&
+                      classifyRowCol(SI->getPointerOperand(), nest, accAcc.idxDeps,
+                                     SE, eb, row, col);
+                  BilinearTermDesc prod;
+                  bool product = rectangular && matchSingleBilinearTerm(
+                      term, depthOf, nest.front(), row, col, k, SE, prod);
+                  const char *declined = nullptr;
+                  bool done = false;
+                  if (product) {
+                    Value *a = prod.loadA->getPointerOperand();
+                    Value *b = prod.loadB->getPointerOperand();
+                    auto contiguous = [&](Value *ptr, Loop *l) {
+                      auto *step = dyn_cast_or_null<SCEVConstant>(addrStepFor(ptr, l, SE));
+                      return step && step->getAPInt() == eb;
+                    };
+                    // The simple ABI hard-wires the two inner strides to one.
+                    if (contiguous(a, nest[k]) && contiguous(b, nest[col]))
+                      done = insertABFTForNest(F, nest, SI, a, b, prod.alpha,
+                                               nest[row], nest[col], nest[k], SE,
+                                               DL, declined);
                   }
-                  if (loads.size() == 2) {
-                    // 归约下标 K：不在累加器下标里的那一层
-                    int K = -1;
-                    for (unsigned d = 0; d < nest.size(); ++d)
-                      if (!accAcc.idxDeps.count(d)) { K = (int)d; break; }
-                    unsigned rowIdx = 0, colIdx = 0;
-                    const DataLayout &DL = F.getParent()->getDataLayout();
-                    unsigned eb = DL.getTypeAllocSize(Type::getDoubleTy(F.getContext()));
-                    bool ok = K >= 0 &&
-                              classifyRowCol(SI->getPointerOperand(), nest,
-                                             accAcc.idxDeps, SE, eb, rowIdx, colIdx);
-                    // A 是含 row 维的那一项，B 是含 col 维的那一项，与收集顺序无关
-                    int ai = -1, bi = -1;
-                    if (ok)
-                      for (int t = 0; t < 2; ++t) {
-                        bool hasRow = loads[t].second.idxDeps.count(rowIdx);
-                        bool hasCol = loads[t].second.idxDeps.count(colIdx);
-                        bool hasK = loads[t].second.idxDeps.count((unsigned)K);
-                        if (hasRow && hasK && !hasCol) ai = t;
-                        else if (hasCol && hasK && !hasRow) bi = t;
-                      }
-                    if (ok && ai >= 0 && bi >= 0 && ai != bi) {
-                      bool done = insertABFTForNest(
-                          F, nest, SI,
-                          loads[ai].first->getPointerOperand(),
-                          loads[bi].first->getPointerOperand(),
-                          scalarVal, nest[rowIdx], nest[colIdx],
-                          nest[(unsigned)K], SE, DL);
-                      if (done) {
-                        g_abftInsertedNames.insert(F.getName().str());
-                      } else if (AtftABFTExt &&
-                                 tryInsertBilinearExt(F, nest, SI, term, accAcc,
-                                                      depthOf, SE, DL)) {
-                        g_abftInsertedNames.insert(F.getName().str());
-                      }
-                    } else if (AtftABFTExt &&
-                               tryInsertBilinearExt(F, nest, SI, term, accAcc,
-                                                    depthOf, SE, DL)) {
-                      g_abftInsertedNames.insert(F.getName().str());
-                    } else {
-                      errs() << "ATFT_ABFT_SKIP," << F.getName() << ",role-ambiguous\n";
-                    }
-                  } else if (AtftABFTExt &&
-                             tryInsertBilinearExt(F, nest, SI, term, accAcc,
-                                                  depthOf, SE,
-                                                  F.getParent()->getDataLayout())) {
+                  if (!done && !declined && AtftABFTExt)
+                    done = tryInsertBilinearExt(F, nest, SI, term, accAcc, depthOf,
+                                                SE, DL, declined);
+                  if (done) {
+                    // Only the matched update belongs to this check. In particular
+                    // a later activation can write to exactly the same address.
+                    if (checkedUpdates) checkedUpdates->insert(SI);
                     g_abftInsertedNames.insert(F.getName().str());
+                  } else if (rectangular || declined) {
+                    partialGemm = true;
+                    vetoedGemm |= declined != nullptr;
+                    errs() << "ATFT_ABFT_SKIP," << F.getName()
+                           << "," << (declined ? declined :
+                               product ? "unbound-product" : "unproven-product")
+                           << "\n";
                   }
                 } else if (AtftABFTInsert && AtftABFTExt &&
                            nest.size() >= 3 && accAcc.idxDeps.size() == 1) {
@@ -3490,6 +3684,17 @@ void dumpReductionSums(Function &F, LoopInfo &LI, ScalarEvolution &SE,
       }
     }
   }
+  // A successfully protected sibling must not suppress generic protection
+  // of a declined contraction in a mixed function.
+  if (partialGemm && g_abftInserted.count(&F)) {
+    g_abftInserted.erase(&F);
+    g_abftInsertedNames.erase(F.getName().str());
+    errs() << "ATFT_ABFT_PARTIAL," << F.getName() << "\n";
+    return;
+  }
+  // Whole-operator matchers (e.g. LU) handle nests that are not GEMMs.
+  // Only use them if no per-nest matcher has already installed a check.
+  if (vetoedGemm) return;
   if (AtftABFTInsert && AtftABFTExt && !g_abftInserted.count(&F)) {
     const DataLayout &DL = F.getParent()->getDataLayout();
     if (tryInsertPingPongStencilExt(F, LI, SE, DL) ||
@@ -5346,6 +5551,142 @@ static void atftRunO3(Module &M) {
   MPM.run(M, MAM);
 }
 
+// Partition at the matched stores before the in-module O3 pipeline. Store
+// promotion, vectorization and loop versioning need not preserve their identity.
+// An SSA producer shared with another sink is still part of that sink's slice.
+// Addresses, integer control and opaque producers are not independently checked
+// here. These are data/predicate checks, not a proof of whole-function coverage.
+static void composeMatrixDMR(Function &F, const SmallPtrSetImpl<StoreInst *> &checked) {
+  LLVMContext &C = F.getContext();
+  SmallVector<std::pair<Instruction *, Value *>, 16> sinks;
+  SmallVector<ReturnInst *, 4> exits;
+  SmallVector<Value *, 32> work;
+  unsigned stores = 0, branches = 0, returns = 0;
+  for (BasicBlock &BB : F) {
+    for (Instruction &I : BB) {
+      Value *v = nullptr;
+      if (auto *SI = dyn_cast<StoreInst>(&I)) {
+        if (!atftIsFP(SI->getValueOperand())) continue;
+        if (checked.count(SI) && !AtftRegionIncludeUpdates) continue;
+        v = SI->getValueOperand();
+      } else if (auto *RI = dyn_cast<ReturnInst>(&I)) {
+        exits.push_back(RI);
+        if (!RI->getReturnValue() || !atftIsFP(RI->getReturnValue())) continue;
+        v = RI->getReturnValue();
+      } else if (auto *BI = dyn_cast<BranchInst>(&I)) {
+        if (AtftRegionSkipPredicates || !BI->isConditional() ||
+            !isa<FCmpInst>(BI->getCondition())) continue;
+        v = BI->getCondition();
+      }
+      if (!v || isa<Constant>(v)) continue;
+      sinks.emplace_back(&I, v);
+      work.push_back(v);
+    }
+  }
+
+  // Preserve SSA cycles by first collecting all definitions, then cloning
+  // and wiring them in separate passes. Never reissue volatile/atomic reads
+  // or arbitrary calls. A load behind a PHI is issued only on its own path.
+  SmallPtrSet<Instruction *, 32> slice;
+  SmallPtrSet<Value *, 16> opaque;
+  while (!work.empty()) {
+    Value *v = work.pop_back_val();
+    if (isa<Constant>(v)) continue;
+    auto *I = dyn_cast<Instruction>(v);
+    if (!I) { opaque.insert(v); continue; }
+    if (slice.count(I)) continue;
+    if (auto *LD = dyn_cast<LoadInst>(I)) {
+      if (!LD->isSimple() || LD->getPointerAddressSpace() != 0) {
+        opaque.insert(v);
+        continue;
+      }
+      slice.insert(LD);
+      continue;
+    }
+    auto *intrinsic = dyn_cast<IntrinsicInst>(I);
+    bool pure = intrinsic && atftIsPureFPCall(I) && !intrinsic->mayHaveSideEffects() &&
+                !intrinsic->isConvergent() && !intrinsic->cannotDuplicate();
+    if (!atftIsFPArith(I) && !pure &&
+        !isa<PHINode, FCmpInst, SelectInst, FPExtInst, FPTruncInst>(I)) {
+      opaque.insert(v);
+      continue;
+    }
+    slice.insert(I);
+    for (Value *op : I->operands())
+      if (atftIsFP(op) || isa<FCmpInst>(op)) work.push_back(op);
+  }
+
+  auto *tag = MDNode::get(C, {});
+  DenseMap<Value *, Value *> shadow;
+  unsigned loads = 0, arithmetic = 0;
+  for (BasicBlock &BB : F) {
+    for (auto it = BB.begin(); it != BB.end();) {
+      Instruction *I = &*it++;
+      if (!slice.count(I)) continue;
+      Instruction *copy;
+      if (auto *LD = dyn_cast<LoadInst>(I)) {
+        IRBuilder<> B(&*it);
+        Type *pt = LD->getPointerOperandType();
+        auto *barrier = InlineAsm::get(FunctionType::get(pt, {pt}, false),
+                                      "", "=r,0", true);
+        Value *ptr = B.CreateCall(barrier, {LD->getPointerOperand()});
+        copy = B.CreateAlignedLoad(LD->getType(), ptr, LD->getAlign());
+        ++loads;
+      } else {
+        copy = I->clone();
+        copy->insertAfter(I);
+        if (atftIsFPArith(I) || isa<CallInst>(I)) ++arithmetic;
+      }
+      copy->setName("atft.region.shadow");
+      copy->setMetadata("atft.site.key", nullptr);
+      copy->setMetadata("atft.replica", tag);
+      shadow[I] = copy;
+    }
+  }
+  for (const auto &entry : shadow)
+    for (Use &operand : cast<Instruction>(entry.second)->operands())
+      if (auto *other = shadow.lookup(operand.get())) operand.set(other);
+
+  // Use sticky OR: the same bad value can reach several residual stores.
+  // A parity signature would cancel an even number of identical differences.
+  AllocaInst *mismatch = nullptr;
+  for (auto [sink, v] : sinks) {
+    Value *other = shadow.lookup(v);
+    if (!other) continue;
+    if (!mismatch) {
+      IRBuilder<> entry(&*F.getEntryBlock().getFirstInsertionPt());
+      mismatch = entry.CreateAlloca(entry.getInt1Ty(), nullptr, "atft.region.bad");
+      entry.CreateStore(entry.getFalse(), mismatch);
+    }
+    IRBuilder<> B(sink);
+    Type *t = v->getType();
+    Type *bits = IntegerType::get(C, t->getScalarSizeInBits());
+    if (auto *vt = dyn_cast<VectorType>(t))
+      bits = VectorType::get(bits, vt->getElementCount());
+    Value *diff = B.CreateICmpNE(B.CreateBitCast(v, bits), B.CreateBitCast(other, bits));
+    if (t->isVectorTy()) diff = B.CreateOrReduce(diff);
+    B.CreateStore(B.CreateOr(B.CreateLoad(B.getInt1Ty(), mismatch), diff), mismatch);
+    if (isa<StoreInst>(sink)) ++stores;
+    else if (isa<BranchInst>(sink)) ++branches;
+    else ++returns;
+  }
+  if (mismatch) {
+    FunctionCallee commit = F.getParent()->getOrInsertFunction(
+        "atft_loop_vote_commit", Type::getVoidTy(C), Type::getInt32Ty(C));
+    for (ReturnInst *RI : exits) {
+      IRBuilder<> B(RI);
+      if (auto *tail = RI->getParent()->getTerminatingMustTailCall())
+        B.SetInsertPoint(tail);
+      Value *ok = B.CreateNot(B.CreateLoad(B.getInt1Ty(), mismatch));
+      B.CreateCall(commit, {B.CreateZExt(ok, B.getInt32Ty())});
+    }
+  }
+  errs() << "ATFT_REGION," << F.getName() << ",abft_updates=" << checked.size()
+         << ",dmr_stores=" << stores << ",dmr_branches=" << branches
+         << ",dmr_returns=" << returns << ",reloads=" << loads
+         << ",shadow_arith=" << arithmetic << ",opaque=" << opaque.size() << "\n";
+}
+
 // 通用冗余注入：对 F 全部 FP 算术/加载/phi 造 (ways-1) 条独立影子链(不认循环形状)。
 // ways=2 → DMR(检错，XOR 签名返回点提交)；ways=3 → TMR(纠错，每 FP 存储/返回写 median-of-3)。
 // 前提：F 已向量化(调用方先跑 O3)。返回注入的影子算术条数。
@@ -6547,6 +6888,61 @@ static void writeAtftSiteManifest(Module &M,
          << ",ir_fingerprint=" << irFingerprint << "\n";
 }
 
+// Optional, pre-protection profiling. The caller supplies the semantic
+// contract of the terminal argmax. Check only the split in SSA, never
+// infer the contract from a floating-point comparison or a function name.
+// Supported ABI: a straight-line wrapper passes its penultimate argument
+// from the last producer output to argmax(length, scores, class_out).
+class DecisionPrefixPass : public PassInfoMixin<DecisionPrefixPass> {
+  std::string Consumer;
+
+  static bool matches(Function &F, Function *Decision) {
+    if (F.size() != 1 || F.arg_size() < 2 || !F.getReturnType()->isVoidTy())
+      return false;
+    BasicBlock &BB = F.getEntryBlock();
+    if (BB.size() != 3 || !isa<ReturnInst>(BB.back()))
+      return false;
+    auto *Produce = dyn_cast<CallInst>(&BB.front());
+    auto *Decide = dyn_cast<CallInst>(BB.back().getPrevNode());
+    if (!Produce || !Produce->getCalledFunction() || !Produce->arg_size() ||
+        !Decide || Decide->getCalledFunction() != Decision || Decide->arg_size() != 3)
+      return false;
+    Argument *Scores = F.getArg(F.arg_size() - 2);
+    Argument *Result = F.getArg(F.arg_size() - 1);
+    return Scores->getType()->isPointerTy() && Result->getType()->isPointerTy() &&
+           Decide->getArgOperand(0)->getType()->isIntegerTy(32) &&
+           Decide->getArgOperand(1) == Scores && Decide->getArgOperand(2) == Result &&
+           Produce->getArgOperand(Produce->arg_size() - 1) == Scores &&
+           Scores->hasNUses(2) && Result->hasOneUse();
+  }
+
+public:
+  explicit DecisionPrefixPass(StringRef Name) : Consumer(Name.str()) {}
+
+  PreservedAnalyses run(Module &M, ModuleAnalysisManager &) {
+    Function *Decision = M.getFunction(Consumer);
+    if (!Decision || Decision->isDeclaration())
+      return PreservedAnalyses::all();
+    SmallVector<Function *, 4> Roots;
+    for (Function &F : M)
+      if (matches(F, Decision))
+        Roots.push_back(&F);
+    for (Function *F : Roots) {
+      std::string Name = ("__atft_prefix_" + F->getName()).str();
+      if (M.getNamedValue(Name))
+        continue;
+      ValueToValueMapTy Map;
+      Function *Prefix = CloneFunction(F, Map);
+      Prefix->setName(Name);
+      Prefix->setLinkage(GlobalValue::ExternalLinkage);
+      Prefix->getEntryBlock().back().getPrevNode()->eraseFromParent();
+      errs() << "ATFT_DECISION_PREFIX," << F->getName() << "," << Consumer
+             << "," << Prefix->getName() << "\n";
+    }
+    return Roots.empty() ? PreservedAnalyses::all() : PreservedAnalyses::none();
+  }
+};
+
 class AdaptiveFTModulePass : public PassInfoMixin<AdaptiveFTModulePass> {
 public:
   PreservedAnalyses run(Module &M, ModuleAnalysisManager &MAM) {
@@ -6655,14 +7051,26 @@ public:
 
     // 通用 DMR/TMR：ISA 对齐 host → 模块内跑 O3(复用 LLVM 向量化器) → 对每个目标函数通用注入
     // 冗余影子+签名/投票。不认循环形状，换没见过的内核也自动生效。处理完直接返回。
+    if ((AtftRegionIncludeUpdates || AtftRegionSkipPredicates) && !AtftRegionCompose)
+      report_fatal_error("region ablations require -atft-region-compose");
+    if (AtftRegionCompose && (!AtftDMRGeneric || !AtftABFTInsert || !AtftABFTExt ||
+                              AtftTMRGeneric || AtftDeadlineGate || AtftCondGate))
+      report_fatal_error("-atft-region-compose requires -atft-dmr-generic "
+                         "-atft-abft-insert -atft-abft-ext without TMR or version gates");
     if (AtftDMRGeneric) {
+      std::set<std::string> composed;
       if (AtftABFTInsert && AtftABFTExt) {
         std::ostringstream devnull;
         for (Function *F : targetFuncs) {
           expandFMulAddIntrinsics(*F);
           auto &LI = FAM.getResult<LoopAnalysis>(*F);
           auto &SE = FAM.getResult<ScalarEvolutionAnalysis>(*F);
-          dumpReductionSums(*F, LI, SE, devnull);
+          SmallPtrSet<StoreInst *, 8> checked;
+          dumpReductionSums(*F, LI, SE, devnull, AtftRegionCompose ? &checked : nullptr);
+          if (!checked.empty() && !AtftDMRNoInject) {
+            composeMatrixDMR(*F, checked);
+            composed.insert(F->getName().str());
+          }
         }
       }
       std::set<std::string> targetNames;
@@ -6766,6 +7174,8 @@ public:
         if (!F || F->isDeclaration()) continue;
         if (AtftDMRNoInject) continue;             // 公平基线：同管线但不注入
         if (g_dlDispatcherNames.count(n)) continue; // 分发器无循环体，跳过注入
+        if (composed.count(n)) continue;
+        // Non-matrix checkers keep their existing policy.
         if (AtftLayerExclusive && g_abftInsertedNames.count(n)) continue;
         int inj = transformFunctionDMRGeneric(*F, AtftTMRGeneric ? 3 : 2);
         if (inj) errs() << "ATFT_DMR_GENERIC," << n << "," << inj << "\n";
@@ -7032,6 +7442,11 @@ llvmGetPassPluginInfo() {
             PB.registerPipelineParsingCallback(
                 [](StringRef Name, ModulePassManager &MPM,
                    ArrayRef<PassBuilder::PipelineElement>) {
+                  if (Name.consume_front("atft-decision-prefix<") &&
+                      Name.consume_back(">") && !Name.empty()) {
+                    MPM.addPass(DecisionPrefixPass(Name));
+                    return true;
+                  }
                   if (Name == "adaptive-ft") {
                     MPM.addPass(AdaptiveFTModulePass());
                     return true;

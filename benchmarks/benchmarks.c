@@ -979,28 +979,9 @@ void bench_cnn_conv_primitive(int cin, int cout, int h, int w,
 // 用来量"数值 SDC(logits 偏差) vs 决策翻转(argmax 类别变化)"的差距。
 // 维度小、确定性,便于 FI。cin=1, cout=8, h=w=16, pool→8x8, flat=8*8*8=512, ncls=10。
 // ============================================================================
-__attribute__((noinline))
-void bench_cnn_classifier(int cin, int cout, int h, int w, int ncls,
-                          const double *in, const double *cw, const double *fw,
-                          double *conv_tmp, double *pool_tmp, double *logits) {
-    // conv + ReLU → conv_tmp[cout][h][w]
-    for (int oc = 0; oc < cout; oc++)
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++) {
-                double acc = 0.0;
-                for (int ic = 0; ic < cin; ic++) {
-                    const double *ich = in + ic * h * w;
-                    const double *wk = cw + (oc * cin + ic) * 9;
-                    for (int ky = 0; ky < 3; ky++) {
-                        int iy = y + ky - 1; if (iy < 0 || iy >= h) continue;
-                        for (int kx = 0; kx < 3; kx++) {
-                            int ix = x + kx - 1; if (ix < 0 || ix >= w) continue;
-                            acc += ich[iy * w + ix] * wk[ky * 3 + kx];
-                        }
-                    }
-                }
-                conv_tmp[(oc * h + y) * w + x] = acc > 0.0 ? acc : 0.0;
-            }
+static inline __attribute__((always_inline))
+void cnn_pool_fc(int cout, int h, int w, int ncls, const double *fw,
+                       const double *conv_tmp, double *pool_tmp, double *logits) {
     // maxpool 2x2 → pool_tmp[cout][h/2][w/2]
     int ph = h / 2, pw = w / 2;
     for (int oc = 0; oc < cout; oc++)
@@ -1023,6 +1004,37 @@ void bench_cnn_classifier(int cin, int cout, int h, int w, int ncls,
     }
 }
 
+__attribute__((noinline))
+void bench_cnn_readout(int cout, int h, int w, int ncls, const double *fw,
+                       const double *conv_tmp, double *pool_tmp, double *logits) {
+    cnn_pool_fc(cout, h, w, ncls, fw, conv_tmp, pool_tmp, logits);
+}
+
+__attribute__((noinline))
+void bench_cnn_classifier(int cin, int cout, int h, int w, int ncls,
+                          const double *in, const double *cw, const double *fw,
+                          double *conv_tmp, double *pool_tmp, double *logits) {
+    // conv + ReLU → conv_tmp[cout][h][w]
+    for (int oc = 0; oc < cout; oc++)
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                double acc = 0.0;
+                for (int ic = 0; ic < cin; ic++) {
+                    const double *ich = in + ic * h * w;
+                    const double *wk = cw + (oc * cin + ic) * 9;
+                    for (int ky = 0; ky < 3; ky++) {
+                        int iy = y + ky - 1; if (iy < 0 || iy >= h) continue;
+                        for (int kx = 0; kx < 3; kx++) {
+                            int ix = x + kx - 1; if (ix < 0 || ix >= w) continue;
+                            acc += ich[iy * w + ix] * wk[ky * 3 + kx];
+                        }
+                    }
+                }
+                conv_tmp[(oc * h + y) * w + x] = acc > 0.0 ? acc : 0.0;
+            }
+    cnn_pool_fc(cout, h, w, ncls, fw, conv_tmp, pool_tmp, logits);
+}
+
 // decision 版:跑分类器 + argmax,输出类别索引(作为 double)。harness 的 SDC = 类别翻转。
 __attribute__((noinline))
 void bench_cnn_classifier_decision(int cin, int cout, int h, int w, int ncls,
@@ -1030,9 +1042,7 @@ void bench_cnn_classifier_decision(int cin, int cout, int h, int w, int ncls,
                                    double *conv_tmp, double *pool_tmp, double *logits,
                                    double *cls_out) {
     bench_cnn_classifier(cin, cout, h, w, ncls, in, cw, fw, conv_tmp, pool_tmp, logits);
-    int best = 0; double bv = logits[0];
-    for (int o = 1; o < ncls; o++) if (logits[o] > bv) { bv = logits[o]; best = o; }
-    cls_out[0] = (double)best;
+    cnn_argmax(ncls, logits, cls_out);
 }
 
 // ============================================================================

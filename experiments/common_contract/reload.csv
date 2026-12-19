@@ -1,0 +1,13 @@
+kind,source,load,tests,harmful,max_wrong,silent
+A_broadcast,opposed,0,120,92,2,28
+A_broadcast,opposed,1,120,92,2,28
+A_broadcast,ordinary,0,72,70,8,0
+A_broadcast,ordinary,1,72,70,8,4
+A_lane,opposed,0,8,8,1,0
+A_lane,opposed,1,8,8,1,0
+A_lane,ordinary,0,576,530,1,0
+A_lane,ordinary,1,576,536,1,0
+B_lane,opposed,0,6,6,2,0
+B_lane,ordinary,0,288,274,4,0
+C,ordinary,0,384,384,1,0
+clean,ordinary,0,6,0,0,0

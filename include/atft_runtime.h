@@ -164,9 +164,9 @@ float atft_approx_expf(float x);
 //       （Huang & Abraham 1984 的校验和 + Smith & van de Geijn 2015 的舍入界形式）
 // ============================================================================
 typedef struct {
-    uint64_t checks;        // 执行的校验次数（行数）
-    uint64_t flagged;       // 判为异常的行数
-    uint64_t repaired;      // 重算修复的行数
+    uint64_t checks;        // 校验次数，双向按行和列计，独立参考按元素计
+    uint64_t flagged;       // 异常次数，双向校验按矩阵计
+    uint64_t repaired;      // 修复次数，双向校验按矩阵计
 } atft_abft_stats_t;
 
 extern atft_abft_stats_t g_atft_abft;
@@ -175,6 +175,34 @@ extern int g_atft_abft_repair;       // 1 = 检出后重算该行
 extern int g_atft_abft_colcheck;     // 1 = 加列方向校验，单错可定位（ATFT_ABFT_COLCHECK）
 
 void atft_abft_set(int enabled, int repair);
+
+// One invocation of a checked row-major C += A*B followed by elementwise
+// ReLU. Scope the query to the exact output buffer. The checker, inputs,
+// and downstream ReLU must be trusted. No reference output is supplied.
+// ATFT_ABFT_RELU_COLUMNS=1 at atft_abft_set enables a second projection
+// for ambiguous results when the pre-update matrix is known to be zero.
+// "needed" queries only columns required for SINGLE. It can return
+// UNRESOLVED before seeing a later alarm, so callers must recheck.
+// "auto" chooses between that projection and direct replay by estimated
+// time saved per radius bin. "auto-ecc" additionally splits the history
+// by current LOW/HIGH mode. atft_abft_set resets the serial cost history.
+typedef enum {
+    ATFT_RELU_UNAVAILABLE = 0, // missing/unsupported check or invalid norm
+    ATFT_RELU_ALARM,           // actual ABFT or DMR disagreement
+    ATFT_RELU_UNRESOLVED,      // cannot exclude a harmful error
+    ATFT_RELU_SINGLE,          // at most one changed pre-activation entry
+    ATFT_RELU_SIGN_ONLY        // only for a final sign-bit flip, not general FI
+} atft_relu_status_t;
+void atft_abft_relu_begin(const double *out, int rows, int cols, double rtol);
+// Read before consuming the DMR flag. Only SINGLE permits acceptance under
+// the general single-entry model. Like ABFT scratch, the scope is serial.
+atft_relu_status_t atft_abft_relu_end(void);
+// Absolute single-entry bound before ReLU, +infinity without SINGLE.
+atft_relu_status_t atft_abft_relu_end_bound(double *radius);
+// In either adaptive mode call once after all retries, before the next begin.
+// Omitting this discards the timing sample. No effect in fixed modes.
+// For ALARM, replay_changed reports a bytewise difference on retry.
+void atft_abft_relu_finish(int replay_changed);
 
 // 矩阵乘：C = beta*C + alpha*A*B，行主序、行步长由调用方给
 // pre 在内核前记录 C 的行和，post 在内核后校验（必要时重算整行）
@@ -187,16 +215,34 @@ void atft_abft_post_gemm(double *C, const double *A, const double *B,
 void atft_abft_pre_copy(const double *C, int ni, int nj, long ldc, double *dst);
 
 // 行列双向校验：列方向预和只要 O(n)，取代 pre_copy 的 O(n^2) 快照。
-// 单错时行/列 syndrome 同时给出位置与幅值，修复是 C[i][j] -= (s_i+t_j)/2，O(1)。
+// 单行或单列误差总和非零时可直接定位。相消且没有快照时只报警。
 void atft_abft_pre_colsum(const double *C, int ni, int nj, long ldc, double *colsum);
 void atft_abft_post_gemm_rc(double *C, const double *A, const double *B,
                             int ni, int nj, int nk, long ldc, long lda, long ldb,
                             double alpha, double beta, const double *rowsum_pre,
                             const double *colsum_pre);
 
+// buf holds nj column sums followed by max(ni,nj)-1 weighted sums.
+// Pass the same buffer to post alongside the ordinary ni row sums.
+void atft_abft_pre_line(const double *C, int ni, int nj, long ldc, double *buf);
+void atft_abft_post_gemm_line(double *C, const double *A, const double *B,
+                              int ni, int nj, int nk, long ldc, long lda, long ldb,
+                              double alpha, double beta, const double *rowsum_pre,
+                              const double *buf);
+
+// Strict beta*C + AB. Pass the returned selection token to post unchanged.
+// Requires the same non-contracting multiply/add order in the main kernel.
+double *atft_abft_pre_adaptive(const double *C, const double *A, const double *B,
+                               int m, int n, int k, long ldc, long lda, long ldb,
+                               double beta, double atol, double *rs, double *cs);
+void atft_abft_post_adaptive(double *C, const double *A, const double *B,
+                             int m, int n, int k, long ldc, long lda, long ldb,
+                             double beta, const double *rs, const double *cs,
+                             const double *choice);
+
 // 编译期插桩用的按需增长暂存缓冲
 // 0 = 行和，1 = 原数据副本，2 = B 的列和 vb，3 = C 的列和，4 = A 的列和 va，
-// 5 = 行 syndrome，6 = 列 syndrome
+// 5 = 行 syndrome，6 = 列 syndrome，21 = 加权残差，22 = 误差界，23 = 独立参考
 double *atft_abft_scratch(int which, long n);
 
 // 行级校验的分解形式：vb 在最外层算一次，每行只花 O(nj + nk)
@@ -206,6 +252,10 @@ double atft_abft_row_presum(const double *crow, int nj, double *crow_copy);
 void   atft_abft_check_matrix_const(double *C, const double *A, const double *B,
                                     int ni, int nj, int nk, long ldc, long lda,
                                     long ldb, double alpha, double init_c);
+// 显式双向入口。已知初值时可重算一条受损行或列，包括行和或列和相消的情形。
+void   atft_abft_check_matrix_const_rc(double *C, const double *A, const double *B,
+                                       int ni, int nj, int nk, long ldc, long lda,
+                                       long ldb, double alpha, double init_c);
 void   atft_abft_check_row(double *crow, const double *arow, const double *B,
                            const double *vb, const double *crow_old,
                            int nj, int nk, long ldb, double alpha, double pre_sum);

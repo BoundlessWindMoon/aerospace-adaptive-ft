@@ -1,0 +1,4 @@
+case,change_in_u,reference_in_u,observed_sum_in_u,residual_in_u,max_first_prefix
+clean,0,24,24,0,0.0
+cancel_clean,0,24,0,-24,0.500244140625
+cancel_fault,24,24,24,0,0.500244140625

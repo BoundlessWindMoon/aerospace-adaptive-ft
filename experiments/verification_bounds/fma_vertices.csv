@@ -1,0 +1,4 @@
+n,pairs,actual_vertices,box_vertices,matrix_vertices_in_sign_family
+4,4,16,16,128
+8,4,256,256,32768
+12,4,4096,4096,8388608

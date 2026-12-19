@@ -1,0 +1,9 @@
+case,exp2,bit,clean,severe,unavailable,alarm,unresolved,single,sign_only,severe_single,severe_sign_only
+suite,0,63,single,3402,0,4036,0,60,0,0,0
+suite,-40,63,single,3402,0,4036,0,60,0,0,0
+suite,-44,63,single,3402,0,4036,0,60,0,0,0
+cancel_34,0,63,sign_only,4096,0,4096,0,0,0,0,0
+cancel_35,0,63,sign_only,4096,0,4096,0,0,0,0,0
+cancel_36,0,63,unresolved,4096,0,0,4096,0,0,0,0
+cancel_35,0,54,sign_only,4096,0,0,0,0,4096,0,4096
+unit,0,0,single,0,0,0,0,4096,0,0,0

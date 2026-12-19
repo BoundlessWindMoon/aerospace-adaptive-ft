@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import atft_core as C
 
+HPSC_DMIPS = 28130  # Historical throughput estimate only.
 CNN_INSTS = 4983346                       # 实测 hw_insts/推理
 ABFT_OV   = 1.10                          # 实测 结构匹配 ABFT(Freivalds) 开销(SDC 4%→1%)
 SIMD_OV   = 3.94                          # 实测 通用 approx-simd(错误机制,对照用)
@@ -18,7 +19,7 @@ SAA = C.LEO_SAA_FRAC                      # 0.1856 高辐射窗口占空比
 CALM = 1.0 - SAA
 
 def hpsc_rate(ov):                        # HPSC 标量推理率(未计 RVV 向量加速)
-    return C.PLATFORMS["HPSC"]["dmips"]*1e6 / (CNN_INSTS*ov)
+    return HPSC_DMIPS*1e6 / (CNN_INSTS*ov)
 
 def main():
     R0 = hpsc_rate(1.0)

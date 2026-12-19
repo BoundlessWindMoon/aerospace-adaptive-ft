@@ -76,6 +76,7 @@ RES_DIR = ROOT_DIR / "results"
 GOLDEN_DIR = RES_DIR / "golden"
 SNAP_DIR = RES_DIR / "snapshots"
 
+TMP_DIR.mkdir(parents=True, exist_ok=True)
 os.environ["TMPDIR"] = str(TMP_DIR)
 
 PASS_POLICY_SO = BUILD_DIR / "libAdaptiveFTPass.so"

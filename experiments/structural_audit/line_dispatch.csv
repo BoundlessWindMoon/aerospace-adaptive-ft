@@ -1,0 +1,5 @@
+scale,compact,independent,missed,declined,reduced,bad_repair,unchanged,over_target,missed_over_target,compact_missed_over_target,compact_declined_over_target,declined_over_target
+0.0009765625,1500,0,89,69,1342,0,0,1092,0,0,0,0
+1.0,1500,0,94,66,1340,0,0,1092,0,0,0,0
+256.0,1500,0,186,70,1206,0,38,1092,0,0,0,0
+1073741824.0,0,1500,0,0,924,0,576,924,0,202,78,0

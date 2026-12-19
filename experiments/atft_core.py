@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""自适应容错实验的可复用核心原语（供 adaptive_capstone.py 及后续新实验 import）。
+"""Shared protection selection and orbital rate proxy.
 
-只放无副作用的纯原语：菜单构建、策略选择器、轨迹积分、协态/速率上限求解、λ 轨迹。
-写文件、打印、拼装具体实验的逻辑留在各 experiment 脚本里。
-
-新实验用法示例：
-    from atft_core import build_menu, load_continuous_lambda, integrate, choose_ratecap
-    menu = build_menu()
-    tr, dt = load_continuous_lambda("sampex")
-    o, F = integrate(tr, menu, lambda c, l, p: choose_ratecap(c, l, p, 1e-4), False, dt)
+The classifier supplies calibrated costs and conditional risks to
+protection_curve, adaptive_plan and cumulative_plan. Older experiments use
+the separate build_menu and integration helpers below.
 """
+from bisect import bisect_left
 import csv
+from fractions import Fraction
+from itertools import accumulate
+from math import isfinite
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,94 +34,140 @@ SSO_SAA_FRAC = 0.2107
 LAM_GEO_QUIET = LAM_LEO_QUIET * 1e-2     # GEO 静默背景（GCR 主导，低通量）
 GEO_FLARE_FACTOR = 1.0e4                  # 耀斑相对静默的增强倍数
 
-# ============================================================================
-# 参考飞控平台 profile：RAD750（BAE Systems PowerPC 750）。
-# 所有"非辐射"约束(算力/功耗/代码尺寸/deadline)的锚点，一律引公开 datasheet，
-# 避免自设阈值导致 toy。辐射侧(λ) 已由上面 SAMPEX/Alsat-1 实测锚定。
-# 来源：BAE RAD750 datasheet；Wikipedia RAD750；Aumictech 3U cPCI SBC spec；
-#      ECSS-E-HB-20-40A（容错）；AIAA G002868（GNC 回路率）。
-# 评估口径统一写：针对 RAD750-class 平台，参数取自上述公开 spec。
-# ============================================================================
-RAD750 = {
-    "name": "RAD750 (BAE Systems, PowerPC 750)",
-    "clock_mhz": 133.0,            # 110–200 MHz；取 133MHz（对应 CPU 5W 点）
-    "dmips": 300.0,                # 266–435 DMIPS；标称 ~300
-    "cpu_power_w": 5.0,            # CPU 功耗 @133MHz
-    "sbc_power_w": 10.0,           # 整板 SBC 10–12.2W @198MHz
-    "code_rom_kb": 256.0,          # 启动 SUROM 256KB（代码尺寸标尺）
-    "sram_mb": 36.0,               # rad-hard SRAM
-    "sdram_mb": 1024.0,            # EDAC SDRAM 1GB
-    "tid_krad": (200.0, 1000.0),   # 0.25µm 200krad / 0.15µm 1Mrad
-    "seu_err_bit_day": 1.6e-10,    # <1.6e-10 err/bit-day @90% worst-case GEO
-    "temp_c": (-55.0, 125.0),
-}
 
-# 实时 deadline 锚点：ADCS/GNC 控制回路 1–10 Hz（AIAA G002868 综述；CubeSat GNC）。
-# 取 10 Hz → 100 ms 作标称硬截止；星敏 4Hz；挠性控制 10–100Hz 为上界参考。
+# Deterministic, per-slot risk budget. Historical hardware assumptions and
+# expected-risk optimizers below are not inputs to these decisions.
+def cheapest_feasible(cands, lam, eps):
+    """Return the cheapest action meeting the pointwise cap, or None."""
+    return min((c for c in cands if lam * c["e"] <= eps),
+               key=lambda c: c["o"], default=None)
+
+
+def protection_curve(cost, risk):
+    """Return undominated actions, ordered from cheapest to safest.
+
+    Cost is per task. Risk is conditional on a fault. For exact cost ties
+    keep the safer action, then the first input if both coordinates tie.
+    """
+    if not cost or cost.keys() != risk.keys():
+        raise ValueError("Need matching costs and risks for a nonempty set of actions")
+    if any(not isfinite(c) or c <= 0 for c in cost.values()):
+        raise ValueError("Action costs must be positive and finite")
+    if any(not 0 <= q <= 1 for q in risk.values()):
+        raise ValueError("Conditional risks must be probabilities")
+    curve = []
+    for a in sorted(cost, key=lambda a: (cost[a], risk[a])):
+        if not curve or risk[a] < curve[-1]["e"]:
+            curve.append(dict(policy=a, o=cost[a], e=risk[a]))
+    return curve
+
+
+def adaptive_plan(curve, rates, cap):
+    """Choose a feasible point at each rate. Never silently exceed the cap."""
+    if not isfinite(cap) or cap < 0:
+        raise ValueError("Invalid failure-rate cap")
+    plan = []
+    for rate in rates:
+        if not isfinite(rate) or rate < 0:
+            raise ValueError("Invalid fault rate")
+        choice = cheapest_feasible(curve, rate, cap)
+        if choice is None:
+            raise ValueError(f"No feasible action at lambda={rate}, cap={cap}")
+        plan.append(choice["policy"])
+    return plan
+
+
+def cumulative_plan(cost, risk, rates, seconds, budget):
+    """Exact offline comparison for one, two or three undominated actions.
+
+    Slots have equal duration and weight. Costs and conditional risks are
+    constant per action. No pointwise cap, switching cost or fractional action.
+    Return None for an infeasible expected-count budget.
+    """
+    curve = protection_curve(cost, risk)
+    if len(curve) > 3:
+        raise ValueError("This discrete comparison supports up to three frontier actions")
+    if not len(rates) or not isfinite(seconds) or seconds <= 0:
+        raise ValueError("Need a nonempty trace with a positive sampling interval")
+    if not isfinite(budget) or budget < 0 or any(not isfinite(x) or x < 0 for x in rates):
+        raise ValueError("Expected count and fault rates must be finite and nonnegative")
+
+    # Preserve decimal inputs at equality, including when rates are tied.
+    def exact(x):
+        return Fraction(str(x))
+
+    n = len(rates)
+    order = sorted(range(n), key=rates.__getitem__, reverse=True)
+    dt = exact(seconds)
+    exposure = list(accumulate((exact(rates[i]) * dt for i in order), initial=0))
+    low, high = curve[0]["policy"], curve[-1]["policy"]
+    q = {a: exact(x) for a, x in risk.items()}
+    c = {a: exact(x) for a, x in cost.items()}
+    excess = exposure[n] * q[low] - exact(budget)
+    if excess <= 0:
+        return [low] * n
+    if exposure[n] * q[high] > exact(budget):
+        return None
+
+    # For fixed counts, exchange puts safer actions at higher rates.
+    # Put high on the first h slots and at least middle on the first k.
+    # For each h the cheapest feasible k is a prefix lower bound.
+    middle = curve[1]["policy"]
+    best = None
+    for h in (range(n + 1) if len(curve) == 3 else (0,)):
+        need = (excess - exposure[h] * (q[middle] - q[high])) / (q[low] - q[middle])
+        k = bisect_left(exposure, need, lo=h)
+        if k > n:
+            continue
+        total = h * c[high] + (k - h) * c[middle] + (n - k) * c[low]
+        if best is None or total < best[0]:
+            best = total, h, k
+    _, h, k = best
+    plan = [low] * n
+    for rank, slot in enumerate(order[:k]):
+        plan[slot] = high if rank < h else middle
+    return plan
+
+
+# Orbit geometry determines the shape of a proxy rate, not device telemetry.
+def load_continuous_lambda(orbit, scale=1.0):
+    with open(TS_PATH, newline="") as stream:
+        rows = [r for r in csv.DictReader(stream) if r["orbit"] == orbit]
+    T = [float(r["t_s"]) for r in rows]
+    B = [float(r["b_nt"]) for r in rows]
+    L = [float(r["l_shell"]) for r in rows]
+    belt = [b for b, l in zip(B, L) if l < L_MAX and b < B_THRESH]
+    b_min = min(belt) if belt else B_THRESH
+    span = max(B_THRESH - b_min, 1.0)
+    dt = T[1] - T[0]
+    out = []
+    for t, b, l in zip(T, B, L):
+        if l < L_MAX and b < B_THRESH:
+            depth = min(1.0, max(0.0, (B_THRESH - b) / span))
+        else:
+            depth = 0.0
+        lam = LAM_LEO_QUIET * (LAM_LEO_SAA / LAM_LEO_QUIET) ** depth * scale
+        out.append((t, lam))
+    return out, dt
+
+
+# Historical comparisons only. These constants and menus do not enter
+# the classifier's calibration or scheduling.
 GNC_LOOP_HZ = 10.0
-GNC_DEADLINE_S = 1.0 / GNC_LOOP_HZ        # 100 ms 硬截止
-
-def rad750_time_s(base_time_s, overhead_x):
-    """保护倍率 overhead_x 下的墙钟（相对无保护 base_time_s）。"""
-    return base_time_s * overhead_x
-
-def rad750_energy_j(time_s, power_w=None):
-    """动态能耗 ≈ 时间 × 功率（同频同电压下，开销倍率≈能耗倍率）。"""
-    return time_s * (power_w if power_w is not None else RAD750["cpu_power_w"])
-
-def meets_deadline(time_s, deadline_s=None):
-    return time_s <= (deadline_s if deadline_s is not None else GNC_DEADLINE_S)
-
-# ============================================================================
-# 现代平台(2024-2026 NASA/顶会实际在用,不再用 1990s-2010 老件)。两类都有向量单元:
-#  - HPSC(NASA 下一代旗舰,RISC-V):SiFive X280×8,RVV1.0 512-bit 向量(可拼 4096-bit),
-#    FP16/32/64,28,130 DMIPS@1GHz,256 GFLOPs 向量;rad-hard-by-design;
-#    支持 DCLS 双核锁步(安全,吞吐减半) / Split 全吞吐(快,无锁步)两种模式。
-#    来源:NASA cFS Symposium 2025、NASA HPSC 白皮书、SiFive X280 datasheet。
-#  - Jetson Orin Nano(COTS 边缘,AMOS 2026/JPL 实测):6×ARM A78AE(NEON 128-bit)+
-#    Ampere GPU(1024 CUDA/32 tensor),40 TOPS INT8;功率靠 nvpmodel 调频/关核(7W/15W)。
-# 功率预算 = 调频/关核实现(DMIPS 随频率线性缩),这是真实的 degrade 执行器。
-# ============================================================================
-PLATFORMS = {
-    "HPSC": {
-        "cls": "space-modern", "isa": "RISC-V", "cores": 8, "mhz": 1000,
-        "dmips": 28130, "vector_bits": 512, "gflops_vec": 256, "fp64": True,
-        "power_w": None,  # datasheet 未公开干净 W(强调 100× perf/W);正式用查 PIC64-HPSC
-        "modes": ["DCLS_lockstep(吞吐减半)", "split(全吞吐无锁步)"],
-    },
-    "JetsonOrinNano8G": {
-        "cls": "cots-edge", "isa": "ARMv8.2-A78AE + Ampere GPU", "cores": 6,
-        "mhz": 1500, "vector_bits": 128, "tops_int8": 40, "fp64": True,
-        # nvpmodel 电源模式:功率→关核+限频(实测自 L4T r39.2 power 表)
-        "power_modes": {"7W": {"cores": 4, "cpu_mhz": 960},
-                        "15W": {"cores": 6, "cpu_mhz": 1500}},
-    },
-}
-
-def platform_dmips(platform="HPSC", power_mode=None):
-    """返回平台 DMIPS;给 Jetson 的 power_mode 则按关核+限频线性缩放。"""
-    p = PLATFORMS[platform]
-    if power_mode and "power_modes" in p:
-        m = p["power_modes"][power_mode]
-        full = p["dmips"] if "dmips" in p else p["cores"] * p["mhz"] * 8  # A78≈8 DMIPS/MHz
-        return (m["cores"] * m["cpu_mhz"] * 8)  # 关核+限频后的标量 DMIPS
-    return p.get("dmips", p["cores"] * p["mhz"] * 8)
-
-def platform_time_s(hw_insts, platform="HPSC", power_mode=None):
-    """实测动态指令数 → 该平台等效执行时间(s)。限频模式按 power_mode 缩放。"""
-    return hw_insts / (platform_dmips(platform, power_mode) * 1e6)
+GNC_DEADLINE_S = 1.0 / GNC_LOOP_HZ
 
 
 def load_csv(name):
     with open(os.path.join(OPT, name)) as f:
         return list(csv.DictReader(f))
+
+
 def build_menu():
     """每核的候选策略 (o=开销×, e=残余每故障失效概率)。
 
-    e 一律取 solid 矩阵 fp64 实测 sdc_pct/100；o 取 kernel_properties 的 cyc 比与
-    coarse_overhead_subset 的 DMR+重执行比。结构化核（可约/可做结果校验）有 e≈0 的
-    ~1× 策略，不随 λ 变——自带免费防护；非结构化核只有 native(1×) 与 coarse(≈2×)，
-    λ 在二者间切换，这才是自适应真正的杠杆。
+    旧版对照中，只有 native 的 e 来自 solid 矩阵，保护动作的 e 设为零。
+    分类主实验通过 cheapest_feasible 传入各档校准上界。
+    旧菜单的 o 取自周期比、粗粒度冗余测量或手工配置，仅供历史实验使用。
     """
     props = {r["benchmark"]: r
              for r in load_csv("kernel_properties_a4_t200_matrix_solid.csv")}
@@ -160,22 +205,16 @@ def pick(cands, lam, eps, parallel_cores):
     "总是 1×、处处达标"，正是前面核饱和研究的理想上界。串行(无空核)时 coarse 要 ~2×，
     于是 native↔coarse 之间出现真正的 λ 门限 λ* = ε/e_native。
     """
-    feasible = []
-    for c in cands:
-        if c["policy"] == "coarse_parallel" and not parallel_cores:
-            continue
-        if c["policy"] != "coarse_parallel" and parallel_cores \
-           and c["policy"] == "coarse_serial":
-            continue
-        if lam * c["e"] <= eps:
-            feasible.append(c)
-    if not feasible:                      # 约束不可满足：取 e 最小的（最强防护）
+    chosen = cheapest_feasible(avail(cands, parallel_cores), lam, eps)
+    if chosen is None:
         return min(cands, key=lambda c: c["e"]), False
-    return min(feasible, key=lambda c: c["o"]), True
+    return chosen, True
+
+
 # ===== 协态最优控制（把手调 ε 换成由任务失效预算 B 反解的 μ）==================
 # 原理：min ∫o dt  s.t. ∫λe dt ≤ B 的拉格朗日量是 ∫(o + μ·λe) dt。单一积分约束 →
 # 单个乘子 μ（协态），沿最优轨迹恒定（Pontryagin/横截条件）。给定 μ，逐点逐核取
-# argmin_j (o_j + μ·λ·e_j)；μ 由"恰好用尽预算 B"唯一确定（互补松弛，F(μ)=B）。
+# 离散动作下，乘子搜索可能跳过目标预算。分类链的等时长离线对照使用 cumulative_plan。
 def avail(cands, parallel_cores):
     """按硬件场景过滤可用候选：并行用 coarse_parallel(1×)、串行用 coarse_serial。"""
     out = []
@@ -197,9 +236,8 @@ def choose_costate(cands, lam, parallel_cores, mu):
 def choose_ratecap(cands, lam, parallel_cores, eps):
     """逐点速率上限：λe≤ε 的可行集里取最便宜；不可行取 e 最小。"""
     cs = avail(cands, parallel_cores)
-    feas = [c for c in cs if lam * c["e"] <= eps]
-    return min(feas, key=lambda c: c["o"]) if feas \
-        else min(cs, key=lambda c: c["e"])
+    chosen = cheapest_feasible(cs, lam, eps)
+    return chosen if chosen is not None else min(cs, key=lambda c: c["e"])
 
 
 def choose_low(cands, lam, p):
@@ -271,29 +309,6 @@ def solve_to_budget(trace, menu, parallel_cores, dt, B, mode):
                          parallel_cores, dt)
         return lo, o, f
 # ===== λ(t) 轨迹 ============================================================
-# 真实连续剖面（AP8 俘获通量的 |B|-深度代理，须在论文声明非 CREME96）：
-#   depth = clip((B_thresh−|B|)/(B_thresh−B_min), 0, 1)，仅 L<2 内带计；
-#   λ = λ_quiet · (λ_peak/λ_quiet)^depth。几何来自 IGRF 实测时序，尺度来自实测端点。
-def load_continuous_lambda(orbit, scale=1.0):
-    rows = [r for r in csv.DictReader(open(TS_PATH)) if r["orbit"] == orbit]
-    T = [float(r["t_s"]) for r in rows]
-    B = [float(r["b_nt"]) for r in rows]
-    L = [float(r["l_shell"]) for r in rows]
-    belt = [b for b, l in zip(B, L) if l < L_MAX and b < B_THRESH]
-    b_min = min(belt) if belt else B_THRESH
-    span = max(B_THRESH - b_min, 1.0)
-    dt = T[1] - T[0]
-    out = []
-    for t, b, l in zip(T, B, L):
-        if l < L_MAX and b < B_THRESH:
-            depth = min(1.0, max(0.0, (B_THRESH - b) / span))
-        else:
-            depth = 0.0
-        lam = LAM_LEO_QUIET * (LAM_LEO_SAA / LAM_LEO_QUIET) ** depth * scale
-        out.append((t, lam))
-    return out, dt
-
-
 def trace_leo(dt=30.0, orbits=3):
     """LEO 极轨：每周期在 SAA 内外之间方波切换（dwell=18.56%）。"""
     out = []

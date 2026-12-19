@@ -1,0 +1,9 @@
+path,injection,fmas,a_loads,b_loads,comparisons
+single,0,8,4,2,0
+single,1,8,4,2,0
+reload,0,8,8,2,0
+reload,1,8,8,2,0
+unsafe,0,16,4,2,8
+unsafe,1,16,4,2,8
+private,0,16,8,4,8
+private,1,16,8,4,8

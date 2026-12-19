@@ -1,5 +1,7 @@
 # I/II/III 判定条件（冻结版）与 PolyBench-C 全集盲分类
 
+> **历史记录**　本文保留早期实验的假设和数值。当前任务、预算与复现口径见[研究记录索引](README.md)。
+
 **Date**: 2026-11-20（判定条件先冻结，分类在后；对应 KILL_ARGUMENT.md P1-P_4 critical 的收口）
 **判据原则**: 分类的唯一裁决量是**最强可构造校验的渐近 verify/compute 代价比**，不是"看起来像不像线代"。
 
@@ -49,4 +51,4 @@
 
 - **对 P1 主张**：判定条件经受住了"先冻结后盲分"的检验（0 个判不了），且产出两条非平凡修正（§3-1/§3-2）——分类从"事后归纳"升级为"有预测力的判据"。P1 的 critical 未决项关闭。
 - **I 类 14 核中，校验合成已落地的只有**：matmul 族（ABFT 识别器）+ cholesky + lu（Freivalds 原语）。**未落地：gramschmidt(QR)、doitgen、correlation、covariance、2mm/3mm 链式探针**——这是进攻面的精确靶子清单：每合成一个，该核从 ~2× 档落入 ~1× 档，直接改善下包络。
-- **后续验证实验**（对应 EXPERIMENT_PLAN B3）：I 类各核做 $N$ 扫描确认 $V/C$ 下降形态；II-a 的 trisolv 做"融合校验 vs wide-DMR"的对照（验证 §3-3 的预测）；II-b 抽样复核 $V=C$。
+- **后续验证实验**：I 类各核做 $N$ 扫描确认 $V/C$ 下降形态；II-a 的 trisolv 做"融合校验 vs wide-DMR"的对照（验证 §3-3 的预测）；II-b 抽样复核 $V=C$。

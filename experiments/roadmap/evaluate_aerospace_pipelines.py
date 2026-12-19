@@ -15,7 +15,9 @@ Policies:
 
 Output:
   results/opt/roadmap/aerospace_workloads_e2e.csv
+  --region-compose enables residual DMR for matrix kernels and writes a separate _region.csv.
 """
+import argparse
 import csv
 import os
 import sys
@@ -39,7 +41,22 @@ AERO_BENCHMARKS = [
 ]
 
 
+def protection_flags(region_compose=False):
+    low = ["-atft-abft-insert", "-atft-abft-ext", "-atft-layer-exclusive", "-atft-dmr-generic"]
+    if region_compose:
+        low.append("-atft-region-compose")
+    high = low + ["-atft-int-tmr-wire", "-atft-int-tmr-i64", "-atft-cmp-tmr"]
+    return low, high
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--region-compose", action="store_true",
+                        help="Use matrix update boundaries for both protected policies")
+    args = parser.parse_args()
+    low, high = protection_flags(args.region_compose)
+    suffix = "_region" if args.region_compose else ""
+    output = OUT_CSV.with_name(OUT_CSV.stem + suffix + ".csv")
     os.environ["ATFT_BENCH_SUBSET"] = ",".join(AERO_BENCHMARKS)
     os.environ["ATFT_FI_LARGE"] = "1"
     cfg = H.load_config(None)
@@ -51,12 +68,9 @@ def main():
 
     policies = [
         ("native", "native", ["-atft-isa-avx512"], {}),
-        ("unified_low", "approx-simd",
-         ["-atft-abft-insert", "-atft-abft-ext", "-atft-layer-exclusive", "-atft-dmr-generic"],
+        ("unified_low", "approx-simd", low,
          {"ATFT_ABFT": "1", "ATFT_ABFT_NOCOPY": "1", "ATFT_RETRY_ON_DETECT": "1"}),
-        ("unified_high", "approx-simd",
-         ["-atft-abft-insert", "-atft-abft-ext", "-atft-layer-exclusive", "-atft-dmr-generic",
-          "-atft-int-tmr-wire", "-atft-int-tmr-i64", "-atft-cmp-tmr"],
+        ("unified_high", "approx-simd", high,
          {"ATFT_ABFT": "1", "ATFT_RETRY_ON_DETECT": "1"}),
     ]
 
@@ -69,7 +83,7 @@ def main():
         for cat in categories:
             print(f"=== [{tag} / {cat}] trials={trials} ===")
             pmu_rows, fi_rows = H.compile_and_evaluate_policy(
-                ssa_ll, f"aero_{tag}", mode=mode, rank="semantic", budget=1.0,
+                ssa_ll, f"aero_{tag}{suffix}", mode=mode, rank="semantic", budget=1.0,
                 delta=5e-5, fi_trials=trials,
                 dump_golden=(tag == "native" and first), run_fi=True,
                 fi_target_type=cat, arch="x86_64",
@@ -83,7 +97,7 @@ def main():
                 fi_map[tag][(r["benchmark"], cat)] = r
 
     rows = []
-    print("\n=== Real Aerospace Workloads End-to-End Evaluation (400 Paired Binary FI Trials/Cell) ===")
+    print(f"\n=== Aerospace workloads (up to {trials} FI trials per cell) ===")
     hdr = [
         "benchmark", "low_ov_x", "high_ov_x",
         "nat_fp64_sdc", "low_fp64_sdc", "high_fp64_sdc",
@@ -97,7 +111,7 @@ def main():
         th = pmu_map["unified_high"][b]["exec_time_us"]
         def sdc(pol, cat):
             rec = fi_map[pol].get((b, cat))
-            return rec["sdc_pct"] if rec else 0.0
+            return rec["sdc_pct"] if rec and rec["trials"] > 0 else ""
         r = {
             "benchmark": b,
             "low_ov_x": round(tl / tn, 3),
@@ -115,11 +129,12 @@ def main():
         rows.append(r)
         print("  ".join(f"{str(r[h]):>16s}" for h in hdr))
 
-    with OUT_CSV.open("w", newline="") as f:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=hdr)
         w.writeheader()
         w.writerows(rows)
-    print(f"\n-> Saved {OUT_CSV}")
+    print(f"\n-> Saved {output}")
 
 
 if __name__ == "__main__":

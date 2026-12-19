@@ -3,6 +3,7 @@
 #include "harness.h"
 
 #include <math.h>
+#include <float.h>
 #include <setjmp.h>
 #include <signal.h>
 #include <stdio.h>
@@ -97,6 +98,8 @@ static void eval_config_from_env(void) {
 // ============================================================================
 // 1 = 用 harness 侧手工接线（对照组），0 = 只用编译期自动插桩
 static int g_abft_harness = 0;
+static int g_abft_relu_guard = 0;
+static int g_abft_class_guard = 0;
 
 #define ATFT_MAX_DELTA_ROWS 64
 static struct { char name[64]; double delta; } g_delta_table[ATFT_MAX_DELTA_ROWS];
@@ -108,6 +111,10 @@ static void load_delta_table(void) {
     if (v && *v && atoi(v) != 0) atft_set_replica_exact(1);
     if ((v = getenv("ATFT_ABFT")) && *v && atoi(v) != 0)
         atft_abft_set(1, (v = getenv("ATFT_ABFT_REPAIR")) ? atoi(v) : 1);
+    if ((v = getenv("ATFT_ABFT_RELU_GUARD")))
+        g_abft_relu_guard = g_atft_abft_enabled && atoi(v) != 0;
+    if ((v = getenv("ATFT_ABFT_CLASS_GUARD")))
+        g_abft_class_guard = g_atft_abft_enabled && atoi(v) != 0;
     // harness 侧的手工接线默认关闭：编译期插桩打通之后它只作为对照组存在
     if ((v = getenv("ATFT_ABFT_HARNESS")) && *v && atoi(v) != 0) g_abft_harness = 1;
     if ((v = getenv("ATFT_FI_SEED")) && *v) g_fi_seed_base = strtoull(v, NULL, 0);
@@ -440,6 +447,7 @@ typedef struct {
     double *j1_A, *j1_A0, *j1_B, *j1_B0;
     double *sd_A, *sd_A0;
     double *cnn_in, *cnn_w, *cnn_out, *cnn_r, *cnn_patch;   // Suite G: CNN conv2d 输入/权重/输出/Freivalds r/im2col patch
+    int cls_lowered;  // Same execution path on the first attempt and on every retry.
     double *cls_in, *cls_cw, *cls_fw, *cls_conv, *cls_pool, *cls_logits, *cls_cls;  // 端到端分类器
     double *gnc_F, *gnc_H, *gnc_Q, *gnc_R, *gnc_z, *gnc_x, *gnc_P;  // GNC Kalman
     double *orb_state, *pid_state;  // 轨道外推 / 姿态 PID
@@ -1084,9 +1092,91 @@ static size_t g_abft_cold_cap = 0;
 // 这正是用极低故障率（a <= 4e-6）换掉常驻第三份副本的那笔交易。
 static void invoke_once(suite_workspace_t *ws, int b);
 
-static void invoke_benchmark(suite_workspace_t *ws, int b) {
+// One changed pre-activation changes at most one disjoint max-pool
+// output, by at most radius. The readout, weights and argmax are trusted
+// for this implication. Include rounding of both sequential FC dots.
+static int class_stable(const suite_workspace_t *ws, double radius) {
+    if (!isfinite(radius) || radius < 0) return 0;
+    double peak = 0, mass = 0;
+    for (int i = 0; i < CLS_FLAT * CLS_NCLS; ++i) {
+        double w = fabs(ws->cls_fw[i]);
+        if (!isfinite(w)) return 0;
+        if (w > peak) peak = w;
+    }
+    for (int i = 0; i < CLS_FLAT; ++i) mass += fabs(ws->cls_pool[i]);
+    double first = -INFINITY, second = -INFINITY;
+    for (int i = 0; i < CLS_NCLS; ++i) {
+        double y = ws->cls_logits[i];
+        if (!isfinite(y)) return 0;
+        if (y > first) { second = first; first = y; }
+        else if (y > second) second = y;
+    }
+    // 2*FLAT*epsilon exceeds gamma_(2*FLAT) with u=epsilon/2.
+    // Additional slack for the computed mass, gap and bound. Reject
+    // possible overflow even on the unobserved, fault-free path.
+    double gamma = (2 * CLS_FLAT + 8) * DBL_EPSILON;
+    if (!(peak * (mass + radius) < DBL_MAX / 2)) return 0;
+    double err = peak * (radius + gamma * (2 * mass + radius)) + 8 * CLS_FLAT * DBL_MIN;
+    return first - second > 2 * err * (1 + gamma);
+}
+
+// One transient per task. A request for more evidence is not a fault.
+// Compare a fresh pass to the first output. If they disagree the transient
+// has already occurred, so resolve with a third execution.
+static int check_cnn_again(suite_workspace_t *ws, int b, int alarm) {
+    double first[CNN_COUT * CNN_H * CNN_W];
+    double *out = b == 42 ? ws->cls_cls : ws->cnn_out;
+    size_t bytes = b == 42 ? sizeof(double) : sizeof(first);
+    memcpy(first, out, bytes);
+    invoke_once(ws, b);
+    int dmr = atft_dmr_take_flag();
+    int changed = memcmp(first, out, bytes) != 0;
+    if (!alarm && (dmr || changed)) {
+        if (!dmr) g_atft_state.detected_faults++;
+        invoke_once(ws, b);
+    }
+    return changed;
+}
+
+// Dataset, FI and trace execution share this decision boundary. Lowering
+// selects the convolution implementation, independent of the checks.
+enum { CLS_DIRECT = 0, CLS_NATIVE = 1, CLS_GUARD = 2, CLS_REPEAT = 3 };
+
+static void invoke_with_policy(suite_workspace_t *ws, int b, int action) {
+    if (b == 42) {
+        ws->cls_lowered = action != CLS_DIRECT;
+        if (action == CLS_NATIVE || action == CLS_REPEAT) {
+            invoke_once(ws, b);
+            if (action == CLS_REPEAT) check_cnn_again(ws, b, 0);
+            return;
+        }
+    }
+    int classify = b == 42 && action == CLS_GUARD;
+    if (classify || (g_abft_relu_guard && b == 39)) {
+        if (classify)
+            atft_abft_relu_begin(ws->cls_conv, CLS_COUT, CLS_H * CLS_W, g_cfg.sdc_rel_err);
+        else
+            atft_abft_relu_begin(ws->cnn_out, CNN_COUT, CNN_H * CNN_W, g_cfg.sdc_rel_err);
+        invoke_once(ws, b);
+        double radius;
+        atft_relu_status_t status = atft_abft_relu_end_bound(&radius);
+        int dmr = atft_dmr_take_flag();
+        int changed = 0;
+        if (dmr) invoke_once(ws, b);
+        else if (classify && status == ATFT_RELU_SINGLE && !class_stable(ws, radius)) {
+            check_cnn_again(ws, b, 0);
+            return; // Discard the pending sample. SINGLE did not save a replay.
+        } else if (status != ATFT_RELU_SINGLE)
+            changed = check_cnn_again(ws, b, status == ATFT_RELU_ALARM);
+        atft_abft_relu_finish(changed);
+        return;
+    }
     invoke_once(ws, b);
     if (atft_dmr_take_flag()) invoke_once(ws, b);   // 检到不一致：重算一次
+}
+
+static void invoke_benchmark(suite_workspace_t *ws, int b) {
+    invoke_with_policy(ws, b, g_abft_class_guard ? CLS_GUARD : CLS_DIRECT);
 }
 
 static void invoke_once(suite_workspace_t *ws, int b) {
@@ -1191,7 +1281,16 @@ if (g_abft_harness) {
         case 41: bench_cnn_classifier(CLS_CIN, CLS_COUT, CLS_H, CLS_W, CLS_NCLS,
                                       ws->cls_in, ws->cls_cw, ws->cls_fw,
                                       ws->cls_conv, ws->cls_pool, ws->cls_logits); break;
-        case 42: bench_cnn_classifier_decision(CLS_CIN, CLS_COUT, CLS_H, CLS_W, CLS_NCLS,
+        case 42:
+            if (ws->cls_lowered) {
+                bench_cnn_conv_gemm(CLS_CIN, CLS_COUT, CLS_H, CLS_W, ws->cls_in,
+                                    ws->cls_cw, ws->cls_conv, ws->cnn_patch);
+                bench_cnn_readout(CLS_COUT, CLS_H, CLS_W, CLS_NCLS, ws->cls_fw,
+                                  ws->cls_conv, ws->cls_pool, ws->cls_logits);
+                cnn_argmax(CLS_NCLS, ws->cls_logits, ws->cls_cls);
+                break;
+            }
+            bench_cnn_classifier_decision(CLS_CIN, CLS_COUT, CLS_H, CLS_W, CLS_NCLS,
                                       ws->cls_in, ws->cls_cw, ws->cls_fw,
                                       ws->cls_conv, ws->cls_pool, ws->cls_logits,
                                       ws->cls_cls); break;

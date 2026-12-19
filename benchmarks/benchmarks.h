@@ -171,6 +171,13 @@ void bench_cnn_conv_primitive(int cin, int cout, int h, int w,
                               double *patch, const double *r);
 
 // 端到端 CNN 分类器(conv+ReLU+maxpool+fc)+ decision(argmax)版。
+void bench_cnn_readout(int cout, int h, int w, int ncls, const double *fw,
+                       const double *conv_tmp, double *pool_tmp, double *logits);
+static inline void cnn_argmax(int ncls, const double *logits, double *cls_out) {
+    int best = 0; double bv = logits[0];
+    for (int o = 1; o < ncls; o++) if (logits[o] > bv) { bv = logits[o]; best = o; }
+    cls_out[0] = (double)best;
+}
 void bench_cnn_classifier(int cin, int cout, int h, int w, int ncls,
                           const double *in, const double *cw, const double *fw,
                           double *conv_tmp, double *pool_tmp, double *logits);
