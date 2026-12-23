@@ -1,0 +1,604 @@
+{
+  "bench_pb_durbin": {
+    "elements": [
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "math": [],
+    "scratch": [
+      "stack"
+    ],
+    "signature": [
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      2
+    ],
+    "function": "bench_pb_durbin",
+    "initial_rejection": "unsupported: memory effect between stages | not replayable: alloca",
+    "names": [
+      "n",
+      "r",
+      "y"
+    ],
+    "buffers": [
+      1,
+      2
+    ],
+    "readonly": [
+      1
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "backend": "effects",
+    "modes": [
+      "dual"
+    ],
+    "default": "dual",
+    "adaptive": [],
+    "budgeted": false,
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_deriche": {
+    "elements": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "math": [
+      "exp",
+      "pow"
+    ],
+    "scratch": [],
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      4,
+      5,
+      6
+    ],
+    "function": "bench_pb_deriche",
+    "initial_rejection": "unsupported: memory effect between stages | not replayable: call",
+    "names": [
+      "w",
+      "h",
+      "alpha",
+      "imgIn",
+      "imgOut",
+      "y1",
+      "y2"
+    ],
+    "buffers": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "readonly": [
+      3
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "backend": "effects",
+    "modes": [
+      "dual"
+    ],
+    "default": "dual",
+    "adaptive": [],
+    "budgeted": false,
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_correlation": {
+    "elements": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "math": [
+      "sqrt"
+    ],
+    "scratch": [],
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "function": "bench_pb_correlation",
+    "initial_rejection": "unsupported: opaque operation inside stage | not replayable: call",
+    "names": [
+      "m",
+      "n",
+      "float_n",
+      "data",
+      "corr",
+      "mean",
+      "stddev"
+    ],
+    "buffers": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "readonly": [],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "backend": "effects",
+    "modes": [
+      "dual"
+    ],
+    "default": "dual",
+    "adaptive": [],
+    "budgeted": false,
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_doitgen": {
+    "elements": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "math": [],
+    "scratch": [],
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      3,
+      5
+    ],
+    "function": "bench_pb_doitgen",
+    "initial_rejection": "unsupported: memory effect between stages | not replayable: call",
+    "names": [
+      "nr",
+      "nq",
+      "np",
+      "A",
+      "C4",
+      "sum"
+    ],
+    "buffers": [
+      3,
+      4,
+      5
+    ],
+    "readonly": [
+      4
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "backend": "effects",
+    "modes": [
+      "dual"
+    ],
+    "default": "dual",
+    "adaptive": [],
+    "budgeted": false,
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_cholesky": {
+    "elements": [
+      "",
+      "f64"
+    ],
+    "math": [
+      "sqrt"
+    ],
+    "scratch": [],
+    "signature": [
+      "int",
+      "ptr"
+    ],
+    "written": [
+      1
+    ],
+    "function": "bench_pb_cholesky",
+    "initial_rejection": "unsupported: opaque operation inside stage | not replayable: call",
+    "names": [
+      "n",
+      "A"
+    ],
+    "buffers": [
+      1
+    ],
+    "readonly": [],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "backend": "effects",
+    "modes": [
+      "dual"
+    ],
+    "default": "dual",
+    "adaptive": [],
+    "budgeted": false,
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_gramschmidt": {
+    "elements": [
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "math": [
+      "sqrt"
+    ],
+    "scratch": [],
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      2,
+      3,
+      4
+    ],
+    "function": "bench_pb_gramschmidt",
+    "initial_rejection": "unsupported: opaque operation inside stage | not replayable: call",
+    "names": [
+      "m",
+      "n",
+      "A",
+      "R",
+      "Q"
+    ],
+    "buffers": [
+      2,
+      3,
+      4
+    ],
+    "readonly": [],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "backend": "effects",
+    "modes": [
+      "dual"
+    ],
+    "default": "dual",
+    "adaptive": [],
+    "budgeted": false,
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_floyd_warshall": {
+    "elements": [
+      "",
+      "i32"
+    ],
+    "math": [],
+    "scratch": [],
+    "signature": [
+      "int",
+      "ptr"
+    ],
+    "written": [
+      1
+    ],
+    "function": "bench_pb_floyd_warshall",
+    "initial_rejection": "unsupported: non-simple store | not replayable: non-simple FP64 load",
+    "names": [
+      "n",
+      "path"
+    ],
+    "buffers": [
+      1
+    ],
+    "readonly": [],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "backend": "effects",
+    "modes": [
+      "dual"
+    ],
+    "default": "dual",
+    "adaptive": [],
+    "budgeted": false,
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_nussinov": {
+    "elements": [
+      "",
+      "i8",
+      "i32"
+    ],
+    "math": [],
+    "scratch": [],
+    "signature": [
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      2
+    ],
+    "function": "bench_pb_nussinov",
+    "initial_rejection": "unsupported: non-simple store | not replayable: non-simple FP64 load",
+    "names": [
+      "n",
+      "seq",
+      "table"
+    ],
+    "buffers": [
+      1,
+      2
+    ],
+    "readonly": [
+      1
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "backend": "effects",
+    "modes": [
+      "dual"
+    ],
+    "default": "dual",
+    "adaptive": [],
+    "budgeted": false,
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "r8mat_mm": {
+    "elements": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "math": [],
+    "scratch": [
+      "heap"
+    ],
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      5
+    ],
+    "function": "r8mat_mm",
+    "initial_rejection": "unsupported: memory effect between stages | not replayable: call",
+    "names": [
+      "n1",
+      "n2",
+      "n3",
+      "a",
+      "b",
+      "c"
+    ],
+    "buffers": [
+      3,
+      4,
+      5
+    ],
+    "readonly": [
+      3,
+      4
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "backend": "effects",
+    "modes": [
+      "dual"
+    ],
+    "default": "dual",
+    "adaptive": [],
+    "budgeted": false,
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "r8mat_mv": {
+    "elements": [
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "math": [],
+    "scratch": [
+      "heap"
+    ],
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      4
+    ],
+    "function": "r8mat_mv",
+    "initial_rejection": "unsupported: memory effect between stages | not replayable: call",
+    "names": [
+      "m",
+      "n",
+      "a",
+      "x",
+      "ax"
+    ],
+    "buffers": [
+      2,
+      3,
+      4
+    ],
+    "readonly": [
+      2,
+      3
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "backend": "effects",
+    "modes": [
+      "dual"
+    ],
+    "default": "dual",
+    "adaptive": [],
+    "budgeted": false,
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "r8mat_mtv": {
+    "elements": [
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "math": [],
+    "scratch": [
+      "heap"
+    ],
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      4
+    ],
+    "function": "r8mat_mtv",
+    "initial_rejection": "unsupported: memory effect between stages | not replayable: call",
+    "names": [
+      "m",
+      "n",
+      "a",
+      "x",
+      "atx"
+    ],
+    "buffers": [
+      2,
+      3,
+      4
+    ],
+    "readonly": [
+      2,
+      3
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "backend": "effects",
+    "modes": [
+      "dual"
+    ],
+    "default": "dual",
+    "adaptive": [],
+    "budgeted": false,
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  }
+}

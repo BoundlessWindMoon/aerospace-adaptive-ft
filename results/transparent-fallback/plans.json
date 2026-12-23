@@ -1,0 +1,1503 @@
+{
+  "bench_pb_jacobi2d": {
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      2,
+      3
+    ],
+    "function": "bench_pb_jacobi2d",
+    "initial_rejection": "no completed producer or separate read-only source",
+    "names": [
+      "tsteps",
+      "n",
+      "A",
+      "B"
+    ],
+    "buffers": [
+      2,
+      3
+    ],
+    "readonly": [],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_jacobi2d,pingpong-stencil-2D(c0=2.000000e-01,c1=2.000000e-01),nest-depth=3"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_ludcmp": {
+    "signature": [
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      1,
+      3,
+      4
+    ],
+    "function": "bench_pb_ludcmp",
+    "initial_rejection": "unsupported: unsupported expression",
+    "names": [
+      "n",
+      "A",
+      "b",
+      "x",
+      "y"
+    ],
+    "buffers": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "readonly": [
+      2
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_ludcmp,inverse-coupled-lu-solve,nest-depth=3"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_covariance": {
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      3,
+      4,
+      5
+    ],
+    "function": "bench_pb_covariance",
+    "initial_rejection": "incomplete producer",
+    "names": [
+      "m",
+      "n",
+      "float_n",
+      "data",
+      "cov",
+      "mean"
+    ],
+    "buffers": [
+      3,
+      4,
+      5
+    ],
+    "readonly": [],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,bench_pb_covariance,10"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_symm": {
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      4
+    ],
+    "function": "bench_pb_symm",
+    "initial_rejection": "unsupported: unsupported expression",
+    "names": [
+      "m",
+      "n",
+      "alpha",
+      "beta",
+      "C",
+      "A",
+      "B"
+    ],
+    "buffers": [
+      4,
+      5,
+      6
+    ],
+    "readonly": [
+      5,
+      6
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,bench_pb_symm,22"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_syr2k": {
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      4
+    ],
+    "function": "bench_pb_syr2k",
+    "initial_rejection": "not a rectangular full domain",
+    "names": [
+      "n",
+      "m",
+      "alpha",
+      "beta",
+      "C",
+      "A",
+      "B"
+    ],
+    "buffers": [
+      4,
+      5,
+      6
+    ],
+    "readonly": [
+      5,
+      6
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_syr2k,bilinear-gen(terms=2,tri=1),nest-depth=3",
+      "ATFT_REGION,bench_pb_syr2k,abft_updates=1,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_syrk": {
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "double",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      4
+    ],
+    "function": "bench_pb_syrk",
+    "initial_rejection": "not a rectangular full domain",
+    "names": [
+      "n",
+      "m",
+      "alpha",
+      "beta",
+      "C",
+      "A"
+    ],
+    "buffers": [
+      4,
+      5
+    ],
+    "readonly": [
+      5
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_syrk,bilinear-gen(terms=1,tri=1),nest-depth=3",
+      "ATFT_REGION,bench_pb_syrk,abft_updates=1,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_trmm": {
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      4
+    ],
+    "function": "bench_pb_trmm",
+    "initial_rejection": "not a rectangular full domain",
+    "names": [
+      "m",
+      "n",
+      "alpha",
+      "A",
+      "B"
+    ],
+    "buffers": [
+      3,
+      4
+    ],
+    "readonly": [
+      3
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_trmm,inplace-trmm,nest-depth=3"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_lu": {
+    "signature": [
+      "int",
+      "ptr"
+    ],
+    "written": [
+      1
+    ],
+    "function": "bench_pb_lu",
+    "initial_rejection": "no completed producer or separate read-only source",
+    "names": [
+      "n",
+      "A"
+    ],
+    "buffers": [
+      1
+    ],
+    "readonly": [],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_lu,inverse-factorization-lu,nest-depth=3"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_trisolv": {
+    "signature": [
+      "int",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      2
+    ],
+    "function": "bench_pb_trisolv",
+    "initial_rejection": "not a rectangular full domain",
+    "names": [
+      "n",
+      "L",
+      "x",
+      "b"
+    ],
+    "buffers": [
+      1,
+      2,
+      3
+    ],
+    "readonly": [
+      1,
+      3
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,bench_pb_trisolv,3"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_adi": {
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "function": "bench_pb_adi",
+    "initial_rejection": "unsupported: expected one delivered buffer",
+    "names": [
+      "tsteps",
+      "n",
+      "u",
+      "v",
+      "p",
+      "q"
+    ],
+    "buffers": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "readonly": [],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,bench_pb_adi,64"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_fdtd2d": {
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      3,
+      4,
+      5
+    ],
+    "function": "bench_pb_fdtd2d",
+    "initial_rejection": "unresolved inter-statement recurrence",
+    "names": [
+      "tmax",
+      "nx",
+      "ny",
+      "ex",
+      "ey",
+      "hz",
+      "fict"
+    ],
+    "buffers": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "readonly": [
+      6
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,bench_pb_fdtd2d,22"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_heat3d": {
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      2,
+      3
+    ],
+    "function": "bench_pb_heat3d",
+    "initial_rejection": "unsupported: expected one delivered buffer",
+    "names": [
+      "tsteps",
+      "n",
+      "A",
+      "B"
+    ],
+    "buffers": [
+      2,
+      3
+    ],
+    "readonly": [],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_heat3d,pingpong-stencil-3D(c0=2.500000e-01,c1=1.250000e-01),nest-depth=4"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_jacobi1d": {
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      2,
+      3
+    ],
+    "function": "bench_pb_jacobi1d",
+    "initial_rejection": "no completed producer or separate read-only source",
+    "names": [
+      "tsteps",
+      "n",
+      "A",
+      "B"
+    ],
+    "buffers": [
+      2,
+      3
+    ],
+    "readonly": [],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_jacobi1d,pingpong-stencil-1D(c0=3.333300e-01,c1=3.333300e-01),nest-depth=2"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "bench_pb_seidel2d": {
+    "signature": [
+      "int",
+      "int",
+      "ptr"
+    ],
+    "written": [
+      2
+    ],
+    "function": "bench_pb_seidel2d",
+    "initial_rejection": "no completed producer or separate read-only source",
+    "names": [
+      "tsteps",
+      "n",
+      "A"
+    ],
+    "buffers": [
+      2
+    ],
+    "readonly": [],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,bench_pb_seidel2d,9"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "covariance_tiled": {
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      4,
+      5
+    ],
+    "function": "covariance_tiled",
+    "initial_rejection": "unsupported: non-unit step",
+    "names": [
+      "m",
+      "k",
+      "A",
+      "P",
+      "T",
+      "Y"
+    ],
+    "buffers": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "readonly": [
+      2,
+      3
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,covariance_tiled,4"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "normal_tiled": {
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      5,
+      6
+    ],
+    "function": "normal_tiled",
+    "initial_rejection": "unsupported: non-unit step",
+    "names": [
+      "m",
+      "k",
+      "n",
+      "A",
+      "X",
+      "T",
+      "Y"
+    ],
+    "buffers": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "readonly": [
+      3,
+      4
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,normal_tiled,4"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "right_chain_tiled": {
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      9,
+      10,
+      11
+    ],
+    "function": "right_chain_tiled",
+    "initial_rejection": "unsupported: non-unit step",
+    "names": [
+      "m",
+      "p",
+      "q",
+      "k",
+      "n",
+      "A",
+      "B",
+      "C",
+      "D",
+      "P",
+      "Q",
+      "Y"
+    ],
+    "buffers": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "readonly": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,right_chain_tiled,6"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "fork_tiled": {
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      11,
+      12,
+      13,
+      14
+    ],
+    "function": "fork_tiled",
+    "initial_rejection": "unsupported: non-unit step",
+    "names": [
+      "m",
+      "k",
+      "p",
+      "q",
+      "r",
+      "n",
+      "A",
+      "B",
+      "C",
+      "D",
+      "V",
+      "T",
+      "E",
+      "F",
+      "Y"
+    ],
+    "buffers": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "readonly": [
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,fork_tiled,8"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "cross_tiled": {
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      9,
+      10,
+      11
+    ],
+    "function": "cross_tiled",
+    "initial_rejection": "unsupported: non-unit step",
+    "names": [
+      "m",
+      "k",
+      "p",
+      "q",
+      "n",
+      "A",
+      "B",
+      "C",
+      "D",
+      "P",
+      "Q",
+      "Y"
+    ],
+    "buffers": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "readonly": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,cross_tiled,6"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "shared_gram_flat": {
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      5,
+      6
+    ],
+    "function": "shared_gram_flat",
+    "initial_rejection": "no separable matrix check",
+    "names": [
+      "m",
+      "k",
+      "n",
+      "A",
+      "B",
+      "P",
+      "Y"
+    ],
+    "buffers": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "readonly": [
+      3,
+      4
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,shared_gram_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+      "ATFT_ABFT_INSERTED,shared_gram_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+      "ATFT_REGION,shared_gram_flat,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "shared_gram_interchange": {
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      5,
+      6
+    ],
+    "function": "shared_gram_interchange",
+    "initial_rejection": "no separable matrix check",
+    "names": [
+      "m",
+      "k",
+      "n",
+      "A",
+      "B",
+      "P",
+      "Y"
+    ],
+    "buffers": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "readonly": [
+      3,
+      4
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,shared_gram_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+      "ATFT_ABFT_INSERTED,shared_gram_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+      "ATFT_REGION,shared_gram_interchange,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "shared_gram_split": {
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      5,
+      6
+    ],
+    "function": "shared_gram_split",
+    "initial_rejection": "no separable matrix check",
+    "names": [
+      "m",
+      "k",
+      "n",
+      "A",
+      "B",
+      "P",
+      "Y"
+    ],
+    "buffers": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "readonly": [
+      3,
+      4
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,shared_gram_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+      "ATFT_ABFT_INSERTED,shared_gram_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+      "ATFT_REGION,shared_gram_split,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "shared_gram_reorder": {
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      5,
+      6
+    ],
+    "function": "shared_gram_reorder",
+    "initial_rejection": "no separable matrix check",
+    "names": [
+      "m",
+      "k",
+      "n",
+      "A",
+      "B",
+      "P",
+      "Y"
+    ],
+    "buffers": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "readonly": [
+      3,
+      4
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,shared_gram_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+      "ATFT_ABFT_INSERTED,shared_gram_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+      "ATFT_REGION,shared_gram_reorder,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "shared_gram_vla": {
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      5,
+      6
+    ],
+    "function": "shared_gram_vla",
+    "initial_rejection": "no separable matrix check",
+    "names": [
+      "m",
+      "k",
+      "n",
+      "A",
+      "B",
+      "P",
+      "Y"
+    ],
+    "buffers": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "readonly": [
+      3,
+      4
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,shared_gram_vla,matrix-level,region-depth=1,nest-depth=3",
+      "ATFT_ABFT_INSERTED,shared_gram_vla,bilinear-gen(terms=1,tri=0),nest-depth=3",
+      "ATFT_REGION,shared_gram_vla,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "shared_gram_tiled": {
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      5,
+      6
+    ],
+    "function": "shared_gram_tiled",
+    "initial_rejection": "unsupported: non-unit step",
+    "names": [
+      "m",
+      "k",
+      "n",
+      "A",
+      "B",
+      "P",
+      "Y"
+    ],
+    "buffers": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "readonly": [
+      3,
+      4
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,shared_gram_tiled,4"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "r8mat_add": {
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "ptr",
+      "double",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      6
+    ],
+    "function": "r8mat_add",
+    "initial_rejection": "no separable matrix check",
+    "names": [
+      "m",
+      "n",
+      "alpha",
+      "a",
+      "beta",
+      "b",
+      "c"
+    ],
+    "buffers": [
+      3,
+      5,
+      6
+    ],
+    "readonly": [
+      3,
+      5
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,r8mat_add,6"
+    ],
+    "budgeted": true,
+    "modes": [
+      "dual",
+      "checked",
+      "local"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "r8mat_copy": {
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      3
+    ],
+    "function": "r8mat_copy",
+    "initial_rejection": "no separable matrix check",
+    "names": [
+      "m",
+      "n",
+      "a1",
+      "a2"
+    ],
+    "buffers": [
+      2,
+      3
+    ],
+    "readonly": [
+      2
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [],
+    "budgeted": true,
+    "modes": [
+      "dual"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  },
+  "r8mat_diag_get_vector": {
+    "signature": [
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "written": [
+      2
+    ],
+    "function": "r8mat_diag_get_vector",
+    "initial_rejection": "offset or diagonal",
+    "names": [
+      "n",
+      "a",
+      "v"
+    ],
+    "buffers": [
+      1,
+      2
+    ],
+    "readonly": [
+      1
+    ],
+    "fallback": true,
+    "targets": "all written prefixes",
+    "adaptive": [],
+    "budgeted": true,
+    "modes": [
+      "dual"
+    ],
+    "default": "dual",
+    "backend": "fallback",
+    "contract": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "unknown"
+    },
+    "max_dimension": 1024,
+    "max_snapshot_bytes": 268435456
+  }
+}

@@ -1,6 +1,42 @@
 # 研究结论与证据索引
 
+[研究读本 · 从中期方案到任务交付保护](guide/README.md)　七篇短文讲清设计依据、实验结果和适用边界，阅读无需源码。
+
+**当前自动入口**　[投影与共享复算的选择、尺寸切换及局限](../tools/transparent/REFINE.md) · [新旧版配对](../results/transparent-refine/comparison.csv)
+
+**中期到当前系统**　[统一实验与停止条件](../tools/transparent/SYSTEM.md) · [中期编译器记录](../results/transparent-system/midterm.json) · [自动决策](../results/transparent-system/plans.json) · [逐组对照](../results/transparent-system/comparison.csv)
+
+**交付投影无法生成时**　[通用保护与自适应选档](../tools/transparent/FALLBACK.md) · [什么程序能安全重执行](../tools/transparent/EFFECTS.md) · [接管与拒绝清单](../results/transparent-effects/cases.csv) · [选档记录](../results/transparent-fallback/schedule.csv)
+
+**实验补测**　[3MM 输入与容差交叉补测](../results/thesis-cross/report.md)
+
+**局部检查与自动接入**　[三方案与冻结后新程序验证](../tools/validation/README.md) · [原始清单](../results/validation/cohorts.csv) · [两次计时对照](../results/validation_comparison.csv)
+
+**保留原函数调用**　[自动识别末端数组与入口故障来源](../tools/transparent/README.md) · [逐函数支持范围与拒绝原因](../results/transparent/cases.csv) · [扩大入口保护范围的开销](../results/transparent/timing.csv)
+
+**整链指令补测**　[实验协议与复算](../tools/chain_fi/README.md) · [主表](../results/thesis-chain/report.md) · [同机复测](../results/thesis-chain-replica/report.md) · [逐版本核对](../results/thesis_chain_comparison.csv)
+
+**论文实验评估**　[十篇容错硕士论文的实验设计、现有证据与补测建议](THESIS_EXPERIMENT_REVIEW.md) · [只读复算](../tools/assess_thesis.py)
+
+**论文主实验**　[统一设计、结果与适用范围](THESIS_EXPERIMENTS.md) · [重建与核验](../experiments/protocol/README.md) · [正式表](../results/thesis/report.md) · [复测表](../results/thesis-rq4-replica/report.md)。以下专题保留原始问题和历史测量。
+
 [项目首页](../README.md)按结构判定、保护生成、轨道选档说明结果。[实验说明](../experiments/README.md)给出复现命令。以下索引区分严格结论、有限集合验证和模型推算。
+
+**统一描述**　[什么信息指导什么保护](PROTECTION_DECISIONS.md)用同一个矩阵核对照任务要求、故障位置与保护选择，串起中期的结构判定、低开销冗余和自适应选档。
+
+**联合验证**　[从任务要求到保护生成和轨道选档](CLOSED_LOOP.md)在 2MM、3MM 和 FP64 分类链上复用生成器、区域保护和选档器，核对错误交付、恢复次数、两个逻辑核的调用耗时和位置分布变化。
+
+**从交付要求生成保护**　[校验信号与恢复范围](EDGE_GUARD.md)从交付集合推导需区分的故障及最坏重算代价。在 6 个程序上回放推导结果，并在 2MM、3MM 和卷积的原有区域保护上实测。附[复现说明](../experiments/edge_guard/README.md)和短暂故障反例。
+
+**后续实验与取舍**　[故障后，程序已经算出的哪些值还能信](EDGE_ROUNDS.md)补上可信版本、实际读取和数值误差三个条件，对比校验、恢复及其组合的收益与反例。附[只读核验](../experiments/edge_rounds/audit.py)。
+
+**用同一份依赖分析指导正常路径**　[哪些输出可以共用一个校验和](../experiments/coimpact/README.md)从单故障可能同时影响的输出推导分组，验证六个程序的分组和两条矩阵链的独立末端校验。
+
+**专题调研**　[多段计算之间，什么信息决定在哪里校验](survey/PROTECTION_PLACEMENT_20261223.md)对照消费前复核、传递上游校验值和区域复制，用现有 2MM 的定向注错区分故障时刻、校验方向和交付要求。
+
+**补充案例**　[从分类结果反推一次推理所需的保护](DECISION_GUARD.md)在同一个训练模型上给出单值变化的分差界、两种复核算法、逐位故障回放、双核分别计时与轨道选档。[代码与复现](../experiments/decision_guard/README.md) · [原始表](../results/decision_guard/) · [先行工作对照](survey/PRIOR_ART_20261222.md)。其结果与通用区域保护实验分开统计。
+
+**通用框架新增实验**　[区域保护如何复用故障前的信息](REGION_SHADOW.md)从同一行和的反例推导快照复用条件。在四个矩阵核中核对编译、注错、成本和自适应日程。[冻结记录](../results/region_shadow/)
 
 ## 1　结构判定与分派
 

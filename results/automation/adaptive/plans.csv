@@ -1,0 +1,14 @@
+function,intermediate,entry_inputs,output,policy,adaptive,rejection
+bench_pb_gemm,,A B,C,both,"ATFT_ABFT_INSERTED,bench_pb_gemm,matrix-level,region-depth=1,nest-depth=3 | ATFT_REGION,bench_pb_gemm,abft_updates=1,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1",
+bench_pb_2mm,tmp,,D,by_j,"ATFT_ABFT_INSERTED,bench_pb_2mm,matrix-level,region-depth=1,nest-depth=3 | ATFT_ABFT_INSERTED,bench_pb_2mm,matrix-level,region-depth=1,nest-depth=3 | ATFT_REGION,bench_pb_2mm,abft_updates=2,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1",
+bench_pb_3mm,E F,,G,both,"ATFT_ABFT_INSERTED,bench_pb_3mm,matrix-level,region-depth=1,nest-depth=3 | ATFT_ABFT_INSERTED,bench_pb_3mm,matrix-level,region-depth=1,nest-depth=3 | ATFT_ABFT_INSERTED,bench_pb_3mm,matrix-level,region-depth=1,nest-depth=3 | ATFT_REGION,bench_pb_3mm,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0",
+bench_pb_bicg,,A,q,one,"ATFT_DMR_GENERIC,bench_pb_bicg,4",
+bench_pb_atax,,A,y,per_element,"ATFT_DMR_GENERIC,bench_pb_atax,6",
+bench_pb_gemver,A x,,w,per_element,"ATFT_DMR_GENERIC,bench_pb_gemver,16",
+bench_pb_mvt,,A,x1,one,"ATFT_DMR_GENERIC,bench_pb_mvt,4",
+bench_pb_gesummv,,x,y,per_element,"ATFT_DMR_GENERIC,bench_pb_gesummv,7",
+bench_pb_jacobi2d,,,,,,unresolved inter-statement recurrence
+bench_pb_trmm,,,,,,not a rectangular full domain
+bench_pb_syrk,,,,,,not a rectangular full domain
+bench_pb_syr2k,,,,,,not a rectangular full domain
+serial,P Q,,Y,by_j,"ATFT_ABFT_INSERTED,serial,bilinear-gen(terms=1,tri=0),nest-depth=3 | ATFT_ABFT_INSERTED,serial,bilinear-gen(terms=1,tri=0),nest-depth=3 | ATFT_ABFT_INSERTED,serial,bilinear-gen(terms=1,tri=0),nest-depth=3 | ATFT_REGION,serial,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0",

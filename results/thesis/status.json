@@ -1,0 +1,86 @@
+{
+  "cnn": {
+    "command": [
+      "/usr/bin/python3",
+      "-u",
+      "-B",
+      "experiments/protocol/worker.py",
+      "cnn"
+    ],
+    "exit": 0,
+    "seconds": 79.211,
+    "state": "complete"
+  },
+  "instruction": {
+    "command": [
+      "/usr/bin/python3",
+      "-u",
+      "-B",
+      "experiments/protocol/worker.py",
+      "instruction"
+    ],
+    "exit": 0,
+    "seconds": 175.193,
+    "state": "complete"
+  },
+  "matrix": {
+    "command": [
+      "/usr/bin/python3",
+      "-u",
+      "-B",
+      "experiments/protocol/worker.py",
+      "matrix"
+    ],
+    "exit": 0,
+    "seconds": 86.315,
+    "state": "complete"
+  },
+  "numeric": {
+    "command": [
+      "/usr/bin/python3",
+      "-u",
+      "-B",
+      "experiments/protocol/worker.py",
+      "numeric"
+    ],
+    "exit": 0,
+    "seconds": 143.186,
+    "state": "complete"
+  },
+  "orbit": {
+    "command": [
+      "/usr/bin/python3",
+      "-u",
+      "-B",
+      "experiments/protocol/worker.py",
+      "orbit"
+    ],
+    "exit": 0,
+    "seconds": 96.634,
+    "state": "complete"
+  },
+  "spectral": {
+    "command": [
+      "/usr/bin/python3",
+      "-u",
+      "-B",
+      "experiments/protocol/worker.py",
+      "spectral"
+    ],
+    "exit": 0,
+    "seconds": 125.976,
+    "state": "complete"
+  },
+  "structure": {
+    "command": [
+      "/usr/bin/python3",
+      "-u",
+      "-B",
+      "experiments/protocol/worker.py",
+      "structure"
+    ],
+    "exit": 0,
+    "seconds": 23.994,
+    "state": "complete"
+  }
+}

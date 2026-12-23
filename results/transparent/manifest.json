@@ -1,0 +1,24 @@
+{
+  "sources": {
+    "tools/transparent/compile.py": "c5167ffbbc8280f38896b3e46e0a2da07fa9945bc79dd98fd6a41962c7054593",
+    "tools/transparent/evaluate.py": "75afcbf9f959d556587469b746561003fcbbe2e4a704ccbc5c743ce66176f73a",
+    "tools/transparent/policy.yaml": "bbc79bfd2bdb6f4789cc5d632db4e9c6b7d9a266336e5d50816f3ce72d17c5ee",
+    "tools/transparent/Boundary.cpp": "974f7791cb99a8eee220da3e40ca8f9d5fef8b6c8f234328e0b6c3ee4084d5f4",
+    "tools/validation/frozen.json": "a2e138ae0d97f1d7cab2b63b1b243430b258c6e4c4af214f57f1d4f07e86f117",
+    "tools/validation/protocol.yaml": "eeeddf3bca7a49063f211099ae7ce1f20a23ecb6d9f3a1aad84e590537dcab60",
+    "results/validation/contracts.c": "967879f94679d428daac3373a97b1a7a998c02a573612609b884475c4cd38a45",
+    "results/thesis/data/structure/coverage.csv": "eb15ed402aefbabbbb869bb6625237f9238d3e680d4e69523182e1884933371e",
+    "tools/validation/engine.py": "96bd3cbe512a4640fe45141b6f3be88221a30b510854f530dd7033042ea5fb78"
+  },
+  "build": {
+    "libAdaptiveFTPass.so": "c007f070c9616a6f99768721968d55ed8609c070630bb8f93f45ec1db388839e",
+    "libatft_rt.a": "635ab46a3f6c4c0ab8c27f9b797cb0633e1c6f2d38c014f959f52adfbd9a9bd9"
+  },
+  "results": {
+    "cases.csv": "6698940d17fae4b948529a5d2dae7df92033b89bc18ead40605d2c094e28a6e6",
+    "events.csv": "679f410590ba3b988de6f679b758dbe3fc161d28d1cc0dc4d00d88211219e7b5",
+    "plans.json": "32c83f33de4f1a3b2a04e57c28fb9413d9774beb47ca03af9ec8d41f9cebe774",
+    "timing.csv": "e19bb6ebe9f08ba3ca0290372e4b238be8cb2cb858de4f7451b501195a7d09b4",
+    "traces.gz": "065054619027def2121b65a75d1fff9d9eba2bb65d7a4b3f8d1ef9e59677d0e0"
+  }
+}

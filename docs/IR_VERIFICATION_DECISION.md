@@ -104,6 +104,10 @@ python3 experiments/structural_audit/region.py
 
 空天评测入口 `python3 experiments/roadmap/evaluate_aerospace_pipelines.py --region-compose` 在原有低、高两档共同启用该开关，另存 `aerospace_workloads_e2e_region.csv`。单独调用时必须启用运行时 ABFT，并由调用方处理报警。无快照且恢复需要原矩阵时，双线性校验只能报警。当前不与通用浮点 TMR 或条件数、截止期双版本分派同时开启。
 
+### 剩余的 DMR 可以用什么作为独立输入
+
+对矩阵缩放，ABFT 已在写回前保存了旧矩阵。通过执行域检查之后，编译器还要确认初始化读取的是同一个版本，运行时再核对快照和布局。满足条件时用旧矩阵驱动影子计算，可以发现两次重读都看到的错误。[完整推导、四种编译方式和自适应回放](REGION_SHADOW.md)保留了一个行和完全相同的反例，以及将故障提前到快照之前后出现的无解时段。
+
 ### 什么时候可以省去 GEMM 上的 DMR
 
 **分开验证两个因素。** 固定反向切片、优化顺序和失配累计方法，交叉开关 `-atft-region-include-updates` 与 `-atft-region-skip-predicates`。前者让已校验的乘加也参与 DMR，后者去掉直接浮点分支检查。在上述三个定向扰动上，四个版本都能检出展开错误。只有保留分支检查时检出 ReLU 错误。只有复制乘加时 GEMM 同时引发两层报警。可见 ReLU 的检出收益来自比较检查。按写回划分的作用在于能单独决定是否复制乘加。

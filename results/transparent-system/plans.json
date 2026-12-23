@@ -1,0 +1,3520 @@
+{
+  "bench_pb_gemm": {
+    "entry": "bench_pb_gemm",
+    "backend": "adaptive",
+    "projection": true,
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "double",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      5,
+      6,
+      7
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      5,
+      6
+    ],
+    "outputs": [
+      7
+    ],
+    "intermediates": [],
+    "backup": [
+      5,
+      6,
+      7
+    ],
+    "events": [
+      7,
+      5,
+      6
+    ],
+    "shapes": {
+      "7": [
+        "p0",
+        "p1"
+      ],
+      "5": [
+        "p0",
+        "p2"
+      ],
+      "6": [
+        "p2",
+        "p1"
+      ]
+    },
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full",
+      "keep"
+    ],
+    "drops": [
+      7
+    ],
+    "local": [
+      "ATFT_ABFT_INSERTED,bench_pb_gemm,matrix-level,region-depth=1,nest-depth=3",
+      "ATFT_REGION,bench_pb_gemm,abft_updates=1,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1"
+    ],
+    "pruning": {
+      "model": "cell",
+      "policy": "both",
+      "single_line": true,
+      "eligible": [
+        7
+      ],
+      "trusted_operands": [
+        5,
+        6
+      ],
+      "blocked": [],
+      "written": [
+        7
+      ],
+      "parents": {
+        "7": [
+          5,
+          6
+        ],
+        "5": [],
+        "6": []
+      },
+      "evidence": {
+        "5": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "6": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "7": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        }
+      },
+      "reason": "",
+      "actions": [
+        [
+          "drop",
+          "7",
+          "atft_abft_post_gemm",
+          "covered"
+        ]
+      ]
+    },
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_gemm,10",
+        "ATFT_ADDR_DMR,bench_pb_gemm,19",
+        "ATFT_INT_RESIDUE,bench_pb_gemm,25",
+        "ATFT_CMP_TMR_SITES,18"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_gemm,10",
+        "ATFT_ADDR_DMR,bench_pb_gemm,19",
+        "ATFT_INT_RESIDUE,bench_pb_gemm,25",
+        "ATFT_CMP_TMR_SITES,18"
+      ]
+    ]
+  },
+  "bench_pb_2mm": {
+    "entry": "bench_pb_2mm",
+    "backend": "adaptive",
+    "projection": true,
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "int",
+      "double",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      7,
+      8,
+      9
+    ],
+    "outputs": [
+      10
+    ],
+    "intermediates": [
+      6
+    ],
+    "backup": [
+      7,
+      8,
+      9,
+      10
+    ],
+    "events": [
+      6,
+      10,
+      7,
+      8,
+      9
+    ],
+    "shapes": {
+      "6": [
+        "p0",
+        "p1"
+      ],
+      "7": [
+        "p0",
+        "p2"
+      ],
+      "8": [
+        "p2",
+        "p1"
+      ],
+      "10": [
+        "p0",
+        "p3"
+      ],
+      "9": [
+        "p1",
+        "p3"
+      ]
+    },
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full",
+      "keep"
+    ],
+    "drops": [
+      6,
+      10
+    ],
+    "local": [
+      "ATFT_ABFT_INSERTED,bench_pb_2mm,matrix-level,region-depth=1,nest-depth=3",
+      "ATFT_ABFT_INSERTED,bench_pb_2mm,matrix-level,region-depth=1,nest-depth=3",
+      "ATFT_REGION,bench_pb_2mm,abft_updates=2,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1"
+    ],
+    "pruning": {
+      "model": "cell",
+      "policy": "by_j",
+      "single_line": true,
+      "eligible": [
+        6,
+        10
+      ],
+      "trusted_operands": [
+        7,
+        8,
+        9
+      ],
+      "blocked": [],
+      "written": [
+        6,
+        10
+      ],
+      "parents": {
+        "6": [
+          7,
+          8
+        ],
+        "7": [],
+        "8": [],
+        "10": [
+          6,
+          9
+        ],
+        "9": []
+      },
+      "evidence": {
+        "6": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "10": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        }
+      },
+      "reason": "",
+      "compared_inputs": [
+        7,
+        8,
+        9
+      ],
+      "actions": [
+        [
+          "drop",
+          "6",
+          "atft_abft_check_matrix_const",
+          "covered"
+        ],
+        [
+          "drop",
+          "10",
+          "atft_abft_post_gemm",
+          "covered"
+        ]
+      ]
+    },
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [
+      7,
+      8,
+      9
+    ],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_2mm,8",
+        "ATFT_ADDR_DMR,bench_pb_2mm,15",
+        "ATFT_INT_RESIDUE,bench_pb_2mm,20",
+        "ATFT_CMP_TMR_SITES,16"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_2mm,8",
+        "ATFT_ADDR_DMR,bench_pb_2mm,15",
+        "ATFT_INT_RESIDUE,bench_pb_2mm,20",
+        "ATFT_CMP_TMR_SITES,16"
+      ]
+    ]
+  },
+  "bench_pb_atax": {
+    "entry": "bench_pb_atax",
+    "backend": "adaptive",
+    "projection": true,
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "types": [
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      2,
+      3
+    ],
+    "outputs": [
+      4,
+      5
+    ],
+    "intermediates": [],
+    "backup": [
+      2,
+      3
+    ],
+    "events": [
+      4,
+      5,
+      2,
+      3
+    ],
+    "shapes": {
+      "4": [
+        "p1"
+      ],
+      "5": [
+        "p0"
+      ],
+      "2": [
+        "p0",
+        "p1"
+      ],
+      "3": [
+        "p1"
+      ]
+    },
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_atax,6"
+    ],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "reason": "retain checks for multiple delivery buffers",
+      "actions": []
+    },
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_atax,6",
+        "ATFT_ADDR_DMR,bench_pb_atax,13",
+        "ATFT_INT_RESIDUE,bench_pb_atax,16",
+        "ATFT_CMP_TMR_SITES,9"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_atax,6",
+        "ATFT_ADDR_DMR,bench_pb_atax,13",
+        "ATFT_INT_RESIDUE,bench_pb_atax,16",
+        "ATFT_CMP_TMR_SITES,9"
+      ]
+    ]
+  },
+  "bench_pb_bicg": {
+    "entry": "bench_pb_bicg",
+    "backend": "adaptive",
+    "projection": true,
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "types": [
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      2,
+      5,
+      6
+    ],
+    "outputs": [
+      3,
+      4
+    ],
+    "intermediates": [],
+    "backup": [
+      2,
+      5,
+      6
+    ],
+    "events": [
+      3,
+      4,
+      2,
+      5,
+      6
+    ],
+    "shapes": {
+      "3": [
+        "p0"
+      ],
+      "4": [
+        "p1"
+      ],
+      "6": [
+        "p1"
+      ],
+      "2": [
+        "p1",
+        "p0"
+      ],
+      "5": [
+        "p0"
+      ]
+    },
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_bicg,4"
+    ],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "reason": "retain checks for multiple delivery buffers",
+      "actions": []
+    },
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_bicg,4",
+        "ATFT_ADDR_DMR,bench_pb_bicg,6",
+        "ATFT_INT_RESIDUE,bench_pb_bicg,8",
+        "ATFT_CMP_TMR_SITES,5"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_bicg,4",
+        "ATFT_ADDR_DMR,bench_pb_bicg,6",
+        "ATFT_INT_RESIDUE,bench_pb_bicg,8",
+        "ATFT_CMP_TMR_SITES,5"
+      ]
+    ]
+  },
+  "bench_pb_jacobi2d": {
+    "entry": "bench_pb_jacobi2d",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      2,
+      3
+    ],
+    "types": [
+      "",
+      "",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      2,
+      3
+    ],
+    "outputs": [
+      2,
+      3
+    ],
+    "intermediates": [],
+    "backup": [
+      2,
+      3
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_ABFT_INSERTED,bench_pb_jacobi2d,pingpong-stencil-2D(c0=2.000000e-01,c1=2.000000e-01),nest-depth=3"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_jacobi2d,20",
+        "ATFT_ADDR_DMR,bench_pb_jacobi2d,48",
+        "ATFT_INT_RESIDUE,bench_pb_jacobi2d,52",
+        "ATFT_CMP_TMR_SITES,11"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_jacobi2d,20",
+        "ATFT_ADDR_DMR,bench_pb_jacobi2d,48",
+        "ATFT_INT_RESIDUE,bench_pb_jacobi2d,52",
+        "ATFT_CMP_TMR_SITES,11"
+      ]
+    ]
+  },
+  "bench_pb_ludcmp": {
+    "entry": "bench_pb_ludcmp",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "types": [
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "outputs": [
+      1,
+      3,
+      4
+    ],
+    "intermediates": [],
+    "backup": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_ABFT_INSERTED,bench_pb_ludcmp,inverse-coupled-lu-solve,nest-depth=3"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_ludcmp,10",
+        "ATFT_ADDR_DMR,bench_pb_ludcmp,24",
+        "ATFT_INT_RESIDUE,bench_pb_ludcmp,28",
+        "ATFT_CMP_TMR_SITES,14"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_ludcmp,10",
+        "ATFT_ADDR_DMR,bench_pb_ludcmp,24",
+        "ATFT_INT_RESIDUE,bench_pb_ludcmp,28",
+        "ATFT_CMP_TMR_SITES,14"
+      ]
+    ]
+  },
+  "bench_pb_durbin": {
+    "entry": "bench_pb_durbin",
+    "backend": "effects",
+    "projection": false,
+    "signature": [
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      1,
+      2
+    ],
+    "types": [
+      "",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      1,
+      2
+    ],
+    "outputs": [
+      2
+    ],
+    "intermediates": [],
+    "backup": [
+      1,
+      2
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_durbin,14"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [
+      "stack"
+    ],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_durbin,14",
+        "ATFT_ADDR_DMR,bench_pb_durbin,10",
+        "ATFT_INT_RESIDUE,bench_pb_durbin,14",
+        "ATFT_CMP_TMR_SITES,7"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_durbin,14",
+        "ATFT_ADDR_DMR,bench_pb_durbin,10",
+        "ATFT_INT_RESIDUE,bench_pb_durbin,14",
+        "ATFT_CMP_TMR_SITES,7"
+      ]
+    ]
+  },
+  "bench_pb_deriche": {
+    "entry": "bench_pb_deriche",
+    "backend": "effects",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "outputs": [
+      4,
+      5,
+      6
+    ],
+    "intermediates": [],
+    "backup": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_deriche,50"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [
+      "exp",
+      "pow"
+    ],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_deriche,50",
+        "ATFT_ADDR_DMR,bench_pb_deriche,34",
+        "ATFT_INT_RESIDUE,bench_pb_deriche,42",
+        "ATFT_CMP_TMR_SITES,23"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_deriche,50",
+        "ATFT_ADDR_DMR,bench_pb_deriche,34",
+        "ATFT_INT_RESIDUE,bench_pb_deriche,42",
+        "ATFT_CMP_TMR_SITES,23"
+      ]
+    ]
+  },
+  "bench_pb_correlation": {
+    "entry": "bench_pb_correlation",
+    "backend": "effects",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "outputs": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "intermediates": [],
+    "backup": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_correlation,13"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [
+      "sqrt"
+    ],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_correlation,13",
+        "ATFT_ADDR_DMR,bench_pb_correlation,29",
+        "ATFT_INT_RESIDUE,bench_pb_correlation,37",
+        "ATFT_CMP_TMR_SITES,26"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_correlation,13",
+        "ATFT_ADDR_DMR,bench_pb_correlation,29",
+        "ATFT_INT_RESIDUE,bench_pb_correlation,37",
+        "ATFT_CMP_TMR_SITES,26"
+      ]
+    ]
+  },
+  "bench_pb_covariance": {
+    "entry": "bench_pb_covariance",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      3,
+      4,
+      5
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      3,
+      4,
+      5
+    ],
+    "outputs": [
+      3,
+      4,
+      5
+    ],
+    "intermediates": [],
+    "backup": [
+      3,
+      4,
+      5
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_covariance,10"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_covariance,10",
+        "ATFT_ADDR_DMR,bench_pb_covariance,24",
+        "ATFT_INT_RESIDUE,bench_pb_covariance,34",
+        "ATFT_CMP_TMR_SITES,19"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_covariance,10",
+        "ATFT_ADDR_DMR,bench_pb_covariance,24",
+        "ATFT_INT_RESIDUE,bench_pb_covariance,34",
+        "ATFT_CMP_TMR_SITES,19"
+      ]
+    ]
+  },
+  "bench_pb_gemver": {
+    "entry": "bench_pb_gemver",
+    "backend": "adaptive",
+    "projection": true,
+    "signature": [
+      "int",
+      "double",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64",
+      "f64",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      4,
+      5,
+      6,
+      7,
+      10,
+      11
+    ],
+    "outputs": [
+      8
+    ],
+    "intermediates": [
+      3,
+      9
+    ],
+    "backup": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "events": [
+      3,
+      9,
+      8,
+      4,
+      5,
+      6,
+      7,
+      10,
+      11
+    ],
+    "shapes": {
+      "3": [
+        "p0",
+        "p0"
+      ],
+      "4": [
+        "p0"
+      ],
+      "5": [
+        "p0"
+      ],
+      "6": [
+        "p0"
+      ],
+      "7": [
+        "p0"
+      ],
+      "9": [
+        "p0"
+      ],
+      "10": [
+        "p0"
+      ],
+      "11": [
+        "p0"
+      ],
+      "8": [
+        "p0"
+      ]
+    },
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_gemver,16"
+    ],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "evidence": {},
+      "reason": "requires a dense numeric matrix delivery",
+      "actions": []
+    },
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_gemver,16",
+        "ATFT_ADDR_DMR,bench_pb_gemver,31",
+        "ATFT_INT_RESIDUE,bench_pb_gemver,37",
+        "ATFT_CMP_TMR_SITES,14"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_gemver,16",
+        "ATFT_ADDR_DMR,bench_pb_gemver,31",
+        "ATFT_INT_RESIDUE,bench_pb_gemver,37",
+        "ATFT_CMP_TMR_SITES,14"
+      ]
+    ]
+  },
+  "bench_pb_gesummv": {
+    "entry": "bench_pb_gesummv",
+    "backend": "adaptive",
+    "projection": true,
+    "signature": [
+      "int",
+      "double",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      3,
+      4,
+      6
+    ],
+    "outputs": [
+      5,
+      7
+    ],
+    "intermediates": [],
+    "backup": [
+      3,
+      4,
+      6
+    ],
+    "events": [
+      5,
+      7,
+      3,
+      4,
+      6
+    ],
+    "shapes": {
+      "5": [
+        "p0"
+      ],
+      "7": [
+        "p0"
+      ],
+      "3": [
+        "p0",
+        "p0"
+      ],
+      "6": [
+        "p0"
+      ],
+      "4": [
+        "p0",
+        "p0"
+      ]
+    },
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_gesummv,7"
+    ],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "reason": "retain checks for multiple delivery buffers",
+      "actions": []
+    },
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_gesummv,7",
+        "ATFT_ADDR_DMR,bench_pb_gesummv,7",
+        "ATFT_INT_RESIDUE,bench_pb_gesummv,10",
+        "ATFT_CMP_TMR_SITES,3"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_gesummv,7",
+        "ATFT_ADDR_DMR,bench_pb_gesummv,7",
+        "ATFT_INT_RESIDUE,bench_pb_gesummv,10",
+        "ATFT_CMP_TMR_SITES,3"
+      ]
+    ]
+  },
+  "bench_pb_symm": {
+    "entry": "bench_pb_symm",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      4,
+      5,
+      6
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      4,
+      5,
+      6
+    ],
+    "outputs": [
+      4
+    ],
+    "intermediates": [],
+    "backup": [
+      4,
+      5,
+      6
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_symm,22"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_symm,22",
+        "ATFT_ADDR_DMR,bench_pb_symm,21",
+        "ATFT_INT_RESIDUE,bench_pb_symm,25",
+        "ATFT_CMP_TMR_SITES,10"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_symm,22",
+        "ATFT_ADDR_DMR,bench_pb_symm,21",
+        "ATFT_INT_RESIDUE,bench_pb_symm,25",
+        "ATFT_CMP_TMR_SITES,10"
+      ]
+    ]
+  },
+  "bench_pb_syr2k": {
+    "entry": "bench_pb_syr2k",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "double",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      4,
+      5,
+      6
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      4,
+      5,
+      6
+    ],
+    "outputs": [
+      4
+    ],
+    "intermediates": [],
+    "backup": [
+      4,
+      5,
+      6
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_ABFT_INSERTED,bench_pb_syr2k,bilinear-gen(terms=2,tri=1),nest-depth=3",
+      "ATFT_REGION,bench_pb_syr2k,abft_updates=1,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_syr2k,16",
+        "ATFT_ADDR_DMR,bench_pb_syr2k,26",
+        "ATFT_INT_RESIDUE,bench_pb_syr2k,32",
+        "ATFT_CMP_TMR_SITES,16"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_syr2k,16",
+        "ATFT_ADDR_DMR,bench_pb_syr2k,26",
+        "ATFT_INT_RESIDUE,bench_pb_syr2k,32",
+        "ATFT_CMP_TMR_SITES,16"
+      ]
+    ]
+  },
+  "bench_pb_syrk": {
+    "entry": "bench_pb_syrk",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "double",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      4,
+      5
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      4,
+      5
+    ],
+    "outputs": [
+      4
+    ],
+    "intermediates": [],
+    "backup": [
+      4,
+      5
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_ABFT_INSERTED,bench_pb_syrk,bilinear-gen(terms=1,tri=1),nest-depth=3",
+      "ATFT_REGION,bench_pb_syrk,abft_updates=1,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_syrk,10",
+        "ATFT_ADDR_DMR,bench_pb_syrk,19",
+        "ATFT_INT_RESIDUE,bench_pb_syrk,25",
+        "ATFT_CMP_TMR_SITES,16"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_syrk,10",
+        "ATFT_ADDR_DMR,bench_pb_syrk,19",
+        "ATFT_INT_RESIDUE,bench_pb_syrk,25",
+        "ATFT_CMP_TMR_SITES,16"
+      ]
+    ]
+  },
+  "bench_pb_trmm": {
+    "entry": "bench_pb_trmm",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      3,
+      4
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      3,
+      4
+    ],
+    "outputs": [
+      4
+    ],
+    "intermediates": [],
+    "backup": [
+      3,
+      4
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_ABFT_INSERTED,bench_pb_trmm,inplace-trmm,nest-depth=3"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_trmm,5",
+        "ATFT_ADDR_DMR,bench_pb_trmm,8",
+        "ATFT_INT_RESIDUE,bench_pb_trmm,12",
+        "ATFT_CMP_TMR_SITES,8"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_trmm,5",
+        "ATFT_ADDR_DMR,bench_pb_trmm,8",
+        "ATFT_INT_RESIDUE,bench_pb_trmm,12",
+        "ATFT_CMP_TMR_SITES,8"
+      ]
+    ]
+  },
+  "bench_pb_3mm": {
+    "entry": "bench_pb_3mm",
+    "backend": "adaptive",
+    "projection": true,
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      6,
+      7,
+      9,
+      10
+    ],
+    "outputs": [
+      11
+    ],
+    "intermediates": [
+      5,
+      8
+    ],
+    "backup": [
+      6,
+      7,
+      9,
+      10
+    ],
+    "events": [
+      5,
+      8,
+      11,
+      6,
+      7,
+      9,
+      10
+    ],
+    "shapes": {
+      "5": [
+        "p0",
+        "p1"
+      ],
+      "6": [
+        "p0",
+        "p2"
+      ],
+      "7": [
+        "p2",
+        "p1"
+      ],
+      "8": [
+        "p1",
+        "p3"
+      ],
+      "9": [
+        "p1",
+        "p4"
+      ],
+      "10": [
+        "p4",
+        "p3"
+      ],
+      "11": [
+        "p0",
+        "p3"
+      ]
+    },
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full",
+      "keep"
+    ],
+    "drops": [
+      5,
+      8,
+      11
+    ],
+    "local": [
+      "ATFT_ABFT_INSERTED,bench_pb_3mm,matrix-level,region-depth=1,nest-depth=3",
+      "ATFT_ABFT_INSERTED,bench_pb_3mm,matrix-level,region-depth=1,nest-depth=3",
+      "ATFT_ABFT_INSERTED,bench_pb_3mm,matrix-level,region-depth=1,nest-depth=3",
+      "ATFT_REGION,bench_pb_3mm,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+    ],
+    "pruning": {
+      "model": "cell",
+      "policy": "both",
+      "single_line": true,
+      "eligible": [
+        5,
+        8,
+        11
+      ],
+      "trusted_operands": [
+        6,
+        7,
+        9,
+        10
+      ],
+      "blocked": [],
+      "written": [
+        5,
+        8,
+        11
+      ],
+      "parents": {
+        "5": [
+          6,
+          7
+        ],
+        "6": [],
+        "7": [],
+        "8": [
+          9,
+          10
+        ],
+        "9": [],
+        "10": [],
+        "11": [
+          5,
+          8
+        ]
+      },
+      "evidence": {
+        "5": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "8": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "11": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        }
+      },
+      "reason": "",
+      "compared_inputs": [
+        6,
+        7,
+        9,
+        10
+      ],
+      "actions": [
+        [
+          "drop",
+          "5",
+          "atft_abft_check_matrix_const",
+          "covered"
+        ],
+        [
+          "drop",
+          "8",
+          "atft_abft_check_matrix_const",
+          "covered"
+        ],
+        [
+          "drop",
+          "11",
+          "atft_abft_check_matrix_const",
+          "covered"
+        ]
+      ]
+    },
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [
+      6,
+      7,
+      9,
+      10
+    ],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_3mm,6",
+        "ATFT_ADDR_DMR,bench_pb_3mm,18",
+        "ATFT_INT_RESIDUE,bench_pb_3mm,21",
+        "ATFT_CMP_TMR_SITES,16"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_3mm,6",
+        "ATFT_ADDR_DMR,bench_pb_3mm,18",
+        "ATFT_INT_RESIDUE,bench_pb_3mm,21",
+        "ATFT_CMP_TMR_SITES,16"
+      ]
+    ]
+  },
+  "bench_pb_doitgen": {
+    "entry": "bench_pb_doitgen",
+    "backend": "effects",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      3,
+      4,
+      5
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      3,
+      4,
+      5
+    ],
+    "outputs": [
+      3,
+      5
+    ],
+    "intermediates": [],
+    "backup": [
+      3,
+      4,
+      5
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "full"
+    ],
+    "drops": [],
+    "local": [],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_doitgen,2",
+        "ATFT_DMR_GENERIC,kernel_doitgen,2",
+        "ATFT_ADDR_DMR,bench_pb_doitgen,10",
+        "ATFT_ADDR_DMR,kernel_doitgen,10",
+        "ATFT_INT_RESIDUE,bench_pb_doitgen,13",
+        "ATFT_INT_RESIDUE,kernel_doitgen,13",
+        "ATFT_CMP_TMR_SITES,20"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_doitgen,2",
+        "ATFT_DMR_GENERIC,kernel_doitgen,2",
+        "ATFT_ADDR_DMR,bench_pb_doitgen,10",
+        "ATFT_ADDR_DMR,kernel_doitgen,10",
+        "ATFT_INT_RESIDUE,bench_pb_doitgen,13",
+        "ATFT_INT_RESIDUE,kernel_doitgen,13",
+        "ATFT_CMP_TMR_SITES,20"
+      ]
+    ]
+  },
+  "bench_pb_mvt": {
+    "entry": "bench_pb_mvt",
+    "backend": "adaptive",
+    "projection": true,
+    "signature": [
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "types": [
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      3,
+      4,
+      5
+    ],
+    "outputs": [
+      1,
+      2
+    ],
+    "intermediates": [],
+    "backup": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "events": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "shapes": {
+      "1": [
+        "p0"
+      ],
+      "5": [
+        "p0",
+        "p0"
+      ],
+      "3": [
+        "p0"
+      ],
+      "2": [
+        "p0"
+      ],
+      "4": [
+        "p0"
+      ]
+    },
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_mvt,4"
+    ],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "reason": "retain checks for multiple delivery buffers",
+      "actions": []
+    },
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_mvt,4",
+        "ATFT_ADDR_DMR,bench_pb_mvt,8",
+        "ATFT_INT_RESIDUE,bench_pb_mvt,10",
+        "ATFT_CMP_TMR_SITES,5"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_mvt,4",
+        "ATFT_ADDR_DMR,bench_pb_mvt,8",
+        "ATFT_INT_RESIDUE,bench_pb_mvt,10",
+        "ATFT_CMP_TMR_SITES,5"
+      ]
+    ]
+  },
+  "bench_pb_cholesky": {
+    "entry": "bench_pb_cholesky",
+    "backend": "effects",
+    "projection": false,
+    "signature": [
+      "int",
+      "ptr"
+    ],
+    "slots": [
+      1
+    ],
+    "types": [
+      "",
+      "f64"
+    ],
+    "inputs": [
+      1
+    ],
+    "outputs": [
+      1
+    ],
+    "intermediates": [],
+    "backup": [
+      1
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_ABFT_INSERTED,bench_pb_cholesky,inverse-factorization-cholesky,nest-depth=3"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [
+      "sqrt"
+    ],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_cholesky,5",
+        "ATFT_ADDR_DMR,bench_pb_cholesky,13",
+        "ATFT_INT_RESIDUE,bench_pb_cholesky,16",
+        "ATFT_CMP_TMR_SITES,7"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_cholesky,5",
+        "ATFT_ADDR_DMR,bench_pb_cholesky,13",
+        "ATFT_INT_RESIDUE,bench_pb_cholesky,16",
+        "ATFT_CMP_TMR_SITES,7"
+      ]
+    ]
+  },
+  "bench_pb_gramschmidt": {
+    "entry": "bench_pb_gramschmidt",
+    "backend": "effects",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      2,
+      3,
+      4
+    ],
+    "types": [
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      2,
+      3,
+      4
+    ],
+    "outputs": [
+      2,
+      3,
+      4
+    ],
+    "intermediates": [],
+    "backup": [
+      2,
+      3,
+      4
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_gramschmidt,8"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [
+      "sqrt"
+    ],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_gramschmidt,8",
+        "ATFT_ADDR_DMR,bench_pb_gramschmidt,25",
+        "ATFT_INT_RESIDUE,bench_pb_gramschmidt,28",
+        "ATFT_CMP_TMR_SITES,16"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_gramschmidt,8",
+        "ATFT_ADDR_DMR,bench_pb_gramschmidt,25",
+        "ATFT_INT_RESIDUE,bench_pb_gramschmidt,28",
+        "ATFT_CMP_TMR_SITES,16"
+      ]
+    ]
+  },
+  "bench_pb_lu": {
+    "entry": "bench_pb_lu",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "ptr"
+    ],
+    "slots": [
+      1
+    ],
+    "types": [
+      "",
+      "f64"
+    ],
+    "inputs": [
+      1
+    ],
+    "outputs": [
+      1
+    ],
+    "intermediates": [],
+    "backup": [
+      1
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_ABFT_INSERTED,bench_pb_lu,inverse-factorization-lu,nest-depth=3"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_lu,5",
+        "ATFT_ADDR_DMR,bench_pb_lu,13",
+        "ATFT_INT_RESIDUE,bench_pb_lu,16",
+        "ATFT_CMP_TMR_SITES,8"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_lu,5",
+        "ATFT_ADDR_DMR,bench_pb_lu,13",
+        "ATFT_INT_RESIDUE,bench_pb_lu,16",
+        "ATFT_CMP_TMR_SITES,8"
+      ]
+    ]
+  },
+  "bench_pb_trisolv": {
+    "entry": "bench_pb_trisolv",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      1,
+      2,
+      3
+    ],
+    "types": [
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      1,
+      2,
+      3
+    ],
+    "outputs": [
+      2
+    ],
+    "intermediates": [],
+    "backup": [
+      1,
+      2,
+      3
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_trisolv,3"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_trisolv,3",
+        "ATFT_ADDR_DMR,bench_pb_trisolv,7",
+        "ATFT_INT_RESIDUE,bench_pb_trisolv,10",
+        "ATFT_CMP_TMR_SITES,4"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_trisolv,3",
+        "ATFT_ADDR_DMR,bench_pb_trisolv,7",
+        "ATFT_INT_RESIDUE,bench_pb_trisolv,10",
+        "ATFT_CMP_TMR_SITES,4"
+      ]
+    ]
+  },
+  "bench_pb_adi": {
+    "entry": "bench_pb_adi",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "types": [
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "outputs": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "intermediates": [],
+    "backup": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_adi,64"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_adi,64",
+        "ATFT_ADDR_DMR,bench_pb_adi,60",
+        "ATFT_INT_RESIDUE,bench_pb_adi,72",
+        "ATFT_CMP_TMR_SITES,11"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_adi,64",
+        "ATFT_ADDR_DMR,bench_pb_adi,60",
+        "ATFT_INT_RESIDUE,bench_pb_adi,72",
+        "ATFT_CMP_TMR_SITES,11"
+      ]
+    ]
+  },
+  "bench_pb_fdtd2d": {
+    "entry": "bench_pb_fdtd2d",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "outputs": [
+      3,
+      4,
+      5
+    ],
+    "intermediates": [],
+    "backup": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_fdtd2d,22"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_fdtd2d,22",
+        "ATFT_ADDR_DMR,bench_pb_fdtd2d,54",
+        "ATFT_INT_RESIDUE,bench_pb_fdtd2d,61",
+        "ATFT_CMP_TMR_SITES,24"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_fdtd2d,22",
+        "ATFT_ADDR_DMR,bench_pb_fdtd2d,54",
+        "ATFT_INT_RESIDUE,bench_pb_fdtd2d,61",
+        "ATFT_CMP_TMR_SITES,24"
+      ]
+    ]
+  },
+  "bench_pb_heat3d": {
+    "entry": "bench_pb_heat3d",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      2,
+      3
+    ],
+    "types": [
+      "",
+      "",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      2,
+      3
+    ],
+    "outputs": [
+      2,
+      3
+    ],
+    "intermediates": [],
+    "backup": [
+      2,
+      3
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_ABFT_INSERTED,bench_pb_heat3d,pingpong-stencil-3D(c0=2.500000e-01,c1=1.250000e-01),nest-depth=4"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_heat3d,52",
+        "ATFT_ADDR_DMR,bench_pb_heat3d,76",
+        "ATFT_INT_RESIDUE,bench_pb_heat3d,80",
+        "ATFT_CMP_TMR_SITES,14"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_heat3d,52",
+        "ATFT_ADDR_DMR,bench_pb_heat3d,76",
+        "ATFT_INT_RESIDUE,bench_pb_heat3d,80",
+        "ATFT_CMP_TMR_SITES,14"
+      ]
+    ]
+  },
+  "bench_pb_jacobi1d": {
+    "entry": "bench_pb_jacobi1d",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      2,
+      3
+    ],
+    "types": [
+      "",
+      "",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      2,
+      3
+    ],
+    "outputs": [
+      2,
+      3
+    ],
+    "intermediates": [],
+    "backup": [
+      2,
+      3
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_ABFT_INSERTED,bench_pb_jacobi1d,pingpong-stencil-1D(c0=3.333300e-01,c1=3.333300e-01),nest-depth=2"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_jacobi1d,12",
+        "ATFT_ADDR_DMR,bench_pb_jacobi1d,20",
+        "ATFT_INT_RESIDUE,bench_pb_jacobi1d,24",
+        "ATFT_CMP_TMR_SITES,9"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_jacobi1d,12",
+        "ATFT_ADDR_DMR,bench_pb_jacobi1d,20",
+        "ATFT_INT_RESIDUE,bench_pb_jacobi1d,24",
+        "ATFT_CMP_TMR_SITES,9"
+      ]
+    ]
+  },
+  "bench_pb_seidel2d": {
+    "entry": "bench_pb_seidel2d",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "ptr"
+    ],
+    "slots": [
+      2
+    ],
+    "types": [
+      "",
+      "",
+      "f64"
+    ],
+    "inputs": [
+      2
+    ],
+    "outputs": [
+      2
+    ],
+    "intermediates": [],
+    "backup": [
+      2
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,bench_pb_seidel2d,9"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_pb_seidel2d,9",
+        "ATFT_ADDR_DMR,bench_pb_seidel2d,11",
+        "ATFT_INT_RESIDUE,bench_pb_seidel2d,12",
+        "ATFT_CMP_TMR_SITES,3"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_pb_seidel2d,9",
+        "ATFT_ADDR_DMR,bench_pb_seidel2d,11",
+        "ATFT_INT_RESIDUE,bench_pb_seidel2d,12",
+        "ATFT_CMP_TMR_SITES,3"
+      ]
+    ]
+  },
+  "bench_pb_floyd_warshall": {
+    "entry": "bench_pb_floyd_warshall",
+    "backend": "effects",
+    "projection": false,
+    "signature": [
+      "int",
+      "ptr"
+    ],
+    "slots": [
+      1
+    ],
+    "types": [
+      "",
+      "i32"
+    ],
+    "inputs": [],
+    "outputs": [
+      1
+    ],
+    "intermediates": [],
+    "backup": [
+      1
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "full"
+    ],
+    "drops": [],
+    "local": [],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_ADDR_DMR,bench_pb_floyd_warshall,15",
+        "ATFT_INT_RESIDUE,bench_pb_floyd_warshall,16",
+        "ATFT_CMP_TMR_SITES,11"
+      ],
+      [
+        "ATFT_ADDR_DMR,bench_pb_floyd_warshall,15",
+        "ATFT_INT_RESIDUE,bench_pb_floyd_warshall,16",
+        "ATFT_CMP_TMR_SITES,11"
+      ]
+    ]
+  },
+  "bench_pb_nussinov": {
+    "entry": "bench_pb_nussinov",
+    "backend": "effects",
+    "projection": false,
+    "signature": [
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      1,
+      2
+    ],
+    "types": [
+      "",
+      "i8",
+      "i32"
+    ],
+    "inputs": [
+      1
+    ],
+    "outputs": [
+      2
+    ],
+    "intermediates": [],
+    "backup": [
+      1,
+      2
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "full"
+    ],
+    "drops": [],
+    "local": [],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_ADDR_DMR,bench_pb_nussinov,15",
+        "ATFT_INT_RESIDUE,bench_pb_nussinov,21",
+        "ATFT_CMP_TMR_SITES,8"
+      ],
+      [
+        "ATFT_ADDR_DMR,bench_pb_nussinov,15",
+        "ATFT_INT_RESIDUE,bench_pb_nussinov,21",
+        "ATFT_CMP_TMR_SITES,8"
+      ]
+    ]
+  },
+  "r8mat_mm": {
+    "entry": "r8mat_mm",
+    "backend": "effects",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      3,
+      4,
+      5
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      3,
+      4,
+      5
+    ],
+    "outputs": [
+      5
+    ],
+    "intermediates": [],
+    "backup": [
+      3,
+      4,
+      5
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_ABFT_INSERTED,r8mat_mm,bilinear-gen(terms=1,tri=0),nest-depth=3",
+      "ATFT_REGION,r8mat_mm,abft_updates=1,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [
+      "heap"
+    ],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_selected,2",
+        "ATFT_ADDR_DMR,bench_selected,6",
+        "ATFT_ADDR_DMR,r8mat_copy,4",
+        "ATFT_INT_RESIDUE,bench_selected,7",
+        "ATFT_INT_RESIDUE,r8mat_copy,4",
+        "ATFT_CMP_TMR_SITES,16"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_selected,2",
+        "ATFT_ADDR_DMR,bench_selected,6",
+        "ATFT_ADDR_DMR,r8mat_copy,4",
+        "ATFT_INT_RESIDUE,bench_selected,7",
+        "ATFT_INT_RESIDUE,r8mat_copy,4",
+        "ATFT_CMP_TMR_SITES,16"
+      ]
+    ]
+  },
+  "r8mat_mtm": {
+    "entry": "r8mat_mtm",
+    "backend": "adaptive",
+    "projection": true,
+    "signature": [
+      "int",
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      3,
+      4,
+      5
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      3,
+      4
+    ],
+    "outputs": [
+      5
+    ],
+    "intermediates": [],
+    "backup": [
+      3,
+      4
+    ],
+    "events": [
+      5,
+      3,
+      4
+    ],
+    "shapes": {
+      "5": [
+        "p2",
+        "p0"
+      ],
+      "3": [
+        "p0",
+        "p1"
+      ],
+      "4": [
+        "p2",
+        "p1"
+      ]
+    },
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full",
+      "keep"
+    ],
+    "drops": [
+      5
+    ],
+    "local": [
+      "ATFT_ABFT_INSERTED,r8mat_mtm,bilinear-gen(terms=1,tri=0),nest-depth=3",
+      "ATFT_REGION,r8mat_mtm,abft_updates=1,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+    ],
+    "pruning": {
+      "model": "cell",
+      "policy": "both",
+      "single_line": true,
+      "eligible": [
+        5
+      ],
+      "trusted_operands": [
+        3,
+        4
+      ],
+      "blocked": [],
+      "written": [
+        5
+      ],
+      "parents": {
+        "5": [
+          3,
+          4
+        ],
+        "3": [],
+        "4": []
+      },
+      "evidence": {
+        "3": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "4": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "5": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        }
+      },
+      "reason": "",
+      "actions": [
+        [
+          "drop",
+          "5",
+          "atft_abft_post_bilinear_gen",
+          "covered"
+        ]
+      ]
+    },
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_selected,2",
+        "ATFT_ADDR_DMR,bench_selected,4",
+        "ATFT_INT_RESIDUE,bench_selected,5",
+        "ATFT_CMP_TMR_SITES,9"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_selected,2",
+        "ATFT_ADDR_DMR,bench_selected,4",
+        "ATFT_INT_RESIDUE,bench_selected,5",
+        "ATFT_CMP_TMR_SITES,9"
+      ]
+    ]
+  },
+  "r8mat_mv": {
+    "entry": "r8mat_mv",
+    "backend": "effects",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      2,
+      3,
+      4
+    ],
+    "types": [
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      2,
+      3,
+      4
+    ],
+    "outputs": [
+      4
+    ],
+    "intermediates": [],
+    "backup": [
+      2,
+      3,
+      4
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,r8mat_mv,2"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [
+      "heap"
+    ],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_selected,2",
+        "ATFT_ADDR_DMR,bench_selected,3",
+        "ATFT_INT_RESIDUE,bench_selected,4",
+        "ATFT_CMP_TMR_SITES,4"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_selected,2",
+        "ATFT_ADDR_DMR,bench_selected,3",
+        "ATFT_INT_RESIDUE,bench_selected,4",
+        "ATFT_CMP_TMR_SITES,4"
+      ]
+    ]
+  },
+  "r8mat_mtv": {
+    "entry": "r8mat_mtv",
+    "backend": "effects",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      2,
+      3,
+      4
+    ],
+    "types": [
+      "",
+      "",
+      "f64",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      2,
+      3,
+      4
+    ],
+    "outputs": [
+      4
+    ],
+    "intermediates": [],
+    "backup": [
+      2,
+      3,
+      4
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,r8mat_mtv,2"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [
+      "heap"
+    ],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_selected,2",
+        "ATFT_ADDR_DMR,bench_selected,3",
+        "ATFT_ADDR_DMR,r8vec_copy,4",
+        "ATFT_INT_RESIDUE,bench_selected,4",
+        "ATFT_INT_RESIDUE,r8vec_copy,4",
+        "ATFT_CMP_TMR_SITES,8"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_selected,2",
+        "ATFT_ADDR_DMR,bench_selected,3",
+        "ATFT_ADDR_DMR,r8vec_copy,4",
+        "ATFT_INT_RESIDUE,bench_selected,4",
+        "ATFT_INT_RESIDUE,r8vec_copy,4",
+        "ATFT_CMP_TMR_SITES,8"
+      ]
+    ]
+  },
+  "r8mat_add": {
+    "entry": "r8mat_add",
+    "backend": "region",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "double",
+      "ptr",
+      "double",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      3,
+      5,
+      6
+    ],
+    "types": [
+      "",
+      "",
+      "",
+      "f64",
+      "",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      3,
+      5,
+      6
+    ],
+    "outputs": [
+      6
+    ],
+    "intermediates": [],
+    "backup": [
+      3,
+      5,
+      6
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,r8mat_add,6"
+    ],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_selected,6",
+        "ATFT_ADDR_DMR,bench_selected,6",
+        "ATFT_INT_RESIDUE,bench_selected,8",
+        "ATFT_CMP_TMR_SITES,5"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_selected,6",
+        "ATFT_ADDR_DMR,bench_selected,6",
+        "ATFT_INT_RESIDUE,bench_selected,8",
+        "ATFT_CMP_TMR_SITES,5"
+      ]
+    ]
+  },
+  "r8mat_copy": {
+    "entry": "r8mat_copy",
+    "backend": "dual",
+    "projection": false,
+    "signature": [
+      "int",
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      2,
+      3
+    ],
+    "types": [
+      "",
+      "",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      2,
+      3
+    ],
+    "outputs": [
+      3
+    ],
+    "intermediates": [],
+    "backup": [
+      2,
+      3
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "full"
+    ],
+    "drops": [],
+    "local": [],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_ADDR_DMR,bench_selected,4",
+        "ATFT_INT_RESIDUE,bench_selected,4",
+        "ATFT_CMP_TMR_SITES,6"
+      ],
+      [
+        "ATFT_ADDR_DMR,bench_selected,4",
+        "ATFT_INT_RESIDUE,bench_selected,4",
+        "ATFT_CMP_TMR_SITES,6"
+      ]
+    ]
+  },
+  "r8mat_diag_get_vector": {
+    "entry": "r8mat_diag_get_vector",
+    "backend": "dual",
+    "projection": false,
+    "signature": [
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      1,
+      2
+    ],
+    "types": [
+      "",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      1,
+      2
+    ],
+    "outputs": [
+      2
+    ],
+    "intermediates": [],
+    "backup": [
+      1,
+      2
+    ],
+    "events": [],
+    "shapes": {},
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "full"
+    ],
+    "drops": [],
+    "local": [],
+    "pruning": {},
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_ADDR_DMR,bench_selected,5",
+        "ATFT_INT_RESIDUE,bench_selected,5",
+        "ATFT_CMP_TMR_SITES,10"
+      ],
+      [
+        "ATFT_ADDR_DMR,bench_selected,5",
+        "ATFT_INT_RESIDUE,bench_selected,5",
+        "ATFT_CMP_TMR_SITES,10"
+      ]
+    ]
+  },
+  "r8vec_copy": {
+    "entry": "r8vec_copy",
+    "backend": "projection",
+    "projection": true,
+    "signature": [
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      1,
+      2
+    ],
+    "types": [
+      "",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      1
+    ],
+    "outputs": [
+      2
+    ],
+    "intermediates": [],
+    "backup": [
+      1
+    ],
+    "events": [
+      2,
+      1
+    ],
+    "shapes": {
+      "2": [
+        "p0"
+      ],
+      "1": [
+        "p0"
+      ]
+    },
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "full"
+    ],
+    "drops": [],
+    "local": [],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "evidence": {},
+      "reason": "requires a dense numeric matrix delivery",
+      "actions": []
+    },
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_ADDR_DMR,bench_selected,4",
+        "ATFT_INT_RESIDUE,bench_selected,4",
+        "ATFT_CMP_TMR_SITES,4"
+      ],
+      [
+        "ATFT_ADDR_DMR,bench_selected,4",
+        "ATFT_INT_RESIDUE,bench_selected,4",
+        "ATFT_CMP_TMR_SITES,4"
+      ]
+    ]
+  },
+  "r8vec_add": {
+    "entry": "r8vec_add",
+    "backend": "adaptive",
+    "projection": true,
+    "signature": [
+      "int",
+      "ptr",
+      "ptr"
+    ],
+    "slots": [
+      1,
+      2
+    ],
+    "types": [
+      "",
+      "f64",
+      "f64"
+    ],
+    "inputs": [
+      1
+    ],
+    "outputs": [
+      2
+    ],
+    "intermediates": [],
+    "backup": [
+      1,
+      2
+    ],
+    "events": [
+      2,
+      1
+    ],
+    "shapes": {
+      "2": [
+        "p0"
+      ],
+      "1": [
+        "p0"
+      ]
+    },
+    "arms": [
+      "native",
+      "dual",
+      "midterm",
+      "local",
+      "full"
+    ],
+    "drops": [],
+    "local": [
+      "ATFT_DMR_GENERIC,r8vec_add,2"
+    ],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "evidence": {},
+      "reason": "requires a dense numeric matrix delivery",
+      "actions": []
+    },
+    "policy": {
+      "tolerance": 0.001,
+      "sources": "all_inputs",
+      "local_model": "cell"
+    },
+    "compared": [],
+    "scratch": [],
+    "math": [],
+    "midterm": [
+      [
+        "ATFT_DMR_GENERIC,bench_selected,2",
+        "ATFT_ADDR_DMR,bench_selected,6",
+        "ATFT_INT_RESIDUE,bench_selected,8",
+        "ATFT_CMP_TMR_SITES,5"
+      ],
+      [
+        "ATFT_DMR_GENERIC,bench_selected,2",
+        "ATFT_ADDR_DMR,bench_selected,6",
+        "ATFT_INT_RESIDUE,bench_selected,8",
+        "ATFT_CMP_TMR_SITES,5"
+      ]
+    ]
+  }
+}

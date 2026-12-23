@@ -1,0 +1,77 @@
+cohort,entry,original_static,all_inputs_static,backend,outputs,policies,inputs,intermediates,trusted,reason
+polybench,bench_pb_gemm,"no completed intermediate buffer, specify read-only --input",accepted,adaptive,C,both,A B,,,
+polybench,bench_pb_2mm,accepted,no separable matrix check,adaptive,D,by_j,A B C,tmp,,
+polybench,bench_pb_atax,unsupported: expected one delivered buffer,accepted,adaptive,y tmp,per_element per_element,A x,,,
+polybench,bench_pb_bicg,unsupported: expected one delivered buffer,accepted,adaptive,s q,per_element per_element,A p r,,,
+polybench,bench_pb_jacobi2d,unsupported: expected one delivered buffer,no completed producer or separate read-only source,reject,,,,,,no completed producer or separate read-only source
+polybench,bench_pb_ludcmp,unsupported: unsupported expression,unsupported: unsupported expression,reject,,,,,,unsupported: unsupported expression
+polybench,bench_pb_durbin,unsupported: memory effect between stages,unsupported: memory effect between stages,reject,,,,,,unsupported: memory effect between stages
+polybench,bench_pb_deriche,unsupported: memory effect between stages,unsupported: memory effect between stages,reject,,,,,,unsupported: memory effect between stages
+polybench,bench_pb_correlation,unsupported: opaque operation inside stage,unsupported: opaque operation inside stage,reject,,,,,,unsupported: opaque operation inside stage
+polybench,bench_pb_covariance,incomplete producer,incomplete producer,reject,,,,,,incomplete producer
+polybench,bench_pb_gemver,accepted,accepted,adaptive,w,per_element,u1 v1 u2 v2 y z,A x,,
+polybench,bench_pb_gesummv,unsupported: expected one delivered buffer,accepted,adaptive,tmp y,per_element per_element,A B x,,,
+polybench,bench_pb_symm,unsupported: unsupported expression,unsupported: unsupported expression,reject,,,,,,unsupported: unsupported expression
+polybench,bench_pb_syr2k,"no completed intermediate buffer, specify read-only --input",not a rectangular full domain,reject,,,,,,not a rectangular full domain
+polybench,bench_pb_syrk,"no completed intermediate buffer, specify read-only --input",not a rectangular full domain,reject,,,,,,not a rectangular full domain
+polybench,bench_pb_trmm,"no completed intermediate buffer, specify read-only --input",not a rectangular full domain,reject,,,,,,not a rectangular full domain
+polybench,bench_pb_3mm,accepted,no separable matrix check,adaptive,G,both,A B C D,E F,,
+polybench,bench_pb_doitgen,unsupported: memory effect between stages,unsupported: memory effect between stages,reject,,,,,,unsupported: memory effect between stages
+polybench,bench_pb_mvt,unsupported: expected one delivered buffer,accepted,adaptive,x1 x2,per_element per_element,y1 y2 A,,,
+polybench,bench_pb_cholesky,unsupported: opaque operation inside stage,unsupported: opaque operation inside stage,reject,,,,,,unsupported: opaque operation inside stage
+polybench,bench_pb_gramschmidt,unsupported: opaque operation inside stage,unsupported: opaque operation inside stage,reject,,,,,,unsupported: opaque operation inside stage
+polybench,bench_pb_lu,"no completed intermediate buffer, specify read-only --input",no completed producer or separate read-only source,reject,,,,,,no completed producer or separate read-only source
+polybench,bench_pb_trisolv,"no completed intermediate buffer, specify read-only --input",not a rectangular full domain,reject,,,,,,not a rectangular full domain
+polybench,bench_pb_adi,unsupported: expected one delivered buffer,unsupported: expected one delivered buffer,reject,,,,,,unsupported: expected one delivered buffer
+polybench,bench_pb_fdtd2d,unsupported: expected one delivered buffer,unresolved inter-statement recurrence,reject,,,,,,unresolved inter-statement recurrence
+polybench,bench_pb_heat3d,unsupported: expected one delivered buffer,unsupported: expected one delivered buffer,reject,,,,,,unsupported: expected one delivered buffer
+polybench,bench_pb_jacobi1d,unsupported: expected one delivered buffer,no completed producer or separate read-only source,reject,,,,,,no completed producer or separate read-only source
+polybench,bench_pb_seidel2d,"no completed intermediate buffer, specify read-only --input",no completed producer or separate read-only source,reject,,,,,,no completed producer or separate read-only source
+polybench,bench_pb_floyd_warshall,unsupported: non-simple store,unsupported: non-simple store,reject,,,,,,unsupported: non-simple store
+polybench,bench_pb_nussinov,unsupported: non-simple store,unsupported: non-simple store,reject,,,,,,unsupported: non-simple store
+external,r8mat_mm,unsupported: memory effect between stages,unsupported: memory effect between stages,reject,,,,,,unsupported: memory effect between stages
+external,r8mat_mtm,"no completed intermediate buffer, specify read-only --input",accepted,adaptive,c,both,a b,,,
+external,r8mat_mv,unsupported: memory effect between stages,unsupported: memory effect between stages,reject,,,,,,unsupported: memory effect between stages
+external,r8mat_mtv,unsupported: memory effect between stages,unsupported: memory effect between stages,reject,,,,,,unsupported: memory effect between stages
+external,r8mat_add,"no completed intermediate buffer, specify read-only --input",no separable matrix check,reject,,,,,,no separable matrix check
+external,r8mat_copy,"no completed intermediate buffer, specify read-only --input",no separable matrix check,reject,,,,,,no separable matrix check
+external,r8mat_diag_get_vector,"no completed intermediate buffer, specify read-only --input",offset or diagonal,reject,,,,,,offset or diagonal
+external,r8mat_minvm,unsupported: memory effect between stages,unsupported: memory effect between stages,reject,,,,,,unsupported: memory effect between stages
+external,r8vec_copy,"no completed intermediate buffer, specify read-only --input",accepted,projection,a2,one,a1,,,
+external,r8vec_add,"no completed intermediate buffer, specify read-only --input",accepted,adaptive,a2,one,a1,,,
+formula,covariance_flat,accepted,no separable matrix check,adaptive,Y,by_j,A P,T,,
+formula,covariance_interchange,accepted,no separable matrix check,adaptive,Y,by_j,A P,T,,
+formula,covariance_split,accepted,no separable matrix check,adaptive,Y,by_j,A P,T,,
+formula,covariance_reorder,accepted,no separable matrix check,adaptive,Y,by_j,A P,T,,
+formula,covariance_vla,accepted,no separable matrix check,adaptive,Y,by_j,A P,T,,
+formula,covariance_tiled,unsupported: non-unit step,unsupported: non-unit step,reject,,,,,,unsupported: non-unit step
+formula,normal_flat,accepted,no separable matrix check,adaptive,Y,by_i,A X,T,,
+formula,normal_interchange,accepted,no separable matrix check,adaptive,Y,by_i,A X,T,,
+formula,normal_split,accepted,no separable matrix check,adaptive,Y,by_i,A X,T,,
+formula,normal_reorder,accepted,no separable matrix check,adaptive,Y,by_i,A X,T,,
+formula,normal_vla,accepted,no separable matrix check,adaptive,Y,by_i,A X,T,,
+formula,normal_tiled,unsupported: non-unit step,unsupported: non-unit step,reject,,,,,,unsupported: non-unit step
+formula,right_chain_flat,accepted,no separable matrix check,adaptive,Y,by_i,A B C D,P Q,,
+formula,right_chain_interchange,accepted,no separable matrix check,adaptive,Y,by_i,A B C D,P Q,,
+formula,right_chain_split,accepted,no separable matrix check,adaptive,Y,by_i,A B C D,P Q,,
+formula,right_chain_reorder,accepted,no separable matrix check,adaptive,Y,by_i,A B C D,P Q,,
+formula,right_chain_vla,accepted,no separable matrix check,adaptive,Y,by_i,A B C D,P Q,,
+formula,right_chain_tiled,unsupported: non-unit step,unsupported: non-unit step,reject,,,,,,unsupported: non-unit step
+formula,fork_flat,accepted,no separable matrix check,adaptive,Y,both,A B C D V,T E F,,
+formula,fork_interchange,accepted,no separable matrix check,adaptive,Y,both,A B C D V,T E F,,
+formula,fork_split,accepted,no separable matrix check,adaptive,Y,both,A B C D V,T E F,,
+formula,fork_reorder,accepted,no separable matrix check,adaptive,Y,both,A B C D V,T E F,,
+formula,fork_vla,accepted,no separable matrix check,adaptive,Y,both,A B C D V,T E F,,
+formula,fork_tiled,unsupported: non-unit step,unsupported: non-unit step,reject,,,,,,unsupported: non-unit step
+formula,cross_flat,accepted,no separable matrix check,adaptive,Y,both,A B C D,P Q,,
+formula,cross_interchange,accepted,no separable matrix check,adaptive,Y,both,A B C D,P Q,,
+formula,cross_split,accepted,no separable matrix check,adaptive,Y,both,A B C D,P Q,,
+formula,cross_reorder,accepted,no separable matrix check,adaptive,Y,both,A B C D,P Q,,
+formula,cross_vla,accepted,no separable matrix check,adaptive,Y,both,A B C D,P Q,,
+formula,cross_tiled,unsupported: non-unit step,unsupported: non-unit step,reject,,,,,,unsupported: non-unit step
+formula,shared_gram_flat,no separable matrix check,no separable matrix check,reject,,,,,,no separable matrix check
+formula,shared_gram_interchange,no separable matrix check,no separable matrix check,reject,,,,,,no separable matrix check
+formula,shared_gram_split,no separable matrix check,no separable matrix check,reject,,,,,,no separable matrix check
+formula,shared_gram_reorder,no separable matrix check,no separable matrix check,reject,,,,,,no separable matrix check
+formula,shared_gram_vla,no separable matrix check,no separable matrix check,reject,,,,,,no separable matrix check
+formula,shared_gram_tiled,unsupported: non-unit step,unsupported: non-unit step,reject,,,,,,unsupported: non-unit step

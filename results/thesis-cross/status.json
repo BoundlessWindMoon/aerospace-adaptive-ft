@@ -1,0 +1,14 @@
+{
+  "matrix": {
+    "command": [
+      "/usr/bin/python3",
+      "-u",
+      "-B",
+      "experiments/protocol/worker.py",
+      "matrix"
+    ],
+    "exit": 0,
+    "seconds": 57.396,
+    "state": "complete"
+  }
+}

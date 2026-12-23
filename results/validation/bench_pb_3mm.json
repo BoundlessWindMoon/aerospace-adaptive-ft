@@ -1,0 +1,174 @@
+{
+  "params": [
+    "ni",
+    "nj",
+    "nk",
+    "nl",
+    "nm",
+    "E",
+    "A",
+    "B",
+    "F",
+    "C",
+    "D",
+    "G"
+  ],
+  "sites": [
+    5,
+    8,
+    11
+  ],
+  "proofs": {
+    "full": {
+      "eligible": [],
+      "actions": [
+        [
+          "keep",
+          "5",
+          "atft_abft_check_matrix_const",
+          "no certificate"
+        ],
+        [
+          "keep",
+          "8",
+          "atft_abft_check_matrix_const",
+          "no certificate"
+        ],
+        [
+          "keep",
+          "11",
+          "atft_abft_check_matrix_const",
+          "no certificate"
+        ]
+      ]
+    },
+    "selective": {
+      "model": "column",
+      "policy": "both",
+      "single_line": true,
+      "eligible": [
+        8
+      ],
+      "trusted_operands": [
+        6,
+        7,
+        9,
+        10
+      ],
+      "blocked": [
+        5,
+        11
+      ],
+      "written": [
+        5,
+        8,
+        11
+      ],
+      "parents": {
+        "5": [
+          6,
+          7
+        ],
+        "6": [],
+        "7": [],
+        "8": [
+          9,
+          10
+        ],
+        "9": [],
+        "10": [],
+        "11": [
+          5,
+          8
+        ]
+      },
+      "evidence": {
+        "5": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          },
+          "column": {
+            "covered": false,
+            "collision": "[p0 = 2, p1 = 1000000, p2 = 1000000, p3 = 1000000, p4 = 1000000] -> { [5, 999999] }"
+          }
+        },
+        "8": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          },
+          "column": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "11": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          },
+          "column": {
+            "covered": true,
+            "collision": ""
+          }
+        }
+      },
+      "reason": "",
+      "function": "bench_pb_3mm",
+      "actions": [
+        [
+          "keep",
+          "5",
+          "atft_abft_check_matrix_const",
+          "no certificate"
+        ],
+        [
+          "drop",
+          "8",
+          "atft_abft_check_matrix_const",
+          "covered"
+        ],
+        [
+          "keep",
+          "11",
+          "atft_abft_check_matrix_const",
+          "no certificate"
+        ]
+      ]
+    },
+    "blind": {
+      "eligible": [
+        5,
+        8,
+        11
+      ],
+      "trusted_operands": [
+        6,
+        7,
+        9,
+        10
+      ],
+      "actions": [
+        [
+          "drop",
+          "5",
+          "atft_abft_check_matrix_const",
+          "covered"
+        ],
+        [
+          "drop",
+          "8",
+          "atft_abft_check_matrix_const",
+          "covered"
+        ],
+        [
+          "drop",
+          "11",
+          "atft_abft_check_matrix_const",
+          "covered"
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "adaptive_binaries": {
+    "libAdaptiveFTPass.so": "c007f070c9616a6f99768721968d55ed8609c070630bb8f93f45ec1db388839e",
+    "libatft_rt.a": "635ab46a3f6c4c0ab8c27f9b797cb0633e1c6f2d38c014f959f52adfbd9a9bd9"
+  },
+  "clang": "Ubuntu clang version 15.0.7",
+  "numpy": "2.2.6",
+  "polybench": "3e872547cef7e5c9909422ef1e6af03cf4e56072",
+  "results": {
+    "events.csv": "cba52806d8ba4caab5479847852dd6312861c03f508a46bfd1a933e2511eec9a",
+    "plans.csv": "28180ba13dc9b1f590fa5b6a3b28ea020394d545e2b6c71998e9bfa2150cd29d",
+    "study.yaml": "504bb3d0dc50d7e67123734930eaf1143fdd5ce83349ab043ddfb155f9743b77",
+    "traces.gz": "e9ccfbff4cacd7236c47179b983e10ca528d566eb4f813c2b97350b9f91b75d4"
+  },
+  "sources": {
+    "CMakeLists.txt": "e4ab9c9a93e1f9861a8cbec696b135fe7c049acbbbe398b9d464d8c61c82a809",
+    "benchmarks/benchmarks.c": "bb3e25cdab015cb6f00a18afa8b9e3e725fb24b39463355fb75fc69a214499c8",
+    "benchmarks/benchmarks.h": "f0592aba591b9491f216acd3e07bcd9a3d379aa15766e8f13461aff576b2b386",
+    "experiments/benchmark_harness.py": "ea2d4096d68c5d9d5a04e970a56a6bfb4aa3d6b3aaaa8beea5e341b69b5640a8",
+    "experiments/closed_loop/Regions.cpp": "1d80df5988d9331a89ff5f770173700eab1c083379941b965c8e99aa889df283",
+    "experiments/closed_loop/protect.py": "ea4db9ac26adc6a66918a0c74b18085124878b87678e110283afc045c9c9aa8e",
+    "experiments/coimpact/Access.h": "a558978afed8b327c26a21ff4b45566f30fd161f4db64a38a7c9a61fd3139fea",
+    "experiments/coimpact/infer.py": "5b92f2654bee5f7407bf3023274f63a3f8a56c003624bd7d21e15e0d47d8d181",
+    "experiments/coimpact/project.h": "65146a870e1541ed553a31f0cdaf745430bbf16b2360bfcc0ee5c7809037c3a0",
+    "experiments/coimpact/synthesize.py": "12574d00427f8c8c2deca42fa2b9f6d2de7870ee7b18c93ddffcbf33f06a4964",
+    "include/atft_runtime.h": "43b2abd0f7a81903bceff04203ea3a777f49997cbf1a9d19b612cf6307aa0e93",
+    "passes/AdaptiveFTPass.cpp": "935ffb6e6af36d894dad51ee3d578de4ec0c0d87c3806dcba918e0549496d9e3",
+    "runtime/atft_runtime.c": "de7a3adbe00577ded1cec186f760aa607268a39363f0d8ce3ab464d110823adb",
+    "tests/fixtures/serial.c": "58553dd9b85818d79cdd609e14e769f9d30431328f20e6689903a60593ba34b6",
+    "tools/automation/study.py": "1a0bfefc59bc4cf233059e313559c914499d57413803c8c09e8cbaf6314c9c26"
+  }
+}

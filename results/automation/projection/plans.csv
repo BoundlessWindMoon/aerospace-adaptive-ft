@@ -1,0 +1,14 @@
+function,intermediate,entry_inputs,output,policy,adaptive,rejection
+bench_pb_gemm,,A B,C,both,,
+bench_pb_2mm,tmp,,D,by_j,,
+bench_pb_3mm,E F,,G,both,,
+bench_pb_bicg,,A,q,one,,
+bench_pb_atax,,A,y,per_element,,
+bench_pb_gemver,A x,,w,per_element,,
+bench_pb_mvt,,A,x1,one,,
+bench_pb_gesummv,,x,y,per_element,,
+bench_pb_jacobi2d,,,,,,unresolved inter-statement recurrence
+bench_pb_trmm,,,,,,not a rectangular full domain
+bench_pb_syrk,,,,,,not a rectangular full domain
+bench_pb_syr2k,,,,,,not a rectangular full domain
+serial,P Q,,Y,by_j,,

@@ -1,0 +1,5 @@
+tag,function,side,producer,output,loop
+EDGE,bench_pb_2mm,left,replay,row,depth=3
+EDGE,bench_pb_3mm,left,replay,row,depth=3
+EDGE,bench_pb_3mm,right,replay,column,depth=3
+EDGE,bench_cnn_conv_gemm,right,opaque,column,depth=3

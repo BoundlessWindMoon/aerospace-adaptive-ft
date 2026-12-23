@@ -1,0 +1,400 @@
+{
+  "cell": {
+    "model": "cell",
+    "policy": "by_j",
+    "single_line": true,
+    "eligible": [
+      9,
+      10,
+      11
+    ],
+    "trusted_operands": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "blocked": [],
+    "written": [
+      9,
+      10,
+      11
+    ],
+    "parents": {
+      "9": [
+        5,
+        6
+      ],
+      "5": [],
+      "6": [],
+      "10": [
+        7,
+        9
+      ],
+      "7": [],
+      "11": [
+        8,
+        10
+      ],
+      "8": []
+    },
+    "evidence": {
+      "9": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        }
+      },
+      "10": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        }
+      },
+      "11": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        }
+      }
+    },
+    "reason": "",
+    "actions": [
+      [
+        "drop",
+        "9",
+        "atft_abft_post_bilinear_gen",
+        "covered"
+      ],
+      [
+        "drop",
+        "10",
+        "atft_abft_post_bilinear_gen",
+        "covered"
+      ],
+      [
+        "drop",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "covered"
+      ]
+    ]
+  },
+  "row": {
+    "model": "row",
+    "policy": "by_j",
+    "single_line": true,
+    "eligible": [
+      9,
+      10,
+      11
+    ],
+    "trusted_operands": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "blocked": [],
+    "written": [
+      9,
+      10,
+      11
+    ],
+    "parents": {
+      "9": [
+        5,
+        6
+      ],
+      "5": [],
+      "6": [],
+      "10": [
+        7,
+        9
+      ],
+      "7": [],
+      "11": [
+        8,
+        10
+      ],
+      "8": []
+    },
+    "evidence": {
+      "9": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        },
+        "row": {
+          "covered": true,
+          "collision": ""
+        }
+      },
+      "10": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        },
+        "row": {
+          "covered": true,
+          "collision": ""
+        }
+      },
+      "11": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        },
+        "row": {
+          "covered": true,
+          "collision": ""
+        }
+      }
+    },
+    "reason": "",
+    "actions": [
+      [
+        "drop",
+        "9",
+        "atft_abft_post_bilinear_gen",
+        "covered"
+      ],
+      [
+        "drop",
+        "10",
+        "atft_abft_post_bilinear_gen",
+        "covered"
+      ],
+      [
+        "drop",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "covered"
+      ]
+    ]
+  },
+  "column": {
+    "model": "column",
+    "policy": "by_j",
+    "single_line": true,
+    "eligible": [],
+    "trusted_operands": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "blocked": [
+      9,
+      10,
+      11
+    ],
+    "written": [
+      9,
+      10,
+      11
+    ],
+    "parents": {
+      "9": [
+        5,
+        6
+      ],
+      "5": [],
+      "6": [],
+      "10": [
+        7,
+        9
+      ],
+      "7": [],
+      "11": [
+        8,
+        10
+      ],
+      "8": []
+    },
+    "evidence": {
+      "9": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        },
+        "column": {
+          "covered": false,
+          "collision": "[p0 = 2, p1 = 1, p2 = 1000000, p3 = 1000000, p4 = 1000000] -> { [9, 0] }"
+        }
+      },
+      "10": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        },
+        "column": {
+          "covered": false,
+          "collision": "[p0 = 2, p1 = 1, p2 = 1, p3 = 1000000, p4 = 1000000] -> { [10, 0] }"
+        }
+      },
+      "11": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        },
+        "column": {
+          "covered": false,
+          "collision": "[p0 = 2, p1 = 1, p2 = 1, p3 = 1, p4 = 1000000] -> { [11, 999999] }"
+        }
+      }
+    },
+    "reason": "",
+    "actions": [
+      [
+        "keep",
+        "9",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "line": {
+    "model": "line",
+    "policy": "by_j",
+    "single_line": true,
+    "eligible": [],
+    "trusted_operands": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "blocked": [
+      9,
+      10,
+      11
+    ],
+    "written": [
+      9,
+      10,
+      11
+    ],
+    "parents": {
+      "9": [
+        5,
+        6
+      ],
+      "5": [],
+      "6": [],
+      "10": [
+        7,
+        9
+      ],
+      "7": [],
+      "11": [
+        8,
+        10
+      ],
+      "8": []
+    },
+    "evidence": {
+      "9": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        },
+        "row": {
+          "covered": true,
+          "collision": ""
+        },
+        "column": {
+          "covered": false,
+          "collision": "[p0 = 2, p1 = 1, p2 = 1000000, p3 = 1000000, p4 = 1000000] -> { [9, 0] }"
+        }
+      },
+      "10": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        },
+        "row": {
+          "covered": true,
+          "collision": ""
+        },
+        "column": {
+          "covered": false,
+          "collision": "[p0 = 2, p1 = 1, p2 = 1, p3 = 1000000, p4 = 1000000] -> { [10, 0] }"
+        }
+      },
+      "11": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        },
+        "row": {
+          "covered": true,
+          "collision": ""
+        },
+        "column": {
+          "covered": false,
+          "collision": "[p0 = 2, p1 = 1, p2 = 1, p3 = 1, p4 = 1000000] -> { [11, 999999] }"
+        }
+      }
+    },
+    "reason": "",
+    "actions": [
+      [
+        "keep",
+        "9",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "unknown": {
+    "model": "unknown",
+    "eligible": [],
+    "evidence": {},
+    "reason": "unbounded scope, retain all local checks",
+    "actions": [
+      [
+        "keep",
+        "9",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+task,plan,baseline,median_pct,q25_pct,q75_pct,wins,trials,held_point_over
+2mm,joint,fixed,-2.4597,-4.7379,0.7076,6,15,0
+2mm,joint,binary,9.4452,7.0435,11.5436,14,15,0
+2mm,joint,original,6.7744,4.6139,8.5521,13,15,0
+2mm,joint,numeric,0.0,0.0,0.0,0,15,0
+2mm,joint,projection,0.0,0.0,0.0,0,15,0
+3mm,joint,fixed,0.6793,-3.3364,2.5589,8,15,0
+3mm,joint,binary,16.9286,13.8418,19.2611,15,15,0
+3mm,joint,original,5.619,0.3703,7.4174,11,15,0
+3mm,joint,numeric,0.0,0.0,0.0,0,15,0
+3mm,joint,projection,0.0,0.0,0.0,0,15,0
+cnn,joint,fixed,14.3345,13.0401,15.1129,15,15,0
+cnn,joint,binary,0.4244,-1.6237,1.2774,8,15,0
+cnn,joint,original,-0.9031,-2.0595,0.4456,6,15,0
+cnn,joint,numeric,-0.8944,-2.0166,0.1992,4,15,0
+cnn,joint,projection,-0.7369,-1.3452,0.2162,5,15,0

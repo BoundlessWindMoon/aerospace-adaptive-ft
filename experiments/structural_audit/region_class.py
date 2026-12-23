@@ -1,5 +1,6 @@
 """Paired single-transient classification experiment. Run from project root."""
 
+import argparse
 import ctypes as ct
 import hashlib
 import re
@@ -222,7 +223,21 @@ def recovery(fi, samples, gold, events, held):
     save("recovery", rows)
 
 
-def measure(clean, samples, gold, plans, lo, hi, rounds, seed):
+def bind_guard(lib, weights, mode):
+    """Bind immutable readout weights outside timing. 'guard' restores the original gate."""
+    if mode not in ("guard", "cached", "projected"):
+        raise ValueError(mode)
+    ptr = None
+    if mode != "guard":
+        if weights.dtype != np.float64 or weights.size != 5120 or not weights.flags.c_contiguous:
+            raise ValueError("Expected a contiguous 10x512 FP64 readout")
+        ptr = weights.ctypes.data
+    lib.class_prepare.argtypes = [ct.c_void_p, ct.c_int]
+    lib.class_prepare.restype = None
+    lib.class_prepare(ptr, mode == "projected")
+
+
+def measure(clean, samples, gold, plans, lo, hi, rounds, seed, guard_modes=None):
     rng = np.random.default_rng(seed)
     native = clean[NATIVE]
     target = clean[GUARD].class_entry()
@@ -231,6 +246,8 @@ def measure(clean, samples, gold, plans, lo, hi, rounds, seed):
     for r in range(rounds + 1):
         ids = rng.integers(lo, hi, size=n, dtype=np.int32)
         for p in rng.permutation(list(plans)):
+            if guard_modes is not None:
+                bind_guard(clean[GUARD], samples[2], guard_modes.get(p, "guard"))
             ptrs = [x.ctypes.data for x in (*samples, plans[p], ids, gold)]
             t = perf_counter_ns()
             bad = native.class_trace(target, *ptrs, n)
@@ -238,10 +255,75 @@ def measure(clean, samples, gold, plans, lo, hi, rounds, seed):
             assert bad == -1, (p, bad)
             if r:
                 timings[p].append(elapsed)
+    if guard_modes is not None:
+        bind_guard(clean[GUARD], None, "guard")
     return timings
 
 
+def compare_guard(clean, fi, samples, gold):
+    """Swap only G's release test. Keep the original N/G/R solver and trial seeds."""
+    rates, _ = orbit_trace()
+    configs = {"guard": GUARD, "cached": GUARD, "projected": GUARD,
+               "native": NATIVE, "repeat": REPEAT}
+    modes = {"cached": "cached", "projected": "projected", "updated": "projected"}
+    fixed = {k: np.full(512, a, np.int32) for k, a in configs.items()}
+    # Independent loading cost, paid once per weight set rather than per tile.
+    setup = []
+    for mode in ("cached", "projected"):
+        for rep in range(11):
+            start = perf_counter_ns()
+            bind_guard(clean[GUARD], samples[2], mode)
+            setup.append(dict(mode=mode, rep=rep, us=(perf_counter_ns()-start)/1000))
+        bind_guard(fi[GUARD], samples[2], mode)
+        np.testing.assert_array_equal(verify(clean, fi, samples), gold)
+    save("projected_setup", setup)
+
+    def calibrate(part, seed):
+        tiles = SPLITS[part]
+        rows, bounds = [], {}
+        for mode in ("guard", "projected"):
+            bind_guard(fi[GUARD], samples[2], mode)
+            obs, risk, _, _ = faults(fi, samples, gold, part, tiles.start, tiles.stop, seed)
+            rows.extend(dict(mode=mode, **r) for r in obs)
+            bounds[mode] = risk
+        for a in (NATIVE, REPEAT):
+            assert bounds["projected"][a] == bounds["guard"][a]
+        bind_guard(fi[GUARD], None, "guard")
+        return rows, bounds
+
+    cal, train = calibrate("cal", SEED)
+    times = measure(clean, samples, gold, fixed, 0, 27, 11, SEED+1, modes)
+    plans = {k: np.full(len(rates), a, np.int32) for k, a in configs.items()}
+    for mode, label in (("guard", "original"), ("projected", "updated")):
+        cost = {a: np.median(times[mode if a == GUARD else name]) for a,name in ACTIONS.items()}
+        chosen, _ = policies(cost, train[mode], rates)
+        plans[label] = chosen["joint"]
+        plans["schedule"] = chosen["schedule"]
+    held, test = calibrate("held", SEED+2)
+    save("projected_faults", cal + held)
+    observed = measure(clean, samples, gold, plans, 27, 81, 15, SEED+3, modes)
+    save("projected_times", [
+        dict(split=s, plan=k, rep=i+1, us=v)
+        for s,table in (("cal", times), ("held", observed))
+        for k, values in table.items() for i,v in enumerate(values)])
+    report = []
+    for k, ids in plans.items():
+        mode = modes.get(k, "guard")
+        if mode == "cached":
+            mode = "guard"  # same expression and peak, timing control only
+        def peak(bounds):
+            return max(rate*bounds[mode][a] for rate,a in zip(rates,ids))
+        report.append(dict(plan=k, **{name:int(sum(ids==a)) for a,name in ACTIONS.items()},
+                           cal_peak=peak(train), held_peak=peak(test), median_us=np.median(observed[k])))
+    save("projected_plans", report)
+    for row in report:
+        print(row)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compare-guard", action="store_true")
+    args = parser.parse_args()
     configure_runtime()
     samples = data()
     build()
@@ -252,6 +334,8 @@ def main():
     clean, fi = libraries(False), libraries(True)
     directed(fi)
     gold = verify(clean, fi, samples)
+    if args.compare_guard:
+        return compare_guard(clean, fi, samples, gold)
     cal_tiles, held_tiles = SPLITS["cal"], SPLITS["held"]
     cal, train, _, cal_check = faults(fi, samples, gold, "cal", cal_tiles.start, cal_tiles.stop, SEED)
     base = {p: np.full(512, a, dtype=np.int32) for a, p in ACTIONS.items()}

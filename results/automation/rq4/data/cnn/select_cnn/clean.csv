@@ -1,0 +1,11 @@
+policy,clean_calls,repeat_calls,extra_passes,wrong
+native,81,0,0,0
+repeat,81,81,81,0
+dmr,81,0,0,0
+abft,81,0,0,0
+local,81,0,0,0
+gen,81,0,0,0
+hybrid,81,0,0,0
+legacy,81,0,0,0
+projected,81,0,0,0
+task,81,0,0,0

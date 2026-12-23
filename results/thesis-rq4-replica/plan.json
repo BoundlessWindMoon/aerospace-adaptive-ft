@@ -1,0 +1,32 @@
+{
+  "config_sha256": "2fcf9fbeec268f8c1e517b026bcd6743fb1ba47973464598016461a9d0d1f78d",
+  "contracts": 20,
+  "cpu": 52,
+  "inputs": [
+    "results/rq9_orbit_timeseries.csv",
+    "build/domain_data/Indian_pines_corrected.mat"
+  ],
+  "jobs": [
+    "matrix24_2mm",
+    "matrix24_3mm",
+    "positive16_2mm",
+    "positive16_3mm",
+    "signs16_2mm",
+    "signs16_3mm",
+    "original_cnn",
+    "select_cnn"
+  ],
+  "region_events_per_action": 65536,
+  "stages": [
+    "matrix",
+    "cnn",
+    "orbit"
+  ],
+  "statistics": {
+    "confidence": 0.95,
+    "sample_target": 0.001,
+    "tests": 494,
+    "zero_failure_min_samples": 9194
+  },
+  "suite": "rq4"
+}

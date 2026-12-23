@@ -1,0 +1,25 @@
+contract: system_policy.yaml
+max_dimension: 1024
+max_snapshot_bytes: 268435456
+study:
+  cohort: [polybench, external]
+  seed: 215719
+  cpus: [0, 52]
+  widths: [16, 32]
+  scaling: [64, 128]
+  # Cap active elements on larger runs. Keep all excluded cells in the report.
+  max_elements: 2621440
+  samples: 768
+  rounds: 13
+  batch: 4
+  large_batch: 1
+  warmup: 2
+  calibration_rounds: 5
+midterm:
+  commit: 233c96ffe4e70d6094a5bcd2b294d18c9b22a5bd
+  # STRUCT + BAR in experiments/measure_main_matrix.py at that commit.
+  flags: [-atft-mode=approx-simd, -atft-rank=semantic, -atft-budget=1.0,
+          -atft-delta=5e-05, -atft-w1=2.5, -atft-w2=1.8, -atft-w3=0.8,
+          -atft-dmr-generic, -atft-addr-dmr,
+          -atft-int-residue, -atft-cmp-dmr, -atft-abft-insert, -atft-layer-exclusive,
+          -atft-simd-f64, -atft-replica-exact, -atft-no-cse-barrier]

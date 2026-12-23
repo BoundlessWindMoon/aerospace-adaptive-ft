@@ -130,23 +130,26 @@ def cumulative_plan(cost, risk, rates, seconds, budget):
 
 
 # Orbit geometry determines the shape of a proxy rate, not device telemetry.
-def load_continuous_lambda(orbit, scale=1.0):
-    with open(TS_PATH, newline="") as stream:
+def load_continuous_lambda(orbit, scale=1.0, *, source=None, field_threshold=B_THRESH,
+                           shell_max=L_MAX, quiet_rate=LAM_LEO_QUIET, peak_rate=LAM_LEO_SAA):
+    with open(source or TS_PATH, newline="") as stream:
         rows = [r for r in csv.DictReader(stream) if r["orbit"] == orbit]
+    if len(rows)<2:
+        raise ValueError(f"Insufficient trace data for {orbit}")
     T = [float(r["t_s"]) for r in rows]
     B = [float(r["b_nt"]) for r in rows]
     L = [float(r["l_shell"]) for r in rows]
-    belt = [b for b, l in zip(B, L) if l < L_MAX and b < B_THRESH]
-    b_min = min(belt) if belt else B_THRESH
-    span = max(B_THRESH - b_min, 1.0)
+    belt = [b for b, l in zip(B, L) if l < shell_max and b < field_threshold]
+    b_min = min(belt) if belt else field_threshold
+    span = max(field_threshold - b_min, 1.0)
     dt = T[1] - T[0]
     out = []
     for t, b, l in zip(T, B, L):
-        if l < L_MAX and b < B_THRESH:
-            depth = min(1.0, max(0.0, (B_THRESH - b) / span))
+        if l < shell_max and b < field_threshold:
+            depth = min(1.0, max(0.0, (field_threshold - b) / span))
         else:
             depth = 0.0
-        lam = LAM_LEO_QUIET * (LAM_LEO_SAA / LAM_LEO_QUIET) ** depth * scale
+        lam = quiet_rate * (peak_rate / quiet_rate) ** depth * scale
         out.append((t, lam))
     return out, dt
 

@@ -1,0 +1,29 @@
+{
+  "binaries": {
+    "libAdaptiveFTPass.so": "c007f070c9616a6f99768721968d55ed8609c070630bb8f93f45ec1db388839e",
+    "libatft_rt.a": "635ab46a3f6c4c0ab8c27f9b797cb0633e1c6f2d38c014f959f52adfbd9a9bd9"
+  },
+  "files": {
+    "CMakeLists.txt": "e4ab9c9a93e1f9861a8cbec696b135fe7c049acbbbe398b9d464d8c61c82a809",
+    "benchmarks/benchmarks.c": "bb3e25cdab015cb6f00a18afa8b9e3e725fb24b39463355fb75fc69a214499c8",
+    "benchmarks/benchmarks.h": "f0592aba591b9491f216acd3e07bcd9a3d379aa15766e8f13461aff576b2b386",
+    "experiments/benchmark_harness.py": "ea2d4096d68c5d9d5a04e970a56a6bfb4aa3d6b3aaaa8beea5e341b69b5640a8",
+    "experiments/closed_loop/Regions.cpp": "1d80df5988d9331a89ff5f770173700eab1c083379941b965c8e99aa889df283",
+    "experiments/closed_loop/protect.py": "ea4db9ac26adc6a66918a0c74b18085124878b87678e110283afc045c9c9aa8e",
+    "experiments/coimpact/Access.h": "a558978afed8b327c26a21ff4b45566f30fd161f4db64a38a7c9a61fd3139fea",
+    "experiments/coimpact/infer.py": "5b92f2654bee5f7407bf3023274f63a3f8a56c003624bd7d21e15e0d47d8d181",
+    "experiments/coimpact/project.h": "65146a870e1541ed553a31f0cdaf745430bbf16b2360bfcc0ee5c7809037c3a0",
+    "experiments/coimpact/synthesize.py": "12574d00427f8c8c2deca42fa2b9f6d2de7870ee7b18c93ddffcbf33f06a4964",
+    "include/atft_runtime.h": "43b2abd0f7a81903bceff04203ea3a777f49997cbf1a9d19b612cf6307aa0e93",
+    "passes/AdaptiveFTPass.cpp": "935ffb6e6af36d894dad51ee3d578de4ec0c0d87c3806dcba918e0549496d9e3",
+    "results/abft-pruning/primary/manifest.json": "c7890cd587f68140b412e090c866da271cc0a515321989d8fb91cbb8a306909c",
+    "results/automation/adaptive/manifest.json": "2f2db1130b3db5f23fd540bfd5f7c4e36e7e4accc60288e8ea2e35d66e33df81",
+    "runtime/atft_runtime.c": "de7a3adbe00577ded1cec186f760aa607268a39363f0d8ce3ab464d110823adb",
+    "tests/fixtures/serial.c": "58553dd9b85818d79cdd609e14e769f9d30431328f20e6689903a60593ba34b6",
+    "tools/automation/Prune.cpp": "91229e558cc20fd04bd326262f7203eb7ff382cf8568150c8f3f6cc229d52bb5",
+    "tools/automation/probe.c": "478322eec01d7632342c9d8a393fc694d84a0702bbf228ffa233125f515b5666",
+    "tools/automation/prune.py": "c7c8b374d0cc84f1297e9e64085ff47188c89ff33083f7e81b69a2275386104b",
+    "tools/automation/prune_study.py": "2caea9ab5dcc95a347472af72ad90db8ff000313b04284cec98ecc1a004d7f9e",
+    "tools/automation/study.py": "1a0bfefc59bc4cf233059e313559c914499d57413803c8c09e8cbaf6314c9c26"
+  }
+}

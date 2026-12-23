@@ -1,0 +1,181 @@
+[
+  {
+    "activation": false,
+    "function": "bench_pb_2mm",
+    "output": 10,
+    "params": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "signature": "int,int,int,int,double,double,ptr,ptr,ptr,ptr,ptr",
+    "sources": [
+      6
+    ],
+    "entry_inputs": [],
+    "events": [
+      0
+    ],
+    "delivery_event": 2,
+    "save_output": true,
+    "policy": "by_j",
+    "checker_snapshots": [
+      10
+    ],
+    "checker_backup": [
+      10
+    ],
+    "shapes": {
+      "6": [
+        "p0",
+        "p1"
+      ],
+      "7": [
+        "p0",
+        "p2"
+      ],
+      "8": [
+        "p2",
+        "p1"
+      ],
+      "10": [
+        "p0",
+        "p3"
+      ],
+      "9": [
+        "p1",
+        "p3"
+      ]
+    },
+    "checker": "score2"
+  },
+  {
+    "activation": false,
+    "function": "bench_pb_3mm",
+    "output": 11,
+    "params": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "signature": "int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+    "sources": [
+      5,
+      8
+    ],
+    "entry_inputs": [],
+    "events": [
+      0,
+      1
+    ],
+    "delivery_event": 2,
+    "save_output": false,
+    "policy": "both",
+    "checker_snapshots": [],
+    "checker_backup": [],
+    "shapes": {
+      "5": [
+        "p0",
+        "p1"
+      ],
+      "6": [
+        "p0",
+        "p2"
+      ],
+      "7": [
+        "p2",
+        "p1"
+      ],
+      "8": [
+        "p1",
+        "p3"
+      ],
+      "9": [
+        "p1",
+        "p4"
+      ],
+      "10": [
+        "p4",
+        "p3"
+      ],
+      "11": [
+        "p0",
+        "p3"
+      ]
+    },
+    "checker": "score3"
+  },
+  {
+    "activation": true,
+    "function": "bench_cnn_conv_gemm",
+    "output": 6,
+    "params": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "signature": "int,int,int,int,ptr,ptr,ptr,ptr",
+    "sources": [
+      7
+    ],
+    "weight": 5,
+    "entry_inputs": [],
+    "checker_args": [
+      "rows",
+      "columns",
+      "depth",
+      5,
+      7,
+      6
+    ],
+    "events": [
+      1
+    ],
+    "delivery_event": 2,
+    "save_output": false,
+    "policy": "by_i",
+    "checker_snapshots": [
+      4
+    ],
+    "checker_backup": [
+      4
+    ],
+    "shapes": {
+      "5": [
+        "p0",
+        "p1"
+      ],
+      "3": [
+        "p0",
+        "p2"
+      ],
+      "4": [
+        "p2",
+        "p1"
+      ]
+    },
+    "checker": "score_c"
+  }
+]

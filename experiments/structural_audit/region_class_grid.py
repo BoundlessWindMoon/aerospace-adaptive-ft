@@ -1,5 +1,6 @@
 """Rebuild the original two-site grid and a separate held-out coverage audit."""
 
+import argparse
 import ctypes as ct
 import multiprocessing as mp
 import os
@@ -13,6 +14,7 @@ from region_class import (
     NATIVE,
     REPEAT,
     build,
+    bind_guard,
     data,
     directed,
     libraries,
@@ -81,6 +83,36 @@ def check_sites(k):
         assert bytes(stream.in_dll(audit[NATIVE], name)) == bytes(stream.in_dll(audit[GUARD], name))
 
 
+def events_for(k, layer, name, width):
+    bits = event_bits(name)
+    events = np.empty((bits * width, 4), dtype=np.int32)
+    events[:, 0] = k
+    events[:, 1] = layer
+    events[:, 2] = np.repeat(np.arange(width), bits)
+    events[:, 3] = np.tile(np.arange(bits), width)
+    return events
+
+
+def projection_counts(k):
+    """Rerun only the modified G arm. Also remeasure the original late-site controls."""
+    held = k in SPLITS["held"]
+    lib = (audit if held else fi)[GUARD]
+    rows = []
+    for layer, (name, width) in enumerate((AUDIT_SITES if held else SITES).items()):
+        events = events_for(k, layer, name, width)
+        args = [x.ctypes.data for x in (*samples, events, gold)]
+        for mode in (("guard", "cached", "projected") if name == "logit" else ("projected",)):
+            bind_guard(lib, samples[2], mode)
+            failures = lib.class_fault_batch(*args, len(events), GUARD, 1)
+            if not 0 <= failures <= len(events):
+                raise RuntimeError((k, layer, mode, failures))
+            retries = ct.c_int.in_dll(lib, "batch_retries").value if held else ""
+            rows.append(dict(split="held" if held else "cal", tile=k, site=name, mode=mode,
+                             events=len(events), wrong=failures, retries=retries))
+    bind_guard(lib, None, "guard")
+    return rows
+
+
 def tile_counts(k):
     # Fork after building the DSOs. Each worker owns its serial runtime state.
     held = k in SPLITS["held"]
@@ -89,12 +121,7 @@ def tile_counts(k):
         check_sites(k)
     rows, coverage = [], []
     for layer, (name, width) in enumerate((AUDIT_SITES if held else SITES).items()):
-        bits = event_bits(name)
-        events = np.empty((bits * width, 4), dtype=np.int32)
-        events[:, 0] = k
-        events[:, 1] = layer
-        events[:, 2] = np.repeat(np.arange(width), bits)
-        events[:, 3] = np.tile(np.arange(bits), width)
+        events = events_for(k, layer, name, width)
         args = [x.ctypes.data for x in (*samples, events, gold)]
         row = dict(split="held" if held else "cal", tile=k, layer=name, n=len(events))
         for a, policy in (ALL if name in SITES else ACTIONS).items():
@@ -137,6 +164,9 @@ def tile_counts(k):
 
 def main():
     global samples, gold, fi, audit
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--projected", action="store_true", help="audit the optional G readout check")
+    args = parser.parse_args()
     configure_runtime()
     samples = data()
     build()
@@ -148,6 +178,12 @@ def main():
     rows, coverage = [], []
     jobs = min(len(os.sched_getaffinity(0)), int(os.getenv("GRID_JOBS", "8")))
     with mp.get_context("fork").Pool(jobs) as pool:
+        if args.projected:
+            for block in pool.imap_unordered(projection_counts, range(len(gold))):
+                rows.extend(block)
+            rows.sort(key=lambda r: (r["tile"], r["site"], r["mode"]))
+            save("projected_grid", rows)
+            return
         for block, extra in pool.imap_unordered(tile_counts, range(len(gold))):
             rows.extend(block)
             coverage.extend(extra)

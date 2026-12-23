@@ -1,0 +1,41 @@
+{
+  "sources": {
+    "tools/validation/design.py": "c4a7a4f10ac9e22d482b61a4f8c30db5c3138a769c83057ff492831c853b923c",
+    "tools/validation/engine.py": "96bd3cbe512a4640fe45141b6f3be88221a30b510854f530dd7033042ea5fb78",
+    "tools/validation/matrix_probe.c": "ba61320de73c7d9a03d63c8234c1bb908fbc60907673aa0ad4d2f5aa48b9ae4a",
+    "tools/validation/run.py": "e7b05e66ce5e5741e0089d8d0c34264ac8442cfef96601226764fed2d6e578ff",
+    "tools/validation/plan.lock": "c94f1d2e2ef42737dd1f0cd5ca714ac9937da9612e166dfef3cdb6619c0d468f",
+    "tools/validation/protocol.yaml": "eeeddf3bca7a49063f211099ae7ce1f20a23ecb6d9f3a1aad84e590537dcab60",
+    "tools/validation/programs.py": "4326664baf31f004042237d948fd287651ea31dd8dd11038ae0260ecc09fff58",
+    "tools/validation/frozen.json": "a2e138ae0d97f1d7cab2b63b1b243430b258c6e4c4af214f57f1d4f07e86f117",
+    "results/thesis/data/structure/coverage.csv": "eb15ed402aefbabbbb869bb6625237f9238d3e680d4e69523182e1884933371e",
+    "tools/automation/study.yaml": "504bb3d0dc50d7e67123734930eaf1143fdd5ce83349ab043ddfb155f9743b77"
+  },
+  "binaries": {
+    "libAdaptiveFTPass.so": "c007f070c9616a6f99768721968d55ed8609c070630bb8f93f45ec1db388839e",
+    "libatft_rt.a": "635ab46a3f6c4c0ab8c27f9b797cb0633e1c6f2d38c014f959f52adfbd9a9bd9"
+  },
+  "config": "eeeddf3bca7a49063f211099ae7ce1f20a23ecb6d9f3a1aad84e590537dcab60",
+  "frozen": "a2e138ae0d97f1d7cab2b63b1b243430b258c6e4c4af214f57f1d4f07e86f117",
+  "design_match": true,
+  "binary_match": true,
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8563C",
+  "system": "Linux-5.15.0-72-generic-x86_64-with-glibc2.35",
+  "python": "3.10.12",
+  "numpy": "2.2.6",
+  "islpy": "2026.2.2",
+  "clang": "Ubuntu clang version 15.0.7",
+  "results": {
+    "bench_pb_3mm.json": "bc26fb1cdfd56403328f73632f298d84493b0b54d36b19af0656ee71c5ff04f0",
+    "cohorts.csv": "b69fdd471f5b11c25842be6f9946afbd54dfa4d3b1c6758cf1dea023ed09fd50",
+    "column.csv.gz": "136255b1067ec47f43839bb1517788d7786d7957eac936a8a2d391f080391932",
+    "contracts.c": "967879f94679d428daac3373a97b1a7a998c02a573612609b884475c4cd38a45",
+    "equivalence.csv": "05b7f3d42176ca290be7c759d0bfb8ee0669283b1c566f18aefb9c644a144a91",
+    "events.csv": "989ee383278834a364a211aced053374b9926879fdf4055f38d324e5585fc129",
+    "fork_flat.json": "2c5e8123fc22785ec533b05501359ba6d7fbfabcf231552a229a6dcdceda4aa6",
+    "plans.json": "239ee842cb8dc8ff0c363125bb5782081f0291041ac8fc1324e54f761f057085",
+    "protocol.yaml": "eeeddf3bca7a49063f211099ae7ce1f20a23ecb6d9f3a1aad84e590537dcab60",
+    "timing.csv": "5be85cc7c6911fb724b7e538b3f4a9cb42e4d794bcd65a1da439c30dbb1cd480",
+    "traces.gz": "ca75b8616a0a02dcffe7a24f6b4097b217910e46cffeb023749e552f8a44cc90"
+  }
+}

@@ -1,0 +1,30 @@
+name: Review frozen evidence
+on: [pull_request, push]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: python3 -m pip install -r requirements-review.txt
+      - run: python3 -B -m unittest discover -s tests
+      - run: python3 -B experiments/test_atft_core.py
+      - run: python3 -B tools/thesis_evidence.py verify
+      - run: python3 -B tools/thesis_evidence.py verify --out results/thesis-rq4-replica
+      - run: python3 -B tools/compare_thesis.py --check results/thesis_comparison.csv
+      - run: python3 -B tools/thesis_evidence.py verify --out results/automation/rq4
+      - run: python3 -B tools/automation/verify.py --rq4 results/automation/rq4
+      - run: python3 -B tools/automation/verify_pruning.py
+      - run: python3 -B tools/validation/run.py verify
+      - run: python3 -B tools/validation/compare.py --check
+      - run: python3 -B tools/transparent/verify.py
+      - run: python3 -B tools/transparent/verify_fallback.py
+      - run: python3 -B tools/transparent/verify_effects.py
+      - run: python3 -B tools/transparent/verify_system.py
+      - run: python3 -B tools/transparent/verify_refine.py
+      - run: python3 -B tools/transparent/verify_refine.py --out results/transparent-refine-wide

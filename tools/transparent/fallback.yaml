@@ -1,0 +1,17 @@
+# Phase 1 reuses the existing projection compiler unchanged.
+contract: policy.yaml
+max_dimension: 1024
+max_snapshot_bytes: 268435456
+study:
+  seed: 745617
+  widths: [6, 12]
+  trials_per_split: 1536
+  cpus: [0, 52]
+  rounds: 15
+  batch: 8
+  warmup: 4
+  orbit:
+    rates: [0.0000431008, 0.00862015]
+    cap: 0.0001
+    alpha: 0.05
+  arithmetic_trials: 384

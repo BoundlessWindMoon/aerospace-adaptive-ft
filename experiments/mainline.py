@@ -422,6 +422,8 @@ def summarize_sensitivity(out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("replay", "run"), nargs="?", default="replay")
+    parser.add_argument("--region-shadow", action="store_true",
+                        help="also audit ABFT snapshot reuse in residual DMR and replay its schedules")
     parser.add_argument(
         "--exhaustive", action="store_true", help="repeat all single-bit events during run"
     )
@@ -460,7 +462,7 @@ def main():
         shutil.copyfile(REFERENCE / name, out / name)
 
     # An interrupted run must not leave a previous success summary.
-    for report in ("summary.md", "sensitivity.md"):
+    for report in ("summary.md", "sensitivity.md", "region_shadow.md"):
         (out / report).unlink(missing_ok=True)
     if args.mode == "replay":
         for key in ("times", "plans", "faults", "witness", "screen", "budget_times", "second_pass"):
@@ -481,6 +483,12 @@ def main():
     stage("region_class_value", "--phase", "sensitivity")
     summarize_sensitivity(out)
     print("Saved", out / "sensitivity.md")
+    if args.region_shadow:
+        flags = ["--replay"] if args.mode == "replay" else []
+        stage("region_shadow", *flags, "--report", str(out / "region_shadow.md"))
+        with (out / "summary.md").open("a") as stream:
+            stream.write("\n" + (out / "region_shadow.md").read_text())
+        print("Saved", out / "region_shadow.md")
 
 
 if __name__ == "__main__":

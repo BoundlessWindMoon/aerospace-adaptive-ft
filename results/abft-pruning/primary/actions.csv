@@ -1,0 +1,50 @@
+function,model,drop,keep,reason
+bench_pb_gemm,cell,C,,
+bench_pb_gemm,row,C,,
+bench_pb_gemm,column,C,,
+bench_pb_gemm,line,C,,
+bench_pb_gemm,unknown,,C,"unbounded scope, retain all local checks"
+bench_pb_2mm,cell,tmp D,,
+bench_pb_2mm,row,tmp D,,
+bench_pb_2mm,column,,tmp D,
+bench_pb_2mm,line,,tmp D,
+bench_pb_2mm,unknown,,tmp D,"unbounded scope, retain all local checks"
+bench_pb_3mm,cell,E F G,,
+bench_pb_3mm,row,E,F G,
+bench_pb_3mm,column,F,E G,
+bench_pb_3mm,line,,E F G,
+bench_pb_3mm,unknown,,E F G,"unbounded scope, retain all local checks"
+bench_pb_bicg,cell,,,requires a dense numeric matrix delivery
+bench_pb_bicg,row,,,requires a dense numeric matrix delivery
+bench_pb_bicg,column,,,requires a dense numeric matrix delivery
+bench_pb_bicg,line,,,requires a dense numeric matrix delivery
+bench_pb_bicg,unknown,,,"unbounded scope, retain all local checks"
+bench_pb_atax,cell,,,requires a dense numeric matrix delivery
+bench_pb_atax,row,,,requires a dense numeric matrix delivery
+bench_pb_atax,column,,,requires a dense numeric matrix delivery
+bench_pb_atax,line,,,requires a dense numeric matrix delivery
+bench_pb_atax,unknown,,,"unbounded scope, retain all local checks"
+bench_pb_gemver,cell,,,requires a dense numeric matrix delivery
+bench_pb_gemver,row,,,requires a dense numeric matrix delivery
+bench_pb_gemver,column,,,requires a dense numeric matrix delivery
+bench_pb_gemver,line,,,requires a dense numeric matrix delivery
+bench_pb_gemver,unknown,,,"unbounded scope, retain all local checks"
+bench_pb_mvt,cell,,,requires a dense numeric matrix delivery
+bench_pb_mvt,row,,,requires a dense numeric matrix delivery
+bench_pb_mvt,column,,,requires a dense numeric matrix delivery
+bench_pb_mvt,line,,,requires a dense numeric matrix delivery
+bench_pb_mvt,unknown,,,"unbounded scope, retain all local checks"
+bench_pb_gesummv,cell,,,requires a dense numeric matrix delivery
+bench_pb_gesummv,row,,,requires a dense numeric matrix delivery
+bench_pb_gesummv,column,,,requires a dense numeric matrix delivery
+bench_pb_gesummv,line,,,requires a dense numeric matrix delivery
+bench_pb_gesummv,unknown,,,"unbounded scope, retain all local checks"
+bench_pb_jacobi2d,cell,,,unresolved inter-statement recurrence
+bench_pb_trmm,cell,,,not a rectangular full domain
+bench_pb_syrk,cell,,,not a rectangular full domain
+bench_pb_syr2k,cell,,,not a rectangular full domain
+serial,cell,P Q Y,,
+serial,row,P Q Y,,
+serial,column,,P Q Y,
+serial,line,,P Q Y,
+serial,unknown,,P Q Y,"unbounded scope, retain all local checks"

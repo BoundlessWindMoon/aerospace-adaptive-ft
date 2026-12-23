@@ -1,0 +1,104 @@
+# All decisions affecting reported numbers are resolved before building.
+version: 1
+seed: 745617
+runtime:
+  cpu: auto
+  workers: 4
+  timeout_s: 7200
+  warmup: 2
+  rounds: 15
+  batch: 768
+statistics:
+  confidence: 0.95
+  # Two splits, correction across every selected action, case and site bound.
+  sample_target: 0.001
+workloads:
+  # Each pair specifies possible faulty buffers and delivered buffers.
+  contracts:
+    gemm: [[A,C], [B,C]]
+    2mm: [[T,Y]]
+    3mm: [[E,Y], [F,Y], [EF,Y]]
+    bicg: [[A,q], [A,s], [A,qs]]
+    atax: [[T,y]]
+    gemver: [[A,x], [A,w], [x,w]]
+    mvt: [[A,xy]]
+    gesummv: [[T,y], [x,y]]
+    jacobi2d: [[B,A]]
+    trmm: [[A,B]]
+    syrk: [[A,C]]
+    syr2k: [[A,C]]
+  # Small domains for bit-level verification. The ABI uses a subset of m,n,k.
+  shapes: [[5,7,4], [8,11,6], [13,9,5], [4,15,3], [12,5,1]]
+  distributions: [uniform, positive, alternating]
+  tolerances: [0.01, 0.001, 0.0001]
+  cost_sizes: [16, 32, 96, 192, 256]
+  bit_positions: all
+instruction:
+  programs: [pb_gemm, pb_2mm, pb_3mm, pb_bicg, pb_atax, pb_gemver, pb_mvt, pb_gesummv, obpmark_image_proc, gnc_kalman, orbit_rk4]
+  categories: [fp64, fp32, int_arith, cast, load, addr, cmp_branch]
+  policies: [native, dmr, abft, local]
+  trials: 2000
+  thresholds: {sdc_rel_err: 0.01, masked_rel_err: 1.0e-12, trial_watchdog_ms: 100, step_budget_factor: 50}
+region:
+  events_per_split: 32768
+  cal: [0, 27]
+  held: [27, 81]
+  alpha: 1.37
+  beta: 0.91
+  workloads:
+    2mm: {sites: [T,Y], policies: [native, repeat, dmr, abft, local, gen, hybrid]}
+    3mm: {sites: [E,F,Y], policies: [native, repeat, dmr, abft, local, gen, hybrid]}
+    cnn: {sites: [patch, conv, logit, relu], policies: [native, repeat, dmr, abft, local, gen, hybrid, legacy, projected, task]}
+  cases:
+    - {name: matrix24, tasks: [2mm, 3mm], width: 24, distribution: uniform, tolerance: 0.01, predicated: false}
+    - {name: positive16, tasks: [2mm, 3mm], width: 16, distribution: positive, tolerance: 0.001, predicated: false}
+    - {name: signs16, tasks: [2mm, 3mm], width: 16, distribution: alternating, tolerance: 0.0001, predicated: false}
+    - {name: original, tasks: [cnn], width: 16, distribution: scene, tolerance: 0.01, predicated: false}
+    - {name: select, tasks: [cnn], width: 16, distribution: scene, tolerance: 0.01, predicated: true}
+orbit:
+  traces: [sampex, alsat1]
+  caps: [0.00001, 0.0001, 0.001]
+  measured_cap: 0.0001
+  scales: [0.5, 1.0, 2.0]
+  calibration: [pooled, worst_site]
+  reserve: true
+  menus: [fixed, binary, original, numeric, projection, joint]
+  quiet_rate: 0.0000431008
+  peak_rate: 0.00862015
+  field_threshold: 26000
+  shell_max: 2.0
+spectral:
+  weights: results/decision_guard/weights.npz
+  samples_per_split: all
+  sites: [pre, hidden, score]
+suites:
+  rq1: [structure]
+  rq2: [numeric, instruction, matrix]
+  rq3: [instruction, cnn, spectral]
+  rq4: [matrix, cnn, orbit]
+  thesis: [structure, numeric, instruction, matrix, cnn, spectral, orbit]
+  smoke: [structure, numeric, matrix, orbit]
+  integration: [structure, numeric, instruction, matrix, cnn, spectral, orbit]
+# Only the two short profiles use these explicit reduced budgets.
+quick:
+  runtime: {warmup: 1, rounds: 3, batch: 64}
+  workloads:
+    shapes: [[5,7,4]]
+    distributions: [uniform]
+    cost_sizes: [16]
+    bit_positions: [0, 31, 50, 60, 63]
+  instruction:
+    programs: [pb_2mm, obpmark_image_proc, gnc_kalman]
+    categories: [fp64, int_arith, cmp_branch]
+    trials: 16
+  region:
+    events_per_split: 1024
+    cases:
+      - {name: mini, tasks: [2mm, 3mm], width: 12, distribution: uniform, tolerance: 0.01, predicated: false}
+      - {name: original, tasks: [cnn], width: 16, distribution: scene, tolerance: 0.01, predicated: false}
+      - {name: select, tasks: [cnn], width: 16, distribution: scene, tolerance: 0.01, predicated: true}
+  spectral: {samples_per_split: 24}
+  orbit:
+    caps: [0.0001, 0.001]
+    measured_cap: 0.001
+    scales: [1.0]

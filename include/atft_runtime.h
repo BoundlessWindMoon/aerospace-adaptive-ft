@@ -214,6 +214,14 @@ void atft_abft_post_gemm(double *C, const double *A, const double *B,
                          const double *c_old);
 void atft_abft_pre_copy(const double *C, int ni, int nj, long ldc, double *dst);
 
+// Region DMR may rebase a load only onto a current, layout-identical copy.
+// Otherwise both helpers return C for an independent reload through a barrier.
+const double *atft_abft_pre_region(const double *C, int ni, int nj, long ldc,
+                                   double *rowsum, double *dst);
+const double *atft_abft_pre_bilinear_source(const double *C, int ni, int nj,
+                                            long ldc_i, long ldc_j, int tri_mode,
+                                            double *rowsum_pre, double *c_copy);
+
 // 行列双向校验：列方向预和只要 O(n)，取代 pre_copy 的 O(n^2) 快照。
 // 单行或单列误差总和非零时可直接定位。相消且没有快照时只报警。
 void atft_abft_pre_colsum(const double *C, int ni, int nj, long ldc, double *colsum);

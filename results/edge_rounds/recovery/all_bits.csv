@@ -1,0 +1,12 @@
+kernel,shape,seed,source,output,policy,mode,events,changed,errors,worst_stores,replayed_stores,signal_bits,backup_words,full_stores
+2mm,5x7x4,781,T,Y,fixed,word,1280,1275,0,35,44800,12,35,255
+3mm,5x7x4,781,E,Y,fixed,word,1280,1272,0,35,44800,12,0,395
+3mm,5x7x4,781,F,Y,fixed,word,1792,1788,0,25,44800,12,0,395
+bicg,5x7x4,781,A,q,fixed,word,2240,2162,0,8,17920,13,0,82
+bicg,5x7x4,781,A,s,fixed,word,2240,2181,0,6,13440,13,0,82
+bicg,5x7x4,781,A,qs,fixed,word,2240,2206,0,14,31360,13,0,82
+atax,5x7x4,781,T,y,fixed,word,320,317,0,42,13440,10,0,82
+jacobi2d,5x7x4,781,B,A,fixed,word,3136,2846,0,5,8000,13,0,50
+gemver,5x7x4,781,A,x,fixed,word,3136,3054,0,8,25088,13,7,154
+gemver,5x7x4,781,A,w,fixed,word,3136,3085,0,57,178752,13,14,154
+gemver,5x7x4,781,x,w,fixed,word,448,443,0,49,21952,10,7,154

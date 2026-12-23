@@ -1,0 +1,37 @@
+{
+  "baseline": "2f2db1130b3db5f23fd540bfd5f7c4e36e7e4accc60288e8ea2e35d66e33df81",
+  "baseline_binaries_match": true,
+  "build": {
+    "libAdaptiveFTPass.so": "c007f070c9616a6f99768721968d55ed8609c070630bb8f93f45ec1db388839e",
+    "libatft_rt.a": "635ab46a3f6c4c0ab8c27f9b797cb0633e1c6f2d38c014f959f52adfbd9a9bd9"
+  },
+  "cpu": 52,
+  "results": {
+    "actions.csv": "50d3ee70902284bae0a7998f95700efd7c5a39c3118202c81982972e360d4e53",
+    "bench_pb_2mm.gz": "c0b73b9092d533408c2bf76fb9187ac3ed065422525d4a15fbdd6cd7ad19eaa1",
+    "bench_pb_2mm.json": "3ebf2782734d8eb6f5ba604e7c0354a09d23feea2eaa8fb389c0d850d762b5fc",
+    "bench_pb_3mm.gz": "c1977001e9cc2e556334e604afa096b6240a958c1f2497551af90c369429cca2",
+    "bench_pb_3mm.json": "e3b2b017648d594b1302c856a491feead42eb8cb87465889ac2d602ef8f6da61",
+    "bench_pb_atax.json": "82acb62b10963559fbda44b1adc9751d832429a9ef83c4c4fede7bd080d6122d",
+    "bench_pb_bicg.json": "82acb62b10963559fbda44b1adc9751d832429a9ef83c4c4fede7bd080d6122d",
+    "bench_pb_gemm.gz": "65e93ae71593289332b3ba4efe1601ebece263f5aefb64e1f5fc7b24e90c6450",
+    "bench_pb_gemm.json": "b73544fa88f7312110cc63cf9b90ef6ff6420ba22e6c08eea6177fdbe3516e8b",
+    "bench_pb_gemver.json": "82acb62b10963559fbda44b1adc9751d832429a9ef83c4c4fede7bd080d6122d",
+    "bench_pb_gesummv.json": "82acb62b10963559fbda44b1adc9751d832429a9ef83c4c4fede7bd080d6122d",
+    "bench_pb_mvt.json": "82acb62b10963559fbda44b1adc9751d832429a9ef83c4c4fede7bd080d6122d",
+    "cancellation.json": "b240138fde56b99c28652193051a249b875b49094588c927417b03686fcf5b08",
+    "events.csv": "91810654000c73fa35b408debb8d63b68a5acb456902e23b0604d033e009bfbd",
+    "pruning.yaml": "1837eb30fab4b666ada229ff17ccf808602778531601b91b0e9ba0adc91144f7",
+    "serial.gz": "fc08d641ab3f201a4978fedc6a4bf5454027a688d4acc2326e51ac0c42856c30",
+    "serial.json": "8251bee7d7e45e34da40570929e9cdf3ceabd9ad9bbd66c37a78e28bbfebeb7d",
+    "sites.csv": "5145d259d251f2557e021decc24e9a9873977f2758178ee4fc409a434f6bfa5c",
+    "timing.csv": "cbc98e9edc35ae9a560d8e076412cfc511434587b8233569b7af4b8e41c9f7ab",
+    "traces.gz": "48763172439fc0759b3cb80910a168c9f67981f5242f5ff56f572cef3f083b77"
+  },
+  "sources": {
+    "tools/automation/Prune.cpp": "91229e558cc20fd04bd326262f7203eb7ff382cf8568150c8f3f6cc229d52bb5",
+    "tools/automation/probe.c": "478322eec01d7632342c9d8a393fc694d84a0702bbf228ffa233125f515b5666",
+    "tools/automation/prune.py": "c7c8b374d0cc84f1297e9e64085ff47188c89ff33083f7e81b69a2275386104b",
+    "tools/automation/prune_study.py": "2caea9ab5dcc95a347472af72ad90db8ff000313b04284cec98ecc1a004d7f9e"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "config_sha256": "fac1e5affe7190bb7a66b50ef8532c7a3466752e8696a3adabcc34165889e682",
+  "contracts": 20,
+  "cpu": 0,
+  "inputs": [],
+  "jobs": [
+    "uniform_e2_3mm",
+    "uniform_e3_3mm",
+    "uniform_e4_3mm",
+    "positive_e2_3mm",
+    "positive_e3_3mm",
+    "positive_e4_3mm",
+    "alternating_e2_3mm",
+    "alternating_e3_3mm",
+    "alternating_e4_3mm"
+  ],
+  "region_events_per_action": 65536,
+  "stages": [
+    "matrix"
+  ],
+  "statistics": {
+    "confidence": 0.95,
+    "sample_target": 0.001,
+    "tests": 288,
+    "zero_failure_min_samples": 8655
+  },
+  "suite": "cross"
+}

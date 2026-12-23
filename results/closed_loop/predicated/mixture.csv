@@ -1,0 +1,6 @@
+task,plan,mix,predicted_ns,held_worst,held_worst_over
+cnn,stored,native=4224 gen=52 hybrid=10 projected=34,15103.038327666858,0.0002687635145452921,135
+cnn,original,native=4131 repeat=31 legacy=158,15505.847369309415,8.875745821320314e-05,0
+cnn,joint,native=4131 projected=189,15316.807104492187,8.875745821320314e-05,0
+cnn,reserve_original,native=4087 repeat=86 legacy=147,15664.493368718657,6.712990801469304e-05,0
+cnn,reserve_joint,native=4087 projected=233,15402.4596182364,6.712990801469304e-05,0

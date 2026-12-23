@@ -1,0 +1,21 @@
+kernel,source,output,policy,snapshots,backup,reason
+2mm,T,Y,by_j,Y,Y,
+3mm,E,Y,by_j,,,
+3mm,F,Y,by_i,,,
+3mm,EF,Y,both,,,
+bicg,A,q,one,A,A,
+bicg,A,s,one,A,A,
+bicg,A,qs,by_i,A,A,
+atax,T,y,per_element,,,
+jacobi2d,B,A,,,,unresolved inter-statement recurrence
+gemver,A,x,one,A x,A w x,
+gemver,A,w,per_element,A w x,A w x,
+gemver,x,w,per_element,A w x,A w x,
+gemm,A,C,by_j,A C,A C,
+gemm,B,C,by_i,B C,B C,
+mvt,A,xy,by_i,x y A,x y A,
+trmm,A,B,,,,not a rectangular full domain
+syrk,A,C,,,,not a rectangular full domain
+syr2k,A,C,,,,not a rectangular full domain
+gesummv,T,y,one,,,
+gesummv,x,y,per_element,x,x,

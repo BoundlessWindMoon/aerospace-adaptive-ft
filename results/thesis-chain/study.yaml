@@ -1,0 +1,19 @@
+# Inherit the archived policies, case parameters, split and input seed.
+protocol: results/thesis/input.yaml
+cases: [matrix24_2mm, matrix24_3mm, original_cnn, select_cnn]
+categories: [fp64, load, cmp]
+trials:
+  version: 2000
+  shared: 2000
+  recovery: 256
+seed: 745618
+workers: 6
+watchdog_ms: 100
+step_multiplier: 50
+timing:
+  cpu: 0
+  warmup: 2
+  rounds: 15
+  # Three rotations through the 54 held inputs per round.
+  cycles: 3
+confidence: 0.95

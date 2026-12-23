@@ -1,0 +1,30 @@
+--- experiments/coimpact/synthesize.py
++++ experiments/coimpact/synthesize.py
+@@ -344,7 +344,7 @@
+     )
+ 
+ 
+-def wrapper(plan, kernel, checker, *, adaptive=False):
++def wrapper(plan, kernel, checker):
+     """Emit a complete guarded call. Only the test build has an injection hook."""
+     require(re.fullmatch("[A-Za-z_][A-Za-z_0-9]*", kernel), "invalid kernel name")
+     types = ", ".join("double *" if arg == "ptr" else arg for arg in plan.signature)
+@@ -373,9 +373,6 @@
+             emit(f"  double *saved{i}={start};")
+             emit(f"  memcpy(saved{i},obj[{i}],sizeof(double)*{n});")
+             start = f"saved{i}+{n}"
+-    if adaptive:
+-        emit("  uint64_t flags=g_atft_abft.flagged;")
+-        emit("  atft_dmr_take_flag();")
+     emit("#ifdef GEN_FAULT")
+     emit("  inject_entry();")
+     emit("#endif")
+@@ -384,8 +381,6 @@
+     emit("  const double *inputs[]={" + ", ".join(f"[{i}]={get(i)}" for i in plan.inputs) + "};")
+     emit("  const double *outputs[]={" + ", ".join(f"[{i}]=obj[{i}]" for i in plan.outputs) + "};")
+     emit(f"  int code={checker}(dim,scalar,inputs,outputs,tol);")
+-    if adaptive:
+-        emit("  if(atft_dmr_take_flag() || g_atft_abft.flagged!=flags) code=ALARM;")
+     emit("  if(code!=PASS) {")
+     for i, n in sizes.items():
+         if i in plan.written:

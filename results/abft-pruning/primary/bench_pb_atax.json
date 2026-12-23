@@ -1,0 +1,37 @@
+{
+  "cell": {
+    "model": "cell",
+    "eligible": [],
+    "evidence": {},
+    "reason": "requires a dense numeric matrix delivery",
+    "actions": []
+  },
+  "row": {
+    "model": "row",
+    "eligible": [],
+    "evidence": {},
+    "reason": "requires a dense numeric matrix delivery",
+    "actions": []
+  },
+  "column": {
+    "model": "column",
+    "eligible": [],
+    "evidence": {},
+    "reason": "requires a dense numeric matrix delivery",
+    "actions": []
+  },
+  "line": {
+    "model": "line",
+    "eligible": [],
+    "evidence": {},
+    "reason": "requires a dense numeric matrix delivery",
+    "actions": []
+  },
+  "unknown": {
+    "model": "unknown",
+    "eligible": [],
+    "evidence": {},
+    "reason": "unbounded scope, retain all local checks",
+    "actions": []
+  }
+}

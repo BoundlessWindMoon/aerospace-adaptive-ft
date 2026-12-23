@@ -1,0 +1,35 @@
+[
+  {
+    "variant": "full",
+    "status": 1,
+    "delta": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "relative_error": 0.0
+  },
+  {
+    "variant": "cell_outside_model",
+    "status": 0,
+    "delta": [
+      1.0,
+      -1.0,
+      -1.0,
+      1.0
+    ],
+    "relative_error": 1.1547005383792517
+  },
+  {
+    "variant": "column",
+    "status": 1,
+    "delta": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "relative_error": 0.0
+  }
+]

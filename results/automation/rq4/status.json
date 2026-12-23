@@ -1,0 +1,38 @@
+{
+  "cnn": {
+    "command": [
+      "/usr/bin/python3",
+      "-u",
+      "-B",
+      "experiments/protocol/worker.py",
+      "cnn"
+    ],
+    "exit": 0,
+    "seconds": 78.015,
+    "state": "complete"
+  },
+  "matrix": {
+    "command": [
+      "/usr/bin/python3",
+      "-u",
+      "-B",
+      "experiments/protocol/worker.py",
+      "matrix"
+    ],
+    "exit": 0,
+    "seconds": 82.118,
+    "state": "complete"
+  },
+  "orbit": {
+    "command": [
+      "/usr/bin/python3",
+      "-u",
+      "-B",
+      "experiments/protocol/worker.py",
+      "orbit"
+    ],
+    "exit": 0,
+    "seconds": 100.148,
+    "state": "complete"
+  }
+}

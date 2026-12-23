@@ -1,0 +1,3 @@
+# Sizes, trial count, seed, processor affinity and timing protocol are shared.
+base: fallback.yaml
+shapes: [uniform, taper]

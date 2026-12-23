@@ -1,0 +1,21 @@
+# Protect all completed intermediate buffers and the selected delivery buffer.
+# For entries with no completed intermediate, specify the read-only input(s)
+# that may be disturbed just after their trusted copies are made.
+seed: 745617
+tolerance: 0.001
+dimensions: [[3, 5, 4, 2, 6], [6, 3, 7, 5, 4]]
+distributions: [uniform, positive, alternating]
+cases:
+  bench_pb_gemm: {inputs: [A, B]}
+  bench_pb_2mm: {}
+  bench_pb_3mm: {}
+  bench_pb_bicg: {inputs: [A], output: q}
+  bench_pb_atax: {inputs: [A], output: y}
+  bench_pb_gemver: {}
+  bench_pb_mvt: {inputs: [A], output: x1}
+  bench_pb_gesummv: {inputs: [x], output: y}
+  bench_pb_jacobi2d: {inputs: [B], output: A}
+  bench_pb_trmm: {inputs: [A]}
+  bench_pb_syrk: {inputs: [A]}
+  bench_pb_syr2k: {inputs: [A]}
+  serial: {source: tests/fixtures/serial.c}

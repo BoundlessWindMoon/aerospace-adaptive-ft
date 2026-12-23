@@ -1,0 +1,828 @@
+{
+  "bench_pb_gemm": {
+    "backend": "adaptive",
+    "selection": {
+      "store_degree": 3,
+      "scan_degree": 2,
+      "workspace_bound": 25165824,
+      "workspace_limit": 268435456,
+      "method": "projection"
+    },
+    "primary": "pruned.ll",
+    "checker_backup": [
+      5,
+      6,
+      7
+    ],
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_gemm,matrix-level,region-depth=1,nest-depth=3",
+      "ATFT_REGION,bench_pb_gemm,abft_updates=1,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1"
+    ],
+    "pruning": {
+      "model": "cell",
+      "policy": "both",
+      "single_line": true,
+      "eligible": [
+        7
+      ],
+      "trusted_operands": [
+        5,
+        6
+      ],
+      "blocked": [],
+      "written": [
+        7
+      ],
+      "parents": {
+        "7": [
+          5,
+          6
+        ],
+        "5": [],
+        "6": []
+      },
+      "evidence": {
+        "5": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "6": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "7": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        }
+      },
+      "reason": "",
+      "actions": [
+        [
+          "drop",
+          "7",
+          "atft_abft_post_gemm",
+          "covered"
+        ]
+      ]
+    },
+    "event_slots": [
+      7,
+      5,
+      6
+    ],
+    "outputs": [
+      7
+    ]
+  },
+  "bench_pb_2mm": {
+    "backend": "adaptive",
+    "selection": {
+      "store_degree": 3,
+      "scan_degree": 2,
+      "workspace_bound": 41943040,
+      "workspace_limit": 268435456,
+      "method": "projection"
+    },
+    "primary": "pruned.ll",
+    "checker_backup": [
+      7,
+      8,
+      9,
+      10
+    ],
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_2mm,matrix-level,region-depth=1,nest-depth=3",
+      "ATFT_ABFT_INSERTED,bench_pb_2mm,matrix-level,region-depth=1,nest-depth=3",
+      "ATFT_REGION,bench_pb_2mm,abft_updates=2,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1"
+    ],
+    "pruning": {
+      "model": "cell",
+      "policy": "by_j",
+      "single_line": true,
+      "eligible": [
+        6,
+        10
+      ],
+      "trusted_operands": [
+        7,
+        8,
+        9
+      ],
+      "blocked": [],
+      "written": [
+        6,
+        10
+      ],
+      "parents": {
+        "6": [
+          7,
+          8
+        ],
+        "7": [],
+        "8": [],
+        "10": [
+          6,
+          9
+        ],
+        "9": []
+      },
+      "evidence": {
+        "6": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "10": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        }
+      },
+      "reason": "",
+      "compared_inputs": [
+        7,
+        8,
+        9
+      ],
+      "actions": [
+        [
+          "drop",
+          "6",
+          "atft_abft_check_matrix_const",
+          "covered"
+        ],
+        [
+          "drop",
+          "10",
+          "atft_abft_post_gemm",
+          "covered"
+        ]
+      ]
+    },
+    "event_slots": [
+      6,
+      10,
+      7,
+      8,
+      9
+    ],
+    "outputs": [
+      10
+    ]
+  },
+  "bench_pb_atax": {
+    "backend": "exact",
+    "selection": {
+      "store_degree": 2,
+      "scan_degree": 2,
+      "workspace_bound": 8413184,
+      "workspace_limit": 268435456,
+      "method": "exact"
+    },
+    "primary": "base.ll",
+    "checker_backup": [
+      2,
+      3
+    ],
+    "workspace_slots": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "adaptive": [],
+    "candidate_local": [
+      "ATFT_DMR_GENERIC,bench_pb_atax,6"
+    ],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "reason": "independent replay on private buffers",
+      "actions": []
+    },
+    "event_slots": [
+      4,
+      5,
+      2,
+      3
+    ],
+    "outputs": [
+      4,
+      5
+    ]
+  },
+  "bench_pb_bicg": {
+    "backend": "exact",
+    "selection": {
+      "store_degree": 2,
+      "scan_degree": 2,
+      "workspace_bound": 8421376,
+      "workspace_limit": 268435456,
+      "method": "exact"
+    },
+    "primary": "base.ll",
+    "checker_backup": [
+      2,
+      5,
+      6
+    ],
+    "workspace_slots": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "adaptive": [],
+    "candidate_local": [
+      "ATFT_DMR_GENERIC,bench_pb_bicg,4"
+    ],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "reason": "independent replay on private buffers",
+      "actions": []
+    },
+    "event_slots": [
+      3,
+      4,
+      2,
+      5,
+      6
+    ],
+    "outputs": [
+      3,
+      4
+    ]
+  },
+  "bench_pb_jacobi2d": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_jacobi2d,pingpong-stencil-2D(c0=2.000000e-01,c1=2.000000e-01),nest-depth=3"
+    ]
+  },
+  "bench_pb_ludcmp": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_ludcmp,inverse-coupled-lu-solve,nest-depth=3"
+    ]
+  },
+  "bench_pb_durbin": {
+    "backend": "effects",
+    "adaptive": []
+  },
+  "bench_pb_deriche": {
+    "backend": "effects",
+    "adaptive": []
+  },
+  "bench_pb_correlation": {
+    "backend": "effects",
+    "adaptive": []
+  },
+  "bench_pb_covariance": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,bench_pb_covariance,10"
+    ]
+  },
+  "bench_pb_gemver": {
+    "backend": "exact",
+    "selection": {
+      "store_degree": 2,
+      "scan_degree": 2,
+      "workspace_bound": 8454144,
+      "workspace_limit": 268435456,
+      "method": "exact"
+    },
+    "primary": "base.ll",
+    "checker_backup": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "workspace_slots": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "adaptive": [],
+    "candidate_local": [
+      "ATFT_DMR_GENERIC,bench_pb_gemver,16"
+    ],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "reason": "independent replay on private buffers",
+      "actions": []
+    },
+    "event_slots": [
+      3,
+      9,
+      8,
+      4,
+      5,
+      6,
+      7,
+      10,
+      11
+    ],
+    "outputs": [
+      8
+    ]
+  },
+  "bench_pb_gesummv": {
+    "backend": "exact",
+    "selection": {
+      "store_degree": 2,
+      "scan_degree": 2,
+      "workspace_bound": 16801792,
+      "workspace_limit": 268435456,
+      "method": "exact"
+    },
+    "primary": "base.ll",
+    "checker_backup": [
+      3,
+      4,
+      6
+    ],
+    "workspace_slots": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "adaptive": [],
+    "candidate_local": [
+      "ATFT_DMR_GENERIC,bench_pb_gesummv,7"
+    ],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "reason": "independent replay on private buffers",
+      "actions": []
+    },
+    "event_slots": [
+      5,
+      7,
+      3,
+      4,
+      6
+    ],
+    "outputs": [
+      5,
+      7
+    ]
+  },
+  "bench_pb_symm": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,bench_pb_symm,22"
+    ]
+  },
+  "bench_pb_syr2k": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_syr2k,bilinear-gen(terms=2,tri=1),nest-depth=3",
+      "ATFT_REGION,bench_pb_syr2k,abft_updates=1,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1"
+    ]
+  },
+  "bench_pb_syrk": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_syrk,bilinear-gen(terms=1,tri=1),nest-depth=3",
+      "ATFT_REGION,bench_pb_syrk,abft_updates=1,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1"
+    ]
+  },
+  "bench_pb_trmm": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_trmm,inplace-trmm,nest-depth=3"
+    ]
+  },
+  "bench_pb_3mm": {
+    "backend": "adaptive",
+    "selection": {
+      "store_degree": 3,
+      "scan_degree": 2,
+      "workspace_bound": 58720256,
+      "workspace_limit": 268435456,
+      "method": "projection"
+    },
+    "primary": "pruned.ll",
+    "checker_backup": [
+      6,
+      7,
+      9,
+      10
+    ],
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_3mm,matrix-level,region-depth=1,nest-depth=3",
+      "ATFT_ABFT_INSERTED,bench_pb_3mm,matrix-level,region-depth=1,nest-depth=3",
+      "ATFT_ABFT_INSERTED,bench_pb_3mm,matrix-level,region-depth=1,nest-depth=3",
+      "ATFT_REGION,bench_pb_3mm,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+    ],
+    "pruning": {
+      "model": "cell",
+      "policy": "both",
+      "single_line": true,
+      "eligible": [
+        5,
+        8,
+        11
+      ],
+      "trusted_operands": [
+        6,
+        7,
+        9,
+        10
+      ],
+      "blocked": [],
+      "written": [
+        5,
+        8,
+        11
+      ],
+      "parents": {
+        "5": [
+          6,
+          7
+        ],
+        "6": [],
+        "7": [],
+        "8": [
+          9,
+          10
+        ],
+        "9": [],
+        "10": [],
+        "11": [
+          5,
+          8
+        ]
+      },
+      "evidence": {
+        "5": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "8": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "11": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        }
+      },
+      "reason": "",
+      "compared_inputs": [
+        6,
+        7,
+        9,
+        10
+      ],
+      "actions": [
+        [
+          "drop",
+          "5",
+          "atft_abft_check_matrix_const",
+          "covered"
+        ],
+        [
+          "drop",
+          "8",
+          "atft_abft_check_matrix_const",
+          "covered"
+        ],
+        [
+          "drop",
+          "11",
+          "atft_abft_check_matrix_const",
+          "covered"
+        ]
+      ]
+    },
+    "event_slots": [
+      5,
+      8,
+      11,
+      6,
+      7,
+      9,
+      10
+    ],
+    "outputs": [
+      11
+    ]
+  },
+  "bench_pb_doitgen": {
+    "backend": "effects",
+    "adaptive": []
+  },
+  "bench_pb_mvt": {
+    "backend": "exact",
+    "selection": {
+      "store_degree": 2,
+      "scan_degree": 2,
+      "workspace_bound": 8421376,
+      "workspace_limit": 268435456,
+      "method": "exact"
+    },
+    "primary": "base.ll",
+    "checker_backup": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "workspace_slots": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "adaptive": [],
+    "candidate_local": [
+      "ATFT_DMR_GENERIC,bench_pb_mvt,4"
+    ],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "reason": "independent replay on private buffers",
+      "actions": []
+    },
+    "event_slots": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "outputs": [
+      1,
+      2
+    ]
+  },
+  "bench_pb_cholesky": {
+    "backend": "effects",
+    "adaptive": []
+  },
+  "bench_pb_gramschmidt": {
+    "backend": "effects",
+    "adaptive": []
+  },
+  "bench_pb_lu": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_lu,inverse-factorization-lu,nest-depth=3"
+    ]
+  },
+  "bench_pb_trisolv": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,bench_pb_trisolv,3"
+    ]
+  },
+  "bench_pb_adi": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,bench_pb_adi,64"
+    ]
+  },
+  "bench_pb_fdtd2d": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,bench_pb_fdtd2d,22"
+    ]
+  },
+  "bench_pb_heat3d": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_heat3d,pingpong-stencil-3D(c0=2.500000e-01,c1=1.250000e-01),nest-depth=4"
+    ]
+  },
+  "bench_pb_jacobi1d": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,bench_pb_jacobi1d,pingpong-stencil-1D(c0=3.333300e-01,c1=3.333300e-01),nest-depth=2"
+    ]
+  },
+  "bench_pb_seidel2d": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,bench_pb_seidel2d,9"
+    ]
+  },
+  "bench_pb_floyd_warshall": {
+    "backend": "effects",
+    "adaptive": []
+  },
+  "bench_pb_nussinov": {
+    "backend": "effects",
+    "adaptive": []
+  },
+  "r8mat_mm": {
+    "backend": "effects",
+    "adaptive": []
+  },
+  "r8mat_mtm": {
+    "backend": "adaptive",
+    "selection": {
+      "store_degree": 3,
+      "scan_degree": 2,
+      "workspace_bound": 25165824,
+      "workspace_limit": 268435456,
+      "method": "projection"
+    },
+    "primary": "pruned.ll",
+    "checker_backup": [
+      3,
+      4
+    ],
+    "adaptive": [
+      "ATFT_ABFT_INSERTED,r8mat_mtm,bilinear-gen(terms=1,tri=0),nest-depth=3",
+      "ATFT_REGION,r8mat_mtm,abft_updates=1,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+    ],
+    "pruning": {
+      "model": "cell",
+      "policy": "both",
+      "single_line": true,
+      "eligible": [
+        5
+      ],
+      "trusted_operands": [
+        3,
+        4
+      ],
+      "blocked": [],
+      "written": [
+        5
+      ],
+      "parents": {
+        "5": [
+          3,
+          4
+        ],
+        "3": [],
+        "4": []
+      },
+      "evidence": {
+        "3": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "4": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        },
+        "5": {
+          "cell": {
+            "covered": true,
+            "collision": ""
+          }
+        }
+      },
+      "reason": "",
+      "actions": [
+        [
+          "drop",
+          "5",
+          "atft_abft_post_bilinear_gen",
+          "covered"
+        ]
+      ]
+    },
+    "event_slots": [
+      5,
+      3,
+      4
+    ],
+    "outputs": [
+      5
+    ]
+  },
+  "r8mat_mv": {
+    "backend": "effects",
+    "adaptive": []
+  },
+  "r8mat_mtv": {
+    "backend": "effects",
+    "adaptive": []
+  },
+  "r8mat_add": {
+    "backend": "fallback",
+    "adaptive": [
+      "ATFT_DMR_GENERIC,r8mat_add,6"
+    ]
+  },
+  "r8mat_copy": {
+    "backend": "fallback",
+    "adaptive": []
+  },
+  "r8mat_diag_get_vector": {
+    "backend": "fallback",
+    "adaptive": []
+  },
+  "r8vec_copy": {
+    "backend": "exact",
+    "selection": {
+      "store_degree": 1,
+      "scan_degree": 1,
+      "workspace_bound": 16384,
+      "workspace_limit": 268435456,
+      "method": "exact"
+    },
+    "primary": "base.ll",
+    "checker_backup": [
+      1
+    ],
+    "workspace_slots": [
+      1,
+      2
+    ],
+    "adaptive": [],
+    "candidate_local": [],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "reason": "independent replay on private buffers",
+      "actions": []
+    },
+    "event_slots": [
+      2,
+      1
+    ],
+    "outputs": [
+      2
+    ]
+  },
+  "r8vec_add": {
+    "backend": "exact",
+    "selection": {
+      "store_degree": 1,
+      "scan_degree": 1,
+      "workspace_bound": 16384,
+      "workspace_limit": 268435456,
+      "method": "exact"
+    },
+    "primary": "base.ll",
+    "checker_backup": [
+      1,
+      2
+    ],
+    "workspace_slots": [
+      1,
+      2
+    ],
+    "adaptive": [],
+    "candidate_local": [
+      "ATFT_DMR_GENERIC,r8vec_add,2"
+    ],
+    "pruning": {
+      "model": "cell",
+      "eligible": [],
+      "reason": "independent replay on private buffers",
+      "actions": []
+    },
+    "event_slots": [
+      2,
+      1
+    ],
+    "outputs": [
+      2
+    ]
+  }
+}

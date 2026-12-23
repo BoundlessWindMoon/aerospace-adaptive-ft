@@ -1,0 +1,100 @@
+--- experiments/eval_suite.c
++++ experiments/eval_suite.c
+@@ -246,7 +246,29 @@
+ #define CLS_NCLS 10
+ #define CLS_FLAT (CLS_COUT*(CLS_H/2)*(CLS_W/2))
+ 
+-#include "coimpact/class_bound.h"
++// Prepared once per immutable FC model, never reused across weight updates.
++typedef struct {
++    double peak, columns[CLS_FLAT];
++    int projected;
++} class_bound_t;
++
++static void prepare_class_bound(class_bound_t *bound, const double *fw, int project) {
++    bound->projected = project;
++    bound->peak = INFINITY;  // Failed preparation must force a recheck.
++    if (!g_atft_abft_enabled) return;
++    double peak = 0;
++    for (int i = 0; i < CLS_FLAT * CLS_NCLS; ++i) {
++        double w = fabs(fw[i]);
++        if (!isfinite(w)) return;
++        if (w > peak) peak = w;
++    }
++    if (project) {
++        atft_abft_pre_colsum(fw, CLS_NCLS, CLS_FLAT, CLS_FLAT, bound->columns);
++        for (int i = 0; i < CLS_FLAT; ++i)
++            if (!isfinite(bound->columns[i])) return;
++    }
++    bound->peak = peak;
++}
+ 
+ /* GNC Kalman 滤波:4 态(2D 位置+速度), 2 观测, 20 步 */
+ #define GNC_N 4
+@@ -1103,6 +1125,56 @@
+ // 这正是用极低故障率（a <= 4e-6）换掉常驻第三份副本的那笔交易。
+ static void invoke_once(suite_workspace_t *ws, int b);
+ 
++// One changed pre-activation changes at most one disjoint max-pool
++// output, by at most radius. With a projection we also admit a single
++// logit change after the readout, mutually exclusive with an upstream
++// fault. The independent projection, weights and argmax remain trusted.
++static int class_stable(const suite_workspace_t *ws, double radius) {
++    if (!isfinite(radius) || radius < 0) return 0;
++    const class_bound_t *bound = ws->cls_bound;
++    double peak = 0, mass = 0, ref = 0;
++    if (bound) {
++        peak = bound->peak;
++        if (!isfinite(peak)) return 0;
++    } else {
++        for (int i = 0; i < CLS_FLAT * CLS_NCLS; ++i) {
++            double w = fabs(ws->cls_fw[i]);
++            if (!isfinite(w)) return 0;
++            if (w > peak) peak = w;
++        }
++    }
++    int project = bound && bound->projected;
++    for (int i = 0; i < CLS_FLAT; ++i) {
++        mass += fabs(ws->cls_pool[i]);
++        if (project) ref += bound->columns[i] * ws->cls_pool[i];
++    }
++    double first = -INFINITY, second = -INFINITY;
++    double sum = 0, absolute = 0;
++    for (int i = 0; i < CLS_NCLS; ++i) {
++        double y = ws->cls_logits[i];
++        if (!isfinite(y)) return 0;
++        if (project) { sum += y; absolute += fabs(y); }
++        if (y > first) { second = first; first = y; }
++        else if (y > second) second = y;
++    }
++    // 2*FLAT*epsilon exceeds gamma_(2*FLAT) with u=epsilon/2.
++    // Additional slack for the computed mass, gap and bound. Reject
++    // possible overflow even on the unobserved, fault-free path.
++    double gamma = (2 * CLS_FLAT + 8) * DBL_EPSILON;
++    if (!(peak * (mass + radius) < DBL_MAX / 2)) return 0;
++    double err = peak * (radius + gamma * (2 * mass + radius)) + 8 * CLS_FLAT * DBL_MIN;
++    double gap = first - second;
++    if (!(gap > 2 * err * (1 + gamma))) return 0;
++    if (!project) return 1;
++    // A single stored score change moves any gap by at most |delta|.
++    // Overbound roundoff in sum(y), column sums, FC dots, projected dot
++    // and subtraction. Non-finite evidence always takes the old retry path.
++    double scale = CLS_NCLS * peak * mass + absolute;
++    double slack = 8 * gamma * scale + 8.0 * CLS_FLAT * CLS_NCLS * DBL_MIN * (1 + mass);
++    double limit = (fabs(sum - ref) + slack) * (1 + gamma);
++    return isfinite(gap) && isfinite(limit) && gap > limit;
++}
++
+ // One transient per task. A request for more evidence is not a fault.
+ // Compare a fresh pass to the first output. If they disagree the transient
+ // has already occurred, so resolve with a third execution.
+@@ -1146,8 +1218,7 @@
+         int dmr = atft_dmr_take_flag();
+         int changed = 0;
+         if (dmr) invoke_once(ws, b);
+-        else if (classify && status == ATFT_RELU_SINGLE &&
+-                 !class_stable(ws->cls_fw, ws->cls_pool, ws->cls_logits, ws->cls_bound, radius)) {
++        else if (classify && status == ATFT_RELU_SINGLE && !class_stable(ws, radius)) {
+             check_cnn_again(ws, b, 0);
+             return; // Discard the pending sample. SINGLE did not save a replay.
+         } else if (status != ATFT_RELU_SINGLE)

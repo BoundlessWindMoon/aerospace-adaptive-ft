@@ -634,6 +634,30 @@ void atft_abft_pre_copy(const double *C, int ni, int nj, long ldc, double *dst) 
         memcpy(dst + (long)i * nj, C + (long)i * ldc, sizeof(double) * (size_t)nj);
 }
 
+// Keep the original GEMM ABI's snapshot policy and row summation order.
+// The packed copy is also the DMR input only if byte offsets are identical.
+const double *atft_abft_pre_region(const double *C, int ni, int nj, long ldc,
+                                   double *rowsum, double *dst) {
+    if (!g_atft_abft_enabled || ni <= 0 || nj <= 0) return C;
+    if (!rowsum || !dst) {
+        if (rowsum) atft_abft_pre_rowsum(C, ni, nj, ldc, rowsum);
+        else atft_loop_vote_commit(0);
+        return C;
+    }
+    for (int i = 0; i < ni; ++i) {
+        const double *row = C + (long)i * ldc;
+        double *out = dst + (long)i * nj;
+        double sum = 0.0;
+        for (int j = 0; j < nj; ++j) {
+            double x = row[j];
+            sum += x;
+            out[j] = x;
+        }
+        rowsum[i] = sum;
+    }
+    return ldc == nj ? dst : C;
+}
+
 // 列方向预和：取代 O(n^2) 的 pre_copy，只要 O(n)。
 void atft_abft_pre_colsum(const double *C, int ni, int nj, long ldc, double *colsum) {
     if (!g_atft_abft_enabled || !colsum) return;
@@ -1155,6 +1179,11 @@ void atft_abft_post_gemm(double *C, const double *A, const double *B,
                          double alpha, double beta, const double *rowsum_pre,
                          const double *c_old) {
     if (!g_atft_abft_enabled) return;
+    if (ni <= 0 || nj <= 0) return;
+    if (!rowsum_pre) {
+        atft_loop_vote_commit(0);
+        return;
+    }
 
     // 搜到的式子要求先把 B 沿 j 方向求和（O(n^2)），这一步被提到 i 循环之外，
     // 正是乘法从 O(n^3) 降到 O(n^2) 的来源
@@ -1517,10 +1546,10 @@ void atft_abft_relu_finish(int replay_changed) {
     cost->gain_us += (gain - cost->gain_us) / cost->samples;
 }
 
-void atft_abft_pre_bilinear_gen(const double *C, int ni, int nj,
-                                long ldc_i, long ldc_j, int tri_mode,
-                                double *rowsum_pre, double *c_copy) {
-    if (!g_atft_abft_enabled) return;
+const double *atft_abft_pre_bilinear_source(const double *C, int ni, int nj,
+                                            long ldc_i, long ldc_j, int tri_mode,
+                                            double *rowsum_pre, double *c_copy) {
+    if (!g_atft_abft_enabled) return C;
     int zero = g_relu_columns && C == relu_scope.out && !tri_mode &&
                ni == relu_scope.rows && nj == relu_scope.cols && ldc_i == nj && ldc_j == 1;
     int nocopy = getenv("ATFT_ABFT_NOCOPY") != NULL;
@@ -1536,6 +1565,15 @@ void atft_abft_pre_bilinear_gen(const double *C, int ni, int nj,
         if (rowsum_pre) rowsum_pre[i] = s;
     }
     if (C == relu_scope.out) relu_scope.zero_start = zero;
+    return c_copy && !nocopy && ldc_i == nj && ldc_j == 1 && ni > 0 && nj > 0
+           && (!tri_mode || ni == nj) ? c_copy : C;
+}
+
+void atft_abft_pre_bilinear_gen(const double *C, int ni, int nj,
+                                long ldc_i, long ldc_j, int tri_mode,
+                                double *rowsum_pre, double *c_copy) {
+    (void)atft_abft_pre_bilinear_source(C, ni, nj, ldc_i, ldc_j, tri_mode,
+                                       rowsum_pre, c_copy);
 }
 
 // On an accepted row, |s-e| <= b+c|e| and |s| <= b give

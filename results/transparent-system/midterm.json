@@ -1,0 +1,32 @@
+{
+  "commit": "233c96ffe4e70d6094a5bcd2b294d18c9b22a5bd",
+  "flags": [
+    "-atft-mode=approx-simd",
+    "-atft-rank=semantic",
+    "-atft-budget=1.0",
+    "-atft-delta=5e-05",
+    "-atft-w1=2.5",
+    "-atft-w2=1.8",
+    "-atft-w3=0.8",
+    "-atft-dmr-generic",
+    "-atft-addr-dmr",
+    "-atft-int-residue",
+    "-atft-cmp-dmr",
+    "-atft-abft-insert",
+    "-atft-layer-exclusive",
+    "-atft-simd-f64",
+    "-atft-replica-exact",
+    "-atft-no-cse-barrier"
+  ],
+  "sources": {
+    "passes/AdaptiveFTPass.cpp": "eea2ef7ad5033bf1af714a4d925754c1541cb2bb7a6a11f71c3c345ba1e930a8",
+    "include/atft_runtime.h": "8a0594bed0ec8f245405fb22ee394926a1a1a2efd1bfba7285800533a0ac4db7",
+    "runtime/atft_runtime.c": "5f89a267d0234cb6c1e9bd3590f0a8edf266963ce9c2c435ea2454c7b6b38eb9",
+    "experiments/measure_main_matrix.py": "61fa93b18895bfc95d5c503e6be5c0abc4e2f574c1a2a360c70fda7834aa9a1a",
+    "experiments/benchmark_harness.py": "f12d29a43a7e0f2abf13acde3e4c943557e77bd2e6678d5d09445e5fd5d4e749"
+  },
+  "objects": {
+    "pass.so": "8b1f8e047d829f9961054420e5db39d942d3bf70fb96bd8eb9f0f4fa04962e1a",
+    "rt.o": "c212144243b1c3fda3cb97e57089c22b38289c3b336430fa977758c354904bd8"
+  }
+}

@@ -1,0 +1,4 @@
+# Only use this contract for a single, persistent memory-word fault per call.
+tolerance: 0.001
+sources: all_inputs
+local_model: cell

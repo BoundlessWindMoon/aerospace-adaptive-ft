@@ -1,0 +1,244 @@
+{
+  "cell": {
+    "model": "cell",
+    "policy": "both",
+    "single_line": true,
+    "eligible": [
+      7
+    ],
+    "trusted_operands": [
+      5,
+      6
+    ],
+    "blocked": [],
+    "written": [
+      7
+    ],
+    "parents": {
+      "7": [
+        5,
+        6
+      ],
+      "5": [],
+      "6": []
+    },
+    "evidence": {
+      "5": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        }
+      },
+      "6": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        }
+      },
+      "7": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        }
+      }
+    },
+    "reason": "",
+    "actions": [
+      [
+        "drop",
+        "7",
+        "atft_abft_post_gemm",
+        "covered"
+      ]
+    ]
+  },
+  "row": {
+    "model": "row",
+    "policy": "both",
+    "single_line": true,
+    "eligible": [
+      7
+    ],
+    "trusted_operands": [
+      5,
+      6
+    ],
+    "blocked": [],
+    "written": [
+      7
+    ],
+    "parents": {
+      "7": [
+        5,
+        6
+      ],
+      "5": [],
+      "6": []
+    },
+    "evidence": {
+      "5": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        }
+      },
+      "6": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        }
+      },
+      "7": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        },
+        "row": {
+          "covered": true,
+          "collision": ""
+        }
+      }
+    },
+    "reason": "",
+    "actions": [
+      [
+        "drop",
+        "7",
+        "atft_abft_post_gemm",
+        "covered"
+      ]
+    ]
+  },
+  "column": {
+    "model": "column",
+    "policy": "both",
+    "single_line": true,
+    "eligible": [
+      7
+    ],
+    "trusted_operands": [
+      5,
+      6
+    ],
+    "blocked": [],
+    "written": [
+      7
+    ],
+    "parents": {
+      "7": [
+        5,
+        6
+      ],
+      "5": [],
+      "6": []
+    },
+    "evidence": {
+      "5": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        }
+      },
+      "6": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        }
+      },
+      "7": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        },
+        "column": {
+          "covered": true,
+          "collision": ""
+        }
+      }
+    },
+    "reason": "",
+    "actions": [
+      [
+        "drop",
+        "7",
+        "atft_abft_post_gemm",
+        "covered"
+      ]
+    ]
+  },
+  "line": {
+    "model": "line",
+    "policy": "both",
+    "single_line": true,
+    "eligible": [
+      7
+    ],
+    "trusted_operands": [
+      5,
+      6
+    ],
+    "blocked": [],
+    "written": [
+      7
+    ],
+    "parents": {
+      "7": [
+        5,
+        6
+      ],
+      "5": [],
+      "6": []
+    },
+    "evidence": {
+      "5": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        }
+      },
+      "6": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        }
+      },
+      "7": {
+        "cell": {
+          "covered": true,
+          "collision": ""
+        },
+        "row": {
+          "covered": true,
+          "collision": ""
+        },
+        "column": {
+          "covered": true,
+          "collision": ""
+        }
+      }
+    },
+    "reason": "",
+    "actions": [
+      [
+        "drop",
+        "7",
+        "atft_abft_post_gemm",
+        "covered"
+      ]
+    ]
+  },
+  "unknown": {
+    "model": "unknown",
+    "eligible": [],
+    "evidence": {},
+    "reason": "unbounded scope, retain all local checks",
+    "actions": [
+      [
+        "keep",
+        "7",
+        "atft_abft_post_gemm",
+        "no certificate"
+      ]
+    ]
+  }
+}

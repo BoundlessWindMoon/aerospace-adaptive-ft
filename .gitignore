@@ -14,3 +14,9 @@ __pycache__/
 
 # Archived scratch/exploration results (preserved on disk, out of VCS)
 results/opt/archive/
+
+# Local reference checkouts, downloaded papers and unpublished chapter drafts
+/_refs/
+/docs/figure_refs/
+/resources/papers/
+/docs/chapter5/

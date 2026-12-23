@@ -1,0 +1,25 @@
+{
+  "events_per_split": 32768,
+  "trials": 21,
+  "width": 24,
+  "cpu": 44,
+  "cap": 0.0001,
+  "slots": 4320,
+  "seconds_per_slot": 60.0,
+  "tests": 42,
+  "seed": 745617,
+  "pilot": false,
+  "predicated": true,
+  "platform": "Linux-5.15.0-72-generic-x86_64-with-glibc2.35",
+  "numpy": "2.2.6",
+  "python": "3.10.12 (main, Aug 31 2026, 10:18:17) [GCC 11.4.0]",
+  "cpu_model": "INTEL(R) XEON(R) PLATINUM 8563C",
+  "hashes": {
+    "checks.h": "1fea6c3e5e20d8bf4435072de2c6efec1a5e0596e5cac4ddcc0b724666f1d2da",
+    "clean.so": "08e75ff03032343a6b6667036f147c4e2c28be8530496c5b1283f673103ed166",
+    "fi.so": "40542d8f7fc6625fb9653401dd236ea05a808fee8516f11bcaab899f7c17361f",
+    "driver.c": "23390889f816120b9eb78e971c26655ce0038a569764ba792dd33544cf2a4b7b",
+    "build.py": "c17c6fb92b9d6a1526ec507eb92580de61fe40c0eaeb87c2053d67d058ee5fc6",
+    "experiment.py": "dcb8b615146ea501bf072582d7d92cf1a06923e19daa12417c36cd18bd4d173d"
+  }
+}

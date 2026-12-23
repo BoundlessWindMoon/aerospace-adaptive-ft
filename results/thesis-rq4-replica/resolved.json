@@ -1,0 +1,569 @@
+{
+  "instruction": {
+    "categories": [
+      "fp64",
+      "fp32",
+      "int_arith",
+      "cast",
+      "load",
+      "addr",
+      "cmp_branch"
+    ],
+    "policies": [
+      "native",
+      "dmr",
+      "abft",
+      "local"
+    ],
+    "programs": [
+      "pb_gemm",
+      "pb_2mm",
+      "pb_3mm",
+      "pb_bicg",
+      "pb_atax",
+      "pb_gemver",
+      "pb_mvt",
+      "pb_gesummv",
+      "obpmark_image_proc",
+      "gnc_kalman",
+      "orbit_rk4"
+    ],
+    "thresholds": {
+      "masked_rel_err": 1e-12,
+      "sdc_rel_err": 0.01,
+      "step_budget_factor": 50,
+      "trial_watchdog_ms": 100
+    },
+    "trials": 2000
+  },
+  "jobs": [
+    {
+      "distribution": "uniform",
+      "id": "matrix24_2mm",
+      "name": "matrix24",
+      "policies": [
+        "native",
+        "repeat",
+        "dmr",
+        "abft",
+        "local",
+        "gen",
+        "hybrid"
+      ],
+      "predicated": false,
+      "sites": [
+        "T",
+        "Y"
+      ],
+      "task": "2mm",
+      "tolerance": 0.01,
+      "width": 24
+    },
+    {
+      "distribution": "uniform",
+      "id": "matrix24_3mm",
+      "name": "matrix24",
+      "policies": [
+        "native",
+        "repeat",
+        "dmr",
+        "abft",
+        "local",
+        "gen",
+        "hybrid"
+      ],
+      "predicated": false,
+      "sites": [
+        "E",
+        "F",
+        "Y"
+      ],
+      "task": "3mm",
+      "tolerance": 0.01,
+      "width": 24
+    },
+    {
+      "distribution": "positive",
+      "id": "positive16_2mm",
+      "name": "positive16",
+      "policies": [
+        "native",
+        "repeat",
+        "dmr",
+        "abft",
+        "local",
+        "gen",
+        "hybrid"
+      ],
+      "predicated": false,
+      "sites": [
+        "T",
+        "Y"
+      ],
+      "task": "2mm",
+      "tolerance": 0.001,
+      "width": 16
+    },
+    {
+      "distribution": "positive",
+      "id": "positive16_3mm",
+      "name": "positive16",
+      "policies": [
+        "native",
+        "repeat",
+        "dmr",
+        "abft",
+        "local",
+        "gen",
+        "hybrid"
+      ],
+      "predicated": false,
+      "sites": [
+        "E",
+        "F",
+        "Y"
+      ],
+      "task": "3mm",
+      "tolerance": 0.001,
+      "width": 16
+    },
+    {
+      "distribution": "alternating",
+      "id": "signs16_2mm",
+      "name": "signs16",
+      "policies": [
+        "native",
+        "repeat",
+        "dmr",
+        "abft",
+        "local",
+        "gen",
+        "hybrid"
+      ],
+      "predicated": false,
+      "sites": [
+        "T",
+        "Y"
+      ],
+      "task": "2mm",
+      "tolerance": 0.0001,
+      "width": 16
+    },
+    {
+      "distribution": "alternating",
+      "id": "signs16_3mm",
+      "name": "signs16",
+      "policies": [
+        "native",
+        "repeat",
+        "dmr",
+        "abft",
+        "local",
+        "gen",
+        "hybrid"
+      ],
+      "predicated": false,
+      "sites": [
+        "E",
+        "F",
+        "Y"
+      ],
+      "task": "3mm",
+      "tolerance": 0.0001,
+      "width": 16
+    },
+    {
+      "distribution": "scene",
+      "id": "original_cnn",
+      "name": "original",
+      "policies": [
+        "native",
+        "repeat",
+        "dmr",
+        "abft",
+        "local",
+        "gen",
+        "hybrid",
+        "legacy",
+        "projected",
+        "task"
+      ],
+      "predicated": false,
+      "sites": [
+        "patch",
+        "conv",
+        "logit",
+        "relu"
+      ],
+      "task": "cnn",
+      "tolerance": 0.01,
+      "width": 16
+    },
+    {
+      "distribution": "scene",
+      "id": "select_cnn",
+      "name": "select",
+      "policies": [
+        "native",
+        "repeat",
+        "dmr",
+        "abft",
+        "local",
+        "gen",
+        "hybrid",
+        "legacy",
+        "projected",
+        "task"
+      ],
+      "predicated": true,
+      "sites": [
+        "patch",
+        "conv",
+        "logit",
+        "relu"
+      ],
+      "task": "cnn",
+      "tolerance": 0.01,
+      "width": 16
+    }
+  ],
+  "orbit": {
+    "calibration": [
+      "pooled",
+      "worst_site"
+    ],
+    "caps": [
+      1e-05,
+      0.0001,
+      0.001
+    ],
+    "field_threshold": 26000,
+    "measured_cap": 0.0001,
+    "menus": [
+      "fixed",
+      "binary",
+      "original",
+      "numeric",
+      "projection",
+      "joint"
+    ],
+    "peak_rate": 0.00862015,
+    "quiet_rate": 4.31008e-05,
+    "reserve": true,
+    "scales": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "shell_max": 2.0,
+    "traces": [
+      "sampex",
+      "alsat1"
+    ]
+  },
+  "region": {
+    "alpha": 1.37,
+    "beta": 0.91,
+    "cal": [
+      0,
+      27
+    ],
+    "cases": [
+      {
+        "distribution": "uniform",
+        "name": "matrix24",
+        "predicated": false,
+        "tasks": [
+          "2mm",
+          "3mm"
+        ],
+        "tolerance": 0.01,
+        "width": 24
+      },
+      {
+        "distribution": "positive",
+        "name": "positive16",
+        "predicated": false,
+        "tasks": [
+          "2mm",
+          "3mm"
+        ],
+        "tolerance": 0.001,
+        "width": 16
+      },
+      {
+        "distribution": "alternating",
+        "name": "signs16",
+        "predicated": false,
+        "tasks": [
+          "2mm",
+          "3mm"
+        ],
+        "tolerance": 0.0001,
+        "width": 16
+      },
+      {
+        "distribution": "scene",
+        "name": "original",
+        "predicated": false,
+        "tasks": [
+          "cnn"
+        ],
+        "tolerance": 0.01,
+        "width": 16
+      },
+      {
+        "distribution": "scene",
+        "name": "select",
+        "predicated": true,
+        "tasks": [
+          "cnn"
+        ],
+        "tolerance": 0.01,
+        "width": 16
+      }
+    ],
+    "events_per_split": 32768,
+    "held": [
+      27,
+      81
+    ],
+    "workloads": {
+      "2mm": {
+        "policies": [
+          "native",
+          "repeat",
+          "dmr",
+          "abft",
+          "local",
+          "gen",
+          "hybrid"
+        ],
+        "sites": [
+          "T",
+          "Y"
+        ]
+      },
+      "3mm": {
+        "policies": [
+          "native",
+          "repeat",
+          "dmr",
+          "abft",
+          "local",
+          "gen",
+          "hybrid"
+        ],
+        "sites": [
+          "E",
+          "F",
+          "Y"
+        ]
+      },
+      "cnn": {
+        "policies": [
+          "native",
+          "repeat",
+          "dmr",
+          "abft",
+          "local",
+          "gen",
+          "hybrid",
+          "legacy",
+          "projected",
+          "task"
+        ],
+        "sites": [
+          "patch",
+          "conv",
+          "logit",
+          "relu"
+        ]
+      }
+    }
+  },
+  "runtime": {
+    "batch": 768,
+    "cpu": 52,
+    "rounds": 15,
+    "timeout_s": 7200,
+    "warmup": 2,
+    "workers": 4
+  },
+  "seed": 745617,
+  "spectral": {
+    "samples_per_split": "all",
+    "sites": [
+      "pre",
+      "hidden",
+      "score"
+    ],
+    "weights": "results/decision_guard/weights.npz"
+  },
+  "stages": [
+    "matrix",
+    "cnn",
+    "orbit"
+  ],
+  "statistics": {
+    "confidence": 0.95,
+    "sample_target": 0.001,
+    "tests": 494,
+    "zero_failure_min_samples": 9194
+  },
+  "suite": "rq4",
+  "version": 1,
+  "workloads": {
+    "bit_positions": "all",
+    "contracts": {
+      "2mm": [
+        [
+          "T",
+          "Y"
+        ]
+      ],
+      "3mm": [
+        [
+          "E",
+          "Y"
+        ],
+        [
+          "F",
+          "Y"
+        ],
+        [
+          "EF",
+          "Y"
+        ]
+      ],
+      "atax": [
+        [
+          "T",
+          "y"
+        ]
+      ],
+      "bicg": [
+        [
+          "A",
+          "q"
+        ],
+        [
+          "A",
+          "s"
+        ],
+        [
+          "A",
+          "qs"
+        ]
+      ],
+      "gemm": [
+        [
+          "A",
+          "C"
+        ],
+        [
+          "B",
+          "C"
+        ]
+      ],
+      "gemver": [
+        [
+          "A",
+          "x"
+        ],
+        [
+          "A",
+          "w"
+        ],
+        [
+          "x",
+          "w"
+        ]
+      ],
+      "gesummv": [
+        [
+          "T",
+          "y"
+        ],
+        [
+          "x",
+          "y"
+        ]
+      ],
+      "jacobi2d": [
+        [
+          "B",
+          "A"
+        ]
+      ],
+      "mvt": [
+        [
+          "A",
+          "xy"
+        ]
+      ],
+      "syr2k": [
+        [
+          "A",
+          "C"
+        ]
+      ],
+      "syrk": [
+        [
+          "A",
+          "C"
+        ]
+      ],
+      "trmm": [
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    "cost_sizes": [
+      16,
+      32,
+      96,
+      192,
+      256
+    ],
+    "distributions": [
+      "uniform",
+      "positive",
+      "alternating"
+    ],
+    "shapes": [
+      [
+        5,
+        7,
+        4
+      ],
+      [
+        8,
+        11,
+        6
+      ],
+      [
+        13,
+        9,
+        5
+      ],
+      [
+        4,
+        15,
+        3
+      ],
+      [
+        12,
+        5,
+        1
+      ]
+    ],
+    "tolerances": [
+      0.01,
+      0.001,
+      0.0001
+    ]
+  }
+}

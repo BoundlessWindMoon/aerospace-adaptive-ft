@@ -1,0 +1,48 @@
+--- passes/AdaptiveFTPass.cpp
++++ passes/AdaptiveFTPass.cpp
+@@ -63,10 +63,6 @@
+ 
+ namespace {
+ 
+-static cl::list<std::string> AtftEntries(
+-    "atft-entry", cl::ZeroOrMore,
+-    cl::desc("Explicit protection root (repeatable, replaces the default bench_* roots)"));
+-
+ static cl::opt<std::string> AtftMode(
+     "atft-mode",
+     cl::desc("Protection policy: analyze | native | eddi | swift | lltfi-sid | exact-tmr | "
+@@ -7053,7 +7049,7 @@
+     std::vector<Function *> targetFuncs;
+ 
+     // ------------------------------------------------------------------
+-    // 从指定入口出发取调用图闭包。旧实验默认以 bench_* 为入口。
++    // 保护范围 = 从被测内核入口 bench_* 出发的**调用图闭包**
+     //
+     // 早期版本只遍历 bench_* 本身，依赖上游 kernel_* 被 always_inline 内联进
+     // 入口函数才能被保护；凡是非 static 的上游函数（如 sobel.c 的
+@@ -7071,20 +7067,11 @@
+ 
+     std::set<Function *> inClosure;
+     std::vector<Function *> worklist;
+-    if (AtftEntries.empty()) {
+-      for (Function &F : M) {
+-        if (!F.isDeclaration() && F.getName().startswith("bench_") &&
+-            !isOutOfScope(F.getName()) && inClosure.insert(&F).second)
+-          worklist.push_back(&F);
+-      }
+-    } else {
+-      for (const std::string &name : AtftEntries) {
+-        Function *F = M.getFunction(name);
+-        if (!F || F->isDeclaration() || isOutOfScope(name)) {
+-          M.getContext().emitError(Twine("invalid -atft-entry: ") + name);
+-          return PreservedAnalyses::all();
+-        }
+-        if (inClosure.insert(F).second) worklist.push_back(F);
++    for (Function &F : M) {
++      if (F.isDeclaration()) continue;
++      if (F.getName().startswith("bench_") && !isOutOfScope(F.getName())) {
++        inClosure.insert(&F);
++        worklist.push_back(&F);
+       }
+     }
+     while (!worklist.empty()) {

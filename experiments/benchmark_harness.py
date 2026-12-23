@@ -158,14 +158,11 @@ def _deep_merge(base, override):
 def load_config(path=None):
     cfg_path = Path(path) if path else DEFAULT_CONFIG_PATH
     if not cfg_path.exists():
-        if path:
-            raise RuntimeError(f"配置文件不存在: {cfg_path}")
-        return dict(BUILTIN_CONFIG)
+        raise RuntimeError(f"配置文件不存在: {cfg_path}")
     try:
         import yaml
-    except ImportError:
-        print(f"[config] 未安装 PyYAML，忽略 {cfg_path}，使用内置默认值")
-        return dict(BUILTIN_CONFIG)
+    except ImportError as err:
+        raise RuntimeError(f"读取 {cfg_path} 需要 PyYAML") from err
     with open(cfg_path, encoding="utf8") as f:
         loaded = yaml.safe_load(f) or {}
     return _deep_merge(BUILTIN_CONFIG, loaded)

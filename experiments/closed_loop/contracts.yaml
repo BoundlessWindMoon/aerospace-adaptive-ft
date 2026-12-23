@@ -1,0 +1,5 @@
+# Bind the legacy experiment driver's checker names and event IDs.
+# Intermediate events follow producer order. The delivery event is last.
+bench_pb_2mm: {checker: score2, events: [0, 2]}
+bench_pb_3mm: {checker: score3, events: [0, 1, 2]}
+bench_cnn_conv_gemm: {checker: score_c, events: [1, 2]}

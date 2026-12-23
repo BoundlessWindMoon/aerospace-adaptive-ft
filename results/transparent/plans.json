@@ -1,0 +1,5299 @@
+{
+  "bench_pb_gemm": {
+    "info": {
+      "activation": false,
+      "function": "bench_pb_gemm",
+      "output": 7,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7"
+      ],
+      "signature": "int,int,int,double,double,ptr,ptr,ptr",
+      "sources": [],
+      "outputs": [
+        7
+      ],
+      "entry_inputs": [
+        5,
+        6
+      ],
+      "compare_inputs": [],
+      "projection_failure": "",
+      "event_slots": [
+        7,
+        5,
+        6
+      ],
+      "events": [],
+      "delivery_event": 0,
+      "policy": "both",
+      "policies": [
+        "both"
+      ],
+      "names": [
+        "ni",
+        "nj",
+        "nk",
+        "alpha",
+        "beta",
+        "A",
+        "B",
+        "C"
+      ],
+      "shapes": {
+        "7": [
+          "p0",
+          "p1"
+        ],
+        "5": [
+          "p0",
+          "p2"
+        ],
+        "6": [
+          "p2",
+          "p1"
+        ]
+      },
+      "checker_backup": [
+        5,
+        6,
+        7
+      ],
+      "checker_snapshots": [
+        5,
+        6,
+        7
+      ],
+      "save_output": true,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,bench_pb_gemm,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_REGION,bench_pb_gemm,abft_updates=1,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "evidence": {},
+        "reason": "unbounded scope, retain all local checks",
+        "actions": [
+          [
+            "keep",
+            "7",
+            "atft_abft_post_gemm",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "7",
+        "atft_abft_post_gemm",
+        "no certificate"
+      ]
+    ]
+  },
+  "bench_pb_2mm": {
+    "info": {
+      "activation": false,
+      "function": "bench_pb_2mm",
+      "output": 10,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10"
+      ],
+      "signature": "int,int,int,int,double,double,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        6
+      ],
+      "outputs": [
+        10
+      ],
+      "entry_inputs": [
+        7,
+        8,
+        9
+      ],
+      "compare_inputs": [
+        7,
+        8,
+        9
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        6,
+        10,
+        7,
+        8,
+        9
+      ],
+      "events": [
+        0
+      ],
+      "delivery_event": 1,
+      "policy": "by_j",
+      "policies": [
+        "by_j"
+      ],
+      "names": [
+        "ni",
+        "nj",
+        "nk",
+        "nl",
+        "alpha",
+        "beta",
+        "tmp",
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "shapes": {
+        "6": [
+          "p0",
+          "p1"
+        ],
+        "7": [
+          "p0",
+          "p2"
+        ],
+        "8": [
+          "p2",
+          "p1"
+        ],
+        "10": [
+          "p0",
+          "p3"
+        ],
+        "9": [
+          "p1",
+          "p3"
+        ]
+      },
+      "checker_backup": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "checker_snapshots": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "save_output": true,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,bench_pb_2mm,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_ABFT_INSERTED,bench_pb_2mm,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_REGION,bench_pb_2mm,abft_updates=2,dmr_stores=1,dmr_branches=0,dmr_returns=0,reloads=1,shadow_arith=1,opaque=1,shadow=snapshot,rebound=1"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "6",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "10",
+            "atft_abft_post_gemm",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "6",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_post_gemm",
+        "no certificate"
+      ]
+    ]
+  },
+  "bench_pb_atax": {
+    "info": {
+      "activation": false,
+      "function": "bench_pb_atax",
+      "output": 5,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5"
+      ],
+      "signature": "int,int,ptr,ptr,ptr,ptr",
+      "sources": [],
+      "outputs": [
+        4,
+        5
+      ],
+      "entry_inputs": [
+        2,
+        3
+      ],
+      "compare_inputs": [],
+      "projection_failure": "",
+      "event_slots": [
+        4,
+        5,
+        2,
+        3
+      ],
+      "events": [],
+      "delivery_event": 1,
+      "policy": "per-output",
+      "policies": [
+        "per_element",
+        "per_element"
+      ],
+      "names": [
+        "m",
+        "n",
+        "A",
+        "x",
+        "y",
+        "tmp"
+      ],
+      "shapes": {
+        "4": [
+          "p1"
+        ],
+        "5": [
+          "p0"
+        ],
+        "2": [
+          "p0",
+          "p1"
+        ],
+        "3": [
+          "p1"
+        ]
+      },
+      "checker_backup": [
+        2,
+        3
+      ],
+      "checker_snapshots": [
+        2,
+        3
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_DMR_GENERIC,bench_pb_atax,6"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain checks for multiple delivery buffers",
+        "actions": []
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": []
+  },
+  "bench_pb_bicg": {
+    "info": {
+      "activation": false,
+      "function": "bench_pb_bicg",
+      "output": 4,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6"
+      ],
+      "signature": "int,int,ptr,ptr,ptr,ptr,ptr",
+      "sources": [],
+      "outputs": [
+        3,
+        4
+      ],
+      "entry_inputs": [
+        2,
+        5,
+        6
+      ],
+      "compare_inputs": [],
+      "projection_failure": "",
+      "event_slots": [
+        3,
+        4,
+        2,
+        5,
+        6
+      ],
+      "events": [],
+      "delivery_event": 1,
+      "policy": "per-output",
+      "policies": [
+        "per_element",
+        "per_element"
+      ],
+      "names": [
+        "m",
+        "n",
+        "A",
+        "s",
+        "q",
+        "p",
+        "r"
+      ],
+      "shapes": {
+        "3": [
+          "p0"
+        ],
+        "4": [
+          "p1"
+        ],
+        "6": [
+          "p1"
+        ],
+        "2": [
+          "p1",
+          "p0"
+        ],
+        "5": [
+          "p0"
+        ]
+      },
+      "checker_backup": [
+        2,
+        5,
+        6
+      ],
+      "checker_snapshots": [
+        2,
+        5,
+        6
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_DMR_GENERIC,bench_pb_bicg,4"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain checks for multiple delivery buffers",
+        "actions": []
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": []
+  },
+  "bench_pb_gemver": {
+    "info": {
+      "activation": false,
+      "function": "bench_pb_gemver",
+      "output": 8,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11"
+      ],
+      "signature": "int,double,double,ptr,ptr,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        3,
+        9
+      ],
+      "outputs": [
+        8
+      ],
+      "entry_inputs": [
+        4,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "compare_inputs": [],
+      "projection_failure": "",
+      "event_slots": [
+        3,
+        9,
+        8,
+        4,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "events": [
+        0,
+        1
+      ],
+      "delivery_event": 2,
+      "policy": "per_element",
+      "policies": [
+        "per_element"
+      ],
+      "names": [
+        "n",
+        "alpha",
+        "beta",
+        "A",
+        "u1",
+        "v1",
+        "u2",
+        "v2",
+        "w",
+        "x",
+        "y",
+        "z"
+      ],
+      "shapes": {
+        "3": [
+          "p0",
+          "p0"
+        ],
+        "4": [
+          "p0"
+        ],
+        "5": [
+          "p0"
+        ],
+        "6": [
+          "p0"
+        ],
+        "7": [
+          "p0"
+        ],
+        "9": [
+          "p0"
+        ],
+        "10": [
+          "p0"
+        ],
+        "11": [
+          "p0"
+        ],
+        "8": [
+          "p0"
+        ]
+      },
+      "checker_backup": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "checker_snapshots": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "save_output": true,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_DMR_GENERIC,bench_pb_gemver,16"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "evidence": {},
+        "reason": "unbounded scope, retain all local checks",
+        "actions": []
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": []
+  },
+  "bench_pb_gesummv": {
+    "info": {
+      "activation": false,
+      "function": "bench_pb_gesummv",
+      "output": 7,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7"
+      ],
+      "signature": "int,double,double,ptr,ptr,ptr,ptr,ptr",
+      "sources": [],
+      "outputs": [
+        5,
+        7
+      ],
+      "entry_inputs": [
+        3,
+        4,
+        6
+      ],
+      "compare_inputs": [],
+      "projection_failure": "",
+      "event_slots": [
+        5,
+        7,
+        3,
+        4,
+        6
+      ],
+      "events": [],
+      "delivery_event": 1,
+      "policy": "per-output",
+      "policies": [
+        "per_element",
+        "per_element"
+      ],
+      "names": [
+        "n",
+        "alpha",
+        "beta",
+        "A",
+        "B",
+        "tmp",
+        "x",
+        "y"
+      ],
+      "shapes": {
+        "5": [
+          "p0"
+        ],
+        "7": [
+          "p0"
+        ],
+        "3": [
+          "p0",
+          "p0"
+        ],
+        "6": [
+          "p0"
+        ],
+        "4": [
+          "p0",
+          "p0"
+        ]
+      },
+      "checker_backup": [
+        3,
+        4,
+        6
+      ],
+      "checker_snapshots": [
+        3,
+        4,
+        6
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_DMR_GENERIC,bench_pb_gesummv,7"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain checks for multiple delivery buffers",
+        "actions": []
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": []
+  },
+  "bench_pb_3mm": {
+    "info": {
+      "activation": false,
+      "function": "bench_pb_3mm",
+      "output": 11,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11"
+      ],
+      "signature": "int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        5,
+        8
+      ],
+      "outputs": [
+        11
+      ],
+      "entry_inputs": [
+        6,
+        7,
+        9,
+        10
+      ],
+      "compare_inputs": [
+        6,
+        7,
+        9,
+        10
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        5,
+        8,
+        11,
+        6,
+        7,
+        9,
+        10
+      ],
+      "events": [
+        0,
+        1
+      ],
+      "delivery_event": 2,
+      "policy": "both",
+      "policies": [
+        "both"
+      ],
+      "names": [
+        "ni",
+        "nj",
+        "nk",
+        "nl",
+        "nm",
+        "E",
+        "A",
+        "B",
+        "F",
+        "C",
+        "D",
+        "G"
+      ],
+      "shapes": {
+        "5": [
+          "p0",
+          "p1"
+        ],
+        "6": [
+          "p0",
+          "p2"
+        ],
+        "7": [
+          "p2",
+          "p1"
+        ],
+        "8": [
+          "p1",
+          "p3"
+        ],
+        "9": [
+          "p1",
+          "p4"
+        ],
+        "10": [
+          "p4",
+          "p3"
+        ],
+        "11": [
+          "p0",
+          "p3"
+        ]
+      },
+      "checker_backup": [
+        6,
+        7,
+        9,
+        10
+      ],
+      "checker_snapshots": [
+        6,
+        7,
+        9,
+        10
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,bench_pb_3mm,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_ABFT_INSERTED,bench_pb_3mm,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_ABFT_INSERTED,bench_pb_3mm,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_REGION,bench_pb_3mm,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "5",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "8",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "11",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "5",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "8",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ]
+    ]
+  },
+  "bench_pb_mvt": {
+    "info": {
+      "activation": false,
+      "function": "bench_pb_mvt",
+      "output": 2,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5"
+      ],
+      "signature": "int,ptr,ptr,ptr,ptr,ptr",
+      "sources": [],
+      "outputs": [
+        1,
+        2
+      ],
+      "entry_inputs": [
+        3,
+        4,
+        5
+      ],
+      "compare_inputs": [],
+      "projection_failure": "",
+      "event_slots": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "events": [],
+      "delivery_event": 1,
+      "policy": "per-output",
+      "policies": [
+        "per_element",
+        "per_element"
+      ],
+      "names": [
+        "n",
+        "x1",
+        "x2",
+        "y1",
+        "y2",
+        "A"
+      ],
+      "shapes": {
+        "1": [
+          "p0"
+        ],
+        "5": [
+          "p0",
+          "p0"
+        ],
+        "3": [
+          "p0"
+        ],
+        "2": [
+          "p0"
+        ],
+        "4": [
+          "p0"
+        ]
+      },
+      "checker_backup": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "checker_snapshots": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "save_output": true,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_DMR_GENERIC,bench_pb_mvt,4"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain checks for multiple delivery buffers",
+        "actions": []
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": []
+  },
+  "r8mat_mtm": {
+    "info": {
+      "activation": false,
+      "function": "r8mat_mtm",
+      "output": 5,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5"
+      ],
+      "signature": "int,int,int,ptr,ptr,ptr",
+      "sources": [],
+      "outputs": [
+        5
+      ],
+      "entry_inputs": [
+        3,
+        4
+      ],
+      "compare_inputs": [],
+      "projection_failure": "",
+      "event_slots": [
+        5,
+        3,
+        4
+      ],
+      "events": [],
+      "delivery_event": 0,
+      "policy": "both",
+      "policies": [
+        "both"
+      ],
+      "names": [
+        "n1",
+        "n2",
+        "n3",
+        "a",
+        "b",
+        "c"
+      ],
+      "shapes": {
+        "5": [
+          "p2",
+          "p0"
+        ],
+        "3": [
+          "p0",
+          "p1"
+        ],
+        "4": [
+          "p2",
+          "p1"
+        ]
+      },
+      "checker_backup": [
+        3,
+        4
+      ],
+      "checker_snapshots": [
+        3,
+        4
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,r8mat_mtm,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,r8mat_mtm,abft_updates=1,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "evidence": {},
+        "reason": "unbounded scope, retain all local checks",
+        "actions": [
+          [
+            "keep",
+            "5",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "5",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "r8vec_copy": {
+    "info": {
+      "activation": false,
+      "function": "r8vec_copy",
+      "output": 2,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2"
+      ],
+      "signature": "int,ptr,ptr",
+      "sources": [],
+      "outputs": [
+        2
+      ],
+      "entry_inputs": [
+        1
+      ],
+      "compare_inputs": [],
+      "projection_failure": "",
+      "event_slots": [
+        2,
+        1
+      ],
+      "events": [],
+      "delivery_event": 0,
+      "policy": "one",
+      "policies": [
+        "one"
+      ],
+      "names": [
+        "n",
+        "a1",
+        "a2"
+      ],
+      "shapes": {
+        "2": [
+          "p0"
+        ],
+        "1": [
+          "p0"
+        ]
+      },
+      "checker_backup": [
+        1
+      ],
+      "checker_snapshots": [
+        1
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "evidence": {},
+        "reason": "unbounded scope, retain all local checks",
+        "actions": []
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "projection"
+    },
+    "fi_checks": []
+  },
+  "r8vec_add": {
+    "info": {
+      "activation": false,
+      "function": "r8vec_add",
+      "output": 2,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2"
+      ],
+      "signature": "int,ptr,ptr",
+      "sources": [],
+      "outputs": [
+        2
+      ],
+      "entry_inputs": [
+        1
+      ],
+      "compare_inputs": [],
+      "projection_failure": "",
+      "event_slots": [
+        2,
+        1
+      ],
+      "events": [],
+      "delivery_event": 0,
+      "policy": "one",
+      "policies": [
+        "one"
+      ],
+      "names": [
+        "n",
+        "a1",
+        "a2"
+      ],
+      "shapes": {
+        "2": [
+          "p0"
+        ],
+        "1": [
+          "p0"
+        ]
+      },
+      "checker_backup": [
+        1,
+        2
+      ],
+      "checker_snapshots": [
+        1,
+        2
+      ],
+      "save_output": true,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_DMR_GENERIC,r8vec_add,2"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "evidence": {},
+        "reason": "unbounded scope, retain all local checks",
+        "actions": []
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": []
+  },
+  "covariance_flat": {
+    "info": {
+      "activation": false,
+      "function": "covariance_flat",
+      "output": 5,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5"
+      ],
+      "signature": "int,int,ptr,ptr,ptr,ptr",
+      "sources": [
+        4
+      ],
+      "outputs": [
+        5
+      ],
+      "entry_inputs": [
+        2,
+        3
+      ],
+      "compare_inputs": [
+        2,
+        3
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        4,
+        5,
+        2,
+        3
+      ],
+      "events": [
+        0
+      ],
+      "delivery_event": 1,
+      "policy": "by_j",
+      "policies": [
+        "by_j"
+      ],
+      "names": [
+        "m",
+        "k",
+        "A",
+        "P",
+        "T",
+        "Y"
+      ],
+      "shapes": {
+        "4": [
+          "p0",
+          "p1"
+        ],
+        "2": [
+          "p0",
+          "p1"
+        ],
+        "3": [
+          "p1",
+          "p1"
+        ],
+        "5": [
+          "p0",
+          "p0"
+        ]
+      },
+      "checker_backup": [
+        2,
+        3
+      ],
+      "checker_snapshots": [
+        2,
+        3
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,covariance_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,covariance_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,covariance_flat,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "4",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "5",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "4",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "5",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "covariance_interchange": {
+    "info": {
+      "activation": false,
+      "function": "covariance_interchange",
+      "output": 5,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5"
+      ],
+      "signature": "int,int,ptr,ptr,ptr,ptr",
+      "sources": [
+        4
+      ],
+      "outputs": [
+        5
+      ],
+      "entry_inputs": [
+        2,
+        3
+      ],
+      "compare_inputs": [
+        2,
+        3
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        4,
+        5,
+        2,
+        3
+      ],
+      "events": [
+        0
+      ],
+      "delivery_event": 1,
+      "policy": "by_j",
+      "policies": [
+        "by_j"
+      ],
+      "names": [
+        "m",
+        "k",
+        "A",
+        "P",
+        "T",
+        "Y"
+      ],
+      "shapes": {
+        "4": [
+          "p0",
+          "p1"
+        ],
+        "2": [
+          "p0",
+          "p1"
+        ],
+        "3": [
+          "p1",
+          "p1"
+        ],
+        "5": [
+          "p0",
+          "p0"
+        ]
+      },
+      "checker_backup": [
+        2,
+        3
+      ],
+      "checker_snapshots": [
+        2,
+        3
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,covariance_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,covariance_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,covariance_interchange,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "4",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "5",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "4",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "5",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "covariance_split": {
+    "info": {
+      "activation": false,
+      "function": "covariance_split",
+      "output": 5,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5"
+      ],
+      "signature": "int,int,ptr,ptr,ptr,ptr",
+      "sources": [
+        4
+      ],
+      "outputs": [
+        5
+      ],
+      "entry_inputs": [
+        2,
+        3
+      ],
+      "compare_inputs": [
+        2,
+        3
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        4,
+        5,
+        2,
+        3
+      ],
+      "events": [
+        0
+      ],
+      "delivery_event": 1,
+      "policy": "by_j",
+      "policies": [
+        "by_j"
+      ],
+      "names": [
+        "m",
+        "k",
+        "A",
+        "P",
+        "T",
+        "Y"
+      ],
+      "shapes": {
+        "4": [
+          "p0",
+          "p1"
+        ],
+        "2": [
+          "p0",
+          "p1"
+        ],
+        "3": [
+          "p1",
+          "p1"
+        ],
+        "5": [
+          "p0",
+          "p0"
+        ]
+      },
+      "checker_backup": [
+        2,
+        3
+      ],
+      "checker_snapshots": [
+        2,
+        3
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,covariance_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,covariance_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,covariance_split,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "4",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "5",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "4",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "5",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "covariance_reorder": {
+    "info": {
+      "activation": false,
+      "function": "covariance_reorder",
+      "output": 5,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5"
+      ],
+      "signature": "int,int,ptr,ptr,ptr,ptr",
+      "sources": [
+        4
+      ],
+      "outputs": [
+        5
+      ],
+      "entry_inputs": [
+        2,
+        3
+      ],
+      "compare_inputs": [
+        2,
+        3
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        4,
+        5,
+        2,
+        3
+      ],
+      "events": [
+        0
+      ],
+      "delivery_event": 1,
+      "policy": "by_j",
+      "policies": [
+        "by_j"
+      ],
+      "names": [
+        "m",
+        "k",
+        "A",
+        "P",
+        "T",
+        "Y"
+      ],
+      "shapes": {
+        "4": [
+          "p0",
+          "p1"
+        ],
+        "2": [
+          "p0",
+          "p1"
+        ],
+        "3": [
+          "p1",
+          "p1"
+        ],
+        "5": [
+          "p0",
+          "p0"
+        ]
+      },
+      "checker_backup": [
+        2,
+        3
+      ],
+      "checker_snapshots": [
+        2,
+        3
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,covariance_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,covariance_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,covariance_reorder,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "4",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "5",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "4",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "5",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "covariance_vla": {
+    "info": {
+      "activation": false,
+      "function": "covariance_vla",
+      "output": 5,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5"
+      ],
+      "signature": "int,int,ptr,ptr,ptr,ptr",
+      "sources": [
+        4
+      ],
+      "outputs": [
+        5
+      ],
+      "entry_inputs": [
+        2,
+        3
+      ],
+      "compare_inputs": [
+        2,
+        3
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        4,
+        5,
+        2,
+        3
+      ],
+      "events": [
+        0
+      ],
+      "delivery_event": 1,
+      "policy": "by_j",
+      "policies": [
+        "by_j"
+      ],
+      "names": [
+        "m",
+        "k",
+        "A",
+        "P",
+        "T",
+        "Y"
+      ],
+      "shapes": {
+        "4": [
+          "p0",
+          "p1"
+        ],
+        "2": [
+          "p0",
+          "p1"
+        ],
+        "3": [
+          "p1",
+          "p1"
+        ],
+        "5": [
+          "p0",
+          "p0"
+        ]
+      },
+      "checker_backup": [
+        2,
+        3
+      ],
+      "checker_snapshots": [
+        2,
+        3
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,covariance_vla,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_ABFT_INSERTED,covariance_vla,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,covariance_vla,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "4",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "5",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "4",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "5",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "normal_flat": {
+    "info": {
+      "activation": false,
+      "function": "normal_flat",
+      "output": 6,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6"
+      ],
+      "signature": "int,int,int,ptr,ptr,ptr,ptr",
+      "sources": [
+        5
+      ],
+      "outputs": [
+        6
+      ],
+      "entry_inputs": [
+        3,
+        4
+      ],
+      "compare_inputs": [
+        3,
+        4
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        5,
+        6,
+        3,
+        4
+      ],
+      "events": [
+        0
+      ],
+      "delivery_event": 1,
+      "policy": "by_i",
+      "policies": [
+        "by_i"
+      ],
+      "names": [
+        "m",
+        "k",
+        "n",
+        "A",
+        "X",
+        "T",
+        "Y"
+      ],
+      "shapes": {
+        "5": [
+          "p0",
+          "p2"
+        ],
+        "3": [
+          "p0",
+          "p1"
+        ],
+        "4": [
+          "p1",
+          "p2"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ]
+      },
+      "checker_backup": [
+        3,
+        4
+      ],
+      "checker_snapshots": [
+        3,
+        4
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,normal_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,normal_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,normal_flat,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "5",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "6",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "5",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "6",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "normal_interchange": {
+    "info": {
+      "activation": false,
+      "function": "normal_interchange",
+      "output": 6,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6"
+      ],
+      "signature": "int,int,int,ptr,ptr,ptr,ptr",
+      "sources": [
+        5
+      ],
+      "outputs": [
+        6
+      ],
+      "entry_inputs": [
+        3,
+        4
+      ],
+      "compare_inputs": [
+        3,
+        4
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        5,
+        6,
+        3,
+        4
+      ],
+      "events": [
+        0
+      ],
+      "delivery_event": 1,
+      "policy": "by_i",
+      "policies": [
+        "by_i"
+      ],
+      "names": [
+        "m",
+        "k",
+        "n",
+        "A",
+        "X",
+        "T",
+        "Y"
+      ],
+      "shapes": {
+        "5": [
+          "p0",
+          "p2"
+        ],
+        "3": [
+          "p0",
+          "p1"
+        ],
+        "4": [
+          "p1",
+          "p2"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ]
+      },
+      "checker_backup": [
+        3,
+        4
+      ],
+      "checker_snapshots": [
+        3,
+        4
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,normal_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,normal_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,normal_interchange,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "5",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "6",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "5",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "6",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "normal_split": {
+    "info": {
+      "activation": false,
+      "function": "normal_split",
+      "output": 6,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6"
+      ],
+      "signature": "int,int,int,ptr,ptr,ptr,ptr",
+      "sources": [
+        5
+      ],
+      "outputs": [
+        6
+      ],
+      "entry_inputs": [
+        3,
+        4
+      ],
+      "compare_inputs": [
+        3,
+        4
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        5,
+        6,
+        3,
+        4
+      ],
+      "events": [
+        0
+      ],
+      "delivery_event": 1,
+      "policy": "by_i",
+      "policies": [
+        "by_i"
+      ],
+      "names": [
+        "m",
+        "k",
+        "n",
+        "A",
+        "X",
+        "T",
+        "Y"
+      ],
+      "shapes": {
+        "5": [
+          "p0",
+          "p2"
+        ],
+        "3": [
+          "p0",
+          "p1"
+        ],
+        "4": [
+          "p1",
+          "p2"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ]
+      },
+      "checker_backup": [
+        3,
+        4
+      ],
+      "checker_snapshots": [
+        3,
+        4
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,normal_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,normal_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,normal_split,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "5",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "6",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "5",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "6",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "normal_reorder": {
+    "info": {
+      "activation": false,
+      "function": "normal_reorder",
+      "output": 6,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6"
+      ],
+      "signature": "int,int,int,ptr,ptr,ptr,ptr",
+      "sources": [
+        5
+      ],
+      "outputs": [
+        6
+      ],
+      "entry_inputs": [
+        3,
+        4
+      ],
+      "compare_inputs": [
+        3,
+        4
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        5,
+        6,
+        3,
+        4
+      ],
+      "events": [
+        0
+      ],
+      "delivery_event": 1,
+      "policy": "by_i",
+      "policies": [
+        "by_i"
+      ],
+      "names": [
+        "m",
+        "k",
+        "n",
+        "A",
+        "X",
+        "T",
+        "Y"
+      ],
+      "shapes": {
+        "5": [
+          "p0",
+          "p2"
+        ],
+        "3": [
+          "p0",
+          "p1"
+        ],
+        "4": [
+          "p1",
+          "p2"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ]
+      },
+      "checker_backup": [
+        3,
+        4
+      ],
+      "checker_snapshots": [
+        3,
+        4
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,normal_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,normal_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,normal_reorder,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "5",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "6",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "5",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "6",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "normal_vla": {
+    "info": {
+      "activation": false,
+      "function": "normal_vla",
+      "output": 6,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6"
+      ],
+      "signature": "int,int,int,ptr,ptr,ptr,ptr",
+      "sources": [
+        5
+      ],
+      "outputs": [
+        6
+      ],
+      "entry_inputs": [
+        3,
+        4
+      ],
+      "compare_inputs": [
+        3,
+        4
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        5,
+        6,
+        3,
+        4
+      ],
+      "events": [
+        0
+      ],
+      "delivery_event": 1,
+      "policy": "by_i",
+      "policies": [
+        "by_i"
+      ],
+      "names": [
+        "m",
+        "k",
+        "n",
+        "A",
+        "X",
+        "T",
+        "Y"
+      ],
+      "shapes": {
+        "5": [
+          "p0",
+          "p2"
+        ],
+        "3": [
+          "p0",
+          "p1"
+        ],
+        "4": [
+          "p1",
+          "p2"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ]
+      },
+      "checker_backup": [
+        3,
+        4
+      ],
+      "checker_snapshots": [
+        3,
+        4
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,normal_vla,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_ABFT_INSERTED,normal_vla,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,normal_vla,abft_updates=2,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "5",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "6",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "5",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "6",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "right_chain_flat": {
+    "info": {
+      "activation": false,
+      "function": "right_chain_flat",
+      "output": 11,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11"
+      ],
+      "signature": "int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        9,
+        10
+      ],
+      "outputs": [
+        11
+      ],
+      "entry_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "compare_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        9,
+        10,
+        11,
+        5,
+        6,
+        7,
+        8
+      ],
+      "events": [
+        0,
+        1
+      ],
+      "delivery_event": 2,
+      "policy": "by_i",
+      "policies": [
+        "by_i"
+      ],
+      "names": [
+        "m",
+        "p",
+        "q",
+        "k",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "P",
+        "Q",
+        "Y"
+      ],
+      "shapes": {
+        "9": [
+          "p2",
+          "p4"
+        ],
+        "7": [
+          "p2",
+          "p3"
+        ],
+        "8": [
+          "p3",
+          "p4"
+        ],
+        "10": [
+          "p1",
+          "p4"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ],
+        "11": [
+          "p0",
+          "p4"
+        ],
+        "5": [
+          "p0",
+          "p1"
+        ]
+      },
+      "checker_backup": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "checker_snapshots": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,right_chain_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,right_chain_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,right_chain_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,right_chain_flat,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "9",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "10",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "11",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "9",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "right_chain_interchange": {
+    "info": {
+      "activation": false,
+      "function": "right_chain_interchange",
+      "output": 11,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11"
+      ],
+      "signature": "int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        9,
+        10
+      ],
+      "outputs": [
+        11
+      ],
+      "entry_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "compare_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        9,
+        10,
+        11,
+        5,
+        6,
+        7,
+        8
+      ],
+      "events": [
+        0,
+        1
+      ],
+      "delivery_event": 2,
+      "policy": "by_i",
+      "policies": [
+        "by_i"
+      ],
+      "names": [
+        "m",
+        "p",
+        "q",
+        "k",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "P",
+        "Q",
+        "Y"
+      ],
+      "shapes": {
+        "9": [
+          "p2",
+          "p4"
+        ],
+        "7": [
+          "p2",
+          "p3"
+        ],
+        "8": [
+          "p3",
+          "p4"
+        ],
+        "10": [
+          "p1",
+          "p4"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ],
+        "11": [
+          "p0",
+          "p4"
+        ],
+        "5": [
+          "p0",
+          "p1"
+        ]
+      },
+      "checker_backup": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "checker_snapshots": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,right_chain_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,right_chain_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,right_chain_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,right_chain_interchange,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "9",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "10",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "11",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "9",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "right_chain_split": {
+    "info": {
+      "activation": false,
+      "function": "right_chain_split",
+      "output": 11,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11"
+      ],
+      "signature": "int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        9,
+        10
+      ],
+      "outputs": [
+        11
+      ],
+      "entry_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "compare_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        9,
+        10,
+        11,
+        5,
+        6,
+        7,
+        8
+      ],
+      "events": [
+        0,
+        1
+      ],
+      "delivery_event": 2,
+      "policy": "by_i",
+      "policies": [
+        "by_i"
+      ],
+      "names": [
+        "m",
+        "p",
+        "q",
+        "k",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "P",
+        "Q",
+        "Y"
+      ],
+      "shapes": {
+        "9": [
+          "p2",
+          "p4"
+        ],
+        "7": [
+          "p2",
+          "p3"
+        ],
+        "8": [
+          "p3",
+          "p4"
+        ],
+        "10": [
+          "p1",
+          "p4"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ],
+        "11": [
+          "p0",
+          "p4"
+        ],
+        "5": [
+          "p0",
+          "p1"
+        ]
+      },
+      "checker_backup": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "checker_snapshots": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,right_chain_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,right_chain_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,right_chain_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,right_chain_split,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "9",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "10",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "11",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "9",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "right_chain_reorder": {
+    "info": {
+      "activation": false,
+      "function": "right_chain_reorder",
+      "output": 11,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11"
+      ],
+      "signature": "int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        9,
+        10
+      ],
+      "outputs": [
+        11
+      ],
+      "entry_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "compare_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        9,
+        10,
+        11,
+        5,
+        6,
+        7,
+        8
+      ],
+      "events": [
+        0,
+        1
+      ],
+      "delivery_event": 2,
+      "policy": "by_i",
+      "policies": [
+        "by_i"
+      ],
+      "names": [
+        "m",
+        "p",
+        "q",
+        "k",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "P",
+        "Q",
+        "Y"
+      ],
+      "shapes": {
+        "9": [
+          "p2",
+          "p4"
+        ],
+        "7": [
+          "p2",
+          "p3"
+        ],
+        "8": [
+          "p3",
+          "p4"
+        ],
+        "10": [
+          "p1",
+          "p4"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ],
+        "11": [
+          "p0",
+          "p4"
+        ],
+        "5": [
+          "p0",
+          "p1"
+        ]
+      },
+      "checker_backup": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "checker_snapshots": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,right_chain_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,right_chain_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,right_chain_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,right_chain_reorder,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "9",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "10",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "11",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "9",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "right_chain_vla": {
+    "info": {
+      "activation": false,
+      "function": "right_chain_vla",
+      "output": 11,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11"
+      ],
+      "signature": "int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        9,
+        10
+      ],
+      "outputs": [
+        11
+      ],
+      "entry_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "compare_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        9,
+        10,
+        11,
+        5,
+        6,
+        7,
+        8
+      ],
+      "events": [
+        0,
+        1
+      ],
+      "delivery_event": 2,
+      "policy": "by_i",
+      "policies": [
+        "by_i"
+      ],
+      "names": [
+        "m",
+        "p",
+        "q",
+        "k",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "P",
+        "Q",
+        "Y"
+      ],
+      "shapes": {
+        "9": [
+          "p2",
+          "p4"
+        ],
+        "7": [
+          "p2",
+          "p3"
+        ],
+        "8": [
+          "p3",
+          "p4"
+        ],
+        "10": [
+          "p1",
+          "p4"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ],
+        "11": [
+          "p0",
+          "p4"
+        ],
+        "5": [
+          "p0",
+          "p1"
+        ]
+      },
+      "checker_backup": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "checker_snapshots": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,right_chain_vla,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_ABFT_INSERTED,right_chain_vla,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_ABFT_INSERTED,right_chain_vla,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_REGION,right_chain_vla,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "9",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "10",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "11",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "9",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ]
+    ]
+  },
+  "fork_flat": {
+    "info": {
+      "activation": false,
+      "function": "fork_flat",
+      "output": 14,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11",
+        "atft_arg_12",
+        "atft_arg_13",
+        "atft_arg_14"
+      ],
+      "signature": "int,int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        11,
+        12,
+        13
+      ],
+      "outputs": [
+        14
+      ],
+      "entry_inputs": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "compare_inputs": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        11,
+        12,
+        13,
+        14,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "events": [
+        0,
+        1,
+        2
+      ],
+      "delivery_event": 3,
+      "policy": "both",
+      "policies": [
+        "both"
+      ],
+      "names": [
+        "m",
+        "k",
+        "p",
+        "q",
+        "r",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "V",
+        "T",
+        "E",
+        "F",
+        "Y"
+      ],
+      "shapes": {
+        "11": [
+          "p0",
+          "p2"
+        ],
+        "6": [
+          "p0",
+          "p1"
+        ],
+        "7": [
+          "p1",
+          "p2"
+        ],
+        "12": [
+          "p0",
+          "p3"
+        ],
+        "8": [
+          "p2",
+          "p3"
+        ],
+        "13": [
+          "p3",
+          "p5"
+        ],
+        "9": [
+          "p3",
+          "p4"
+        ],
+        "10": [
+          "p4",
+          "p5"
+        ],
+        "14": [
+          "p0",
+          "p5"
+        ]
+      },
+      "checker_backup": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "checker_snapshots": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,fork_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,fork_flat,abft_updates=4,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "11",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "12",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "13",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "14",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "12",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "13",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "14",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "fork_interchange": {
+    "info": {
+      "activation": false,
+      "function": "fork_interchange",
+      "output": 14,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11",
+        "atft_arg_12",
+        "atft_arg_13",
+        "atft_arg_14"
+      ],
+      "signature": "int,int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        11,
+        12,
+        13
+      ],
+      "outputs": [
+        14
+      ],
+      "entry_inputs": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "compare_inputs": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        11,
+        12,
+        13,
+        14,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "events": [
+        0,
+        1,
+        2
+      ],
+      "delivery_event": 3,
+      "policy": "both",
+      "policies": [
+        "both"
+      ],
+      "names": [
+        "m",
+        "k",
+        "p",
+        "q",
+        "r",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "V",
+        "T",
+        "E",
+        "F",
+        "Y"
+      ],
+      "shapes": {
+        "11": [
+          "p0",
+          "p2"
+        ],
+        "6": [
+          "p0",
+          "p1"
+        ],
+        "7": [
+          "p1",
+          "p2"
+        ],
+        "12": [
+          "p0",
+          "p3"
+        ],
+        "8": [
+          "p2",
+          "p3"
+        ],
+        "13": [
+          "p3",
+          "p5"
+        ],
+        "9": [
+          "p3",
+          "p4"
+        ],
+        "10": [
+          "p4",
+          "p5"
+        ],
+        "14": [
+          "p0",
+          "p5"
+        ]
+      },
+      "checker_backup": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "checker_snapshots": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,fork_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,fork_interchange,abft_updates=4,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "11",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "12",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "13",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "14",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "12",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "13",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "14",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "fork_split": {
+    "info": {
+      "activation": false,
+      "function": "fork_split",
+      "output": 14,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11",
+        "atft_arg_12",
+        "atft_arg_13",
+        "atft_arg_14"
+      ],
+      "signature": "int,int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        11,
+        12,
+        13
+      ],
+      "outputs": [
+        14
+      ],
+      "entry_inputs": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "compare_inputs": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        11,
+        12,
+        13,
+        14,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "events": [
+        0,
+        1,
+        2
+      ],
+      "delivery_event": 3,
+      "policy": "both",
+      "policies": [
+        "both"
+      ],
+      "names": [
+        "m",
+        "k",
+        "p",
+        "q",
+        "r",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "V",
+        "T",
+        "E",
+        "F",
+        "Y"
+      ],
+      "shapes": {
+        "11": [
+          "p0",
+          "p2"
+        ],
+        "6": [
+          "p0",
+          "p1"
+        ],
+        "7": [
+          "p1",
+          "p2"
+        ],
+        "12": [
+          "p0",
+          "p3"
+        ],
+        "8": [
+          "p2",
+          "p3"
+        ],
+        "13": [
+          "p3",
+          "p5"
+        ],
+        "9": [
+          "p3",
+          "p4"
+        ],
+        "10": [
+          "p4",
+          "p5"
+        ],
+        "14": [
+          "p0",
+          "p5"
+        ]
+      },
+      "checker_backup": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "checker_snapshots": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,fork_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,fork_split,abft_updates=4,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "11",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "12",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "13",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "14",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "12",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "13",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "14",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "fork_reorder": {
+    "info": {
+      "activation": false,
+      "function": "fork_reorder",
+      "output": 14,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11",
+        "atft_arg_12",
+        "atft_arg_13",
+        "atft_arg_14"
+      ],
+      "signature": "int,int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        11,
+        12,
+        13
+      ],
+      "outputs": [
+        14
+      ],
+      "entry_inputs": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "compare_inputs": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        11,
+        12,
+        13,
+        14,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "events": [
+        0,
+        1,
+        2
+      ],
+      "delivery_event": 3,
+      "policy": "both",
+      "policies": [
+        "both"
+      ],
+      "names": [
+        "m",
+        "k",
+        "p",
+        "q",
+        "r",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "V",
+        "T",
+        "E",
+        "F",
+        "Y"
+      ],
+      "shapes": {
+        "11": [
+          "p0",
+          "p2"
+        ],
+        "6": [
+          "p0",
+          "p1"
+        ],
+        "7": [
+          "p1",
+          "p2"
+        ],
+        "12": [
+          "p0",
+          "p3"
+        ],
+        "8": [
+          "p2",
+          "p3"
+        ],
+        "13": [
+          "p3",
+          "p5"
+        ],
+        "9": [
+          "p3",
+          "p4"
+        ],
+        "10": [
+          "p4",
+          "p5"
+        ],
+        "14": [
+          "p0",
+          "p5"
+        ]
+      },
+      "checker_backup": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "checker_snapshots": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,fork_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,fork_reorder,abft_updates=4,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "11",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "12",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "13",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "14",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "12",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "13",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "14",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "fork_vla": {
+    "info": {
+      "activation": false,
+      "function": "fork_vla",
+      "output": 14,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11",
+        "atft_arg_12",
+        "atft_arg_13",
+        "atft_arg_14"
+      ],
+      "signature": "int,int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        11,
+        12,
+        13
+      ],
+      "outputs": [
+        14
+      ],
+      "entry_inputs": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "compare_inputs": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        11,
+        12,
+        13,
+        14,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "events": [
+        0,
+        1,
+        2
+      ],
+      "delivery_event": 3,
+      "policy": "both",
+      "policies": [
+        "both"
+      ],
+      "names": [
+        "m",
+        "k",
+        "p",
+        "q",
+        "r",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "V",
+        "T",
+        "E",
+        "F",
+        "Y"
+      ],
+      "shapes": {
+        "11": [
+          "p0",
+          "p2"
+        ],
+        "6": [
+          "p0",
+          "p1"
+        ],
+        "7": [
+          "p1",
+          "p2"
+        ],
+        "12": [
+          "p0",
+          "p3"
+        ],
+        "8": [
+          "p2",
+          "p3"
+        ],
+        "13": [
+          "p3",
+          "p5"
+        ],
+        "9": [
+          "p3",
+          "p4"
+        ],
+        "10": [
+          "p4",
+          "p5"
+        ],
+        "14": [
+          "p0",
+          "p5"
+        ]
+      },
+      "checker_backup": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "checker_snapshots": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,fork_vla,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_vla,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_vla,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_ABFT_INSERTED,fork_vla,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_REGION,fork_vla,abft_updates=4,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "11",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "12",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "13",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "14",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "11",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "12",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "13",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "14",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ]
+    ]
+  },
+  "cross_flat": {
+    "info": {
+      "activation": false,
+      "function": "cross_flat",
+      "output": 11,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11"
+      ],
+      "signature": "int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        9,
+        10
+      ],
+      "outputs": [
+        11
+      ],
+      "entry_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "compare_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        9,
+        10,
+        11,
+        5,
+        6,
+        7,
+        8
+      ],
+      "events": [
+        0,
+        1
+      ],
+      "delivery_event": 2,
+      "policy": "both",
+      "policies": [
+        "both"
+      ],
+      "names": [
+        "m",
+        "k",
+        "p",
+        "q",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "P",
+        "Q",
+        "Y"
+      ],
+      "shapes": {
+        "9": [
+          "p0",
+          "p2"
+        ],
+        "5": [
+          "p0",
+          "p1"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ],
+        "10": [
+          "p0",
+          "p4"
+        ],
+        "7": [
+          "p0",
+          "p3"
+        ],
+        "8": [
+          "p3",
+          "p4"
+        ],
+        "11": [
+          "p2",
+          "p4"
+        ]
+      },
+      "checker_backup": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "checker_snapshots": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,cross_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,cross_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,cross_flat,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,cross_flat,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "9",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "10",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "11",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "9",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "cross_interchange": {
+    "info": {
+      "activation": false,
+      "function": "cross_interchange",
+      "output": 11,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11"
+      ],
+      "signature": "int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        9,
+        10
+      ],
+      "outputs": [
+        11
+      ],
+      "entry_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "compare_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        9,
+        10,
+        11,
+        5,
+        6,
+        7,
+        8
+      ],
+      "events": [
+        0,
+        1
+      ],
+      "delivery_event": 2,
+      "policy": "both",
+      "policies": [
+        "both"
+      ],
+      "names": [
+        "m",
+        "k",
+        "p",
+        "q",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "P",
+        "Q",
+        "Y"
+      ],
+      "shapes": {
+        "9": [
+          "p0",
+          "p2"
+        ],
+        "5": [
+          "p0",
+          "p1"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ],
+        "10": [
+          "p0",
+          "p4"
+        ],
+        "7": [
+          "p0",
+          "p3"
+        ],
+        "8": [
+          "p3",
+          "p4"
+        ],
+        "11": [
+          "p2",
+          "p4"
+        ]
+      },
+      "checker_backup": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "checker_snapshots": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,cross_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,cross_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,cross_interchange,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,cross_interchange,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "9",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "10",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "11",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "9",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "cross_split": {
+    "info": {
+      "activation": false,
+      "function": "cross_split",
+      "output": 11,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11"
+      ],
+      "signature": "int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        9,
+        10
+      ],
+      "outputs": [
+        11
+      ],
+      "entry_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "compare_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        9,
+        10,
+        11,
+        5,
+        6,
+        7,
+        8
+      ],
+      "events": [
+        0,
+        1
+      ],
+      "delivery_event": 2,
+      "policy": "both",
+      "policies": [
+        "both"
+      ],
+      "names": [
+        "m",
+        "k",
+        "p",
+        "q",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "P",
+        "Q",
+        "Y"
+      ],
+      "shapes": {
+        "9": [
+          "p0",
+          "p2"
+        ],
+        "5": [
+          "p0",
+          "p1"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ],
+        "10": [
+          "p0",
+          "p4"
+        ],
+        "7": [
+          "p0",
+          "p3"
+        ],
+        "8": [
+          "p3",
+          "p4"
+        ],
+        "11": [
+          "p2",
+          "p4"
+        ]
+      },
+      "checker_backup": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "checker_snapshots": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,cross_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,cross_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,cross_split,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,cross_split,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "9",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "10",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "11",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "9",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "cross_reorder": {
+    "info": {
+      "activation": false,
+      "function": "cross_reorder",
+      "output": 11,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11"
+      ],
+      "signature": "int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        9,
+        10
+      ],
+      "outputs": [
+        11
+      ],
+      "entry_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "compare_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        9,
+        10,
+        11,
+        5,
+        6,
+        7,
+        8
+      ],
+      "events": [
+        0,
+        1
+      ],
+      "delivery_event": 2,
+      "policy": "both",
+      "policies": [
+        "both"
+      ],
+      "names": [
+        "m",
+        "k",
+        "p",
+        "q",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "P",
+        "Q",
+        "Y"
+      ],
+      "shapes": {
+        "9": [
+          "p0",
+          "p2"
+        ],
+        "5": [
+          "p0",
+          "p1"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ],
+        "10": [
+          "p0",
+          "p4"
+        ],
+        "7": [
+          "p0",
+          "p3"
+        ],
+        "8": [
+          "p3",
+          "p4"
+        ],
+        "11": [
+          "p2",
+          "p4"
+        ]
+      },
+      "checker_backup": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "checker_snapshots": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,cross_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,cross_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_ABFT_INSERTED,cross_reorder,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,cross_reorder,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "9",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "10",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "11",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "9",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  },
+  "cross_vla": {
+    "info": {
+      "activation": false,
+      "function": "cross_vla",
+      "output": 11,
+      "params": [
+        "atft_arg_0",
+        "atft_arg_1",
+        "atft_arg_2",
+        "atft_arg_3",
+        "atft_arg_4",
+        "atft_arg_5",
+        "atft_arg_6",
+        "atft_arg_7",
+        "atft_arg_8",
+        "atft_arg_9",
+        "atft_arg_10",
+        "atft_arg_11"
+      ],
+      "signature": "int,int,int,int,int,ptr,ptr,ptr,ptr,ptr,ptr,ptr",
+      "sources": [
+        9,
+        10
+      ],
+      "outputs": [
+        11
+      ],
+      "entry_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "compare_inputs": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "projection_failure": "no separable matrix check",
+      "event_slots": [
+        9,
+        10,
+        11,
+        5,
+        6,
+        7,
+        8
+      ],
+      "events": [
+        0,
+        1
+      ],
+      "delivery_event": 2,
+      "policy": "both",
+      "policies": [
+        "both"
+      ],
+      "names": [
+        "m",
+        "k",
+        "p",
+        "q",
+        "n",
+        "A",
+        "B",
+        "C",
+        "D",
+        "P",
+        "Q",
+        "Y"
+      ],
+      "shapes": {
+        "9": [
+          "p0",
+          "p2"
+        ],
+        "5": [
+          "p0",
+          "p1"
+        ],
+        "6": [
+          "p1",
+          "p2"
+        ],
+        "10": [
+          "p0",
+          "p4"
+        ],
+        "7": [
+          "p0",
+          "p3"
+        ],
+        "8": [
+          "p3",
+          "p4"
+        ],
+        "11": [
+          "p2",
+          "p4"
+        ]
+      },
+      "checker_backup": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "checker_snapshots": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "save_output": false,
+      "trusted_readonly": [],
+      "adaptive": [
+        "ATFT_ABFT_INSERTED,cross_vla,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_ABFT_INSERTED,cross_vla,matrix-level,region-depth=1,nest-depth=3",
+        "ATFT_ABFT_INSERTED,cross_vla,bilinear-gen(terms=1,tri=0),nest-depth=3",
+        "ATFT_REGION,cross_vla,abft_updates=3,dmr_stores=0,dmr_branches=0,dmr_returns=0,reloads=0,shadow_arith=0,opaque=0,shadow=snapshot,rebound=0"
+      ],
+      "pruning": {
+        "model": "unknown",
+        "eligible": [],
+        "reason": "retain local checks when immutable inputs are checked separately",
+        "actions": [
+          [
+            "keep",
+            "9",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "10",
+            "atft_abft_check_matrix_const",
+            "no certificate"
+          ],
+          [
+            "keep",
+            "11",
+            "atft_abft_post_bilinear_gen",
+            "no certificate"
+          ]
+        ]
+      },
+      "contract": {
+        "tolerance": 0.001,
+        "sources": "all_inputs",
+        "local_model": "unknown"
+      },
+      "test_hooks": false,
+      "backend": "adaptive"
+    },
+    "fi_checks": [
+      [
+        "keep",
+        "9",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "10",
+        "atft_abft_check_matrix_const",
+        "no certificate"
+      ],
+      [
+        "keep",
+        "11",
+        "atft_abft_post_bilinear_gen",
+        "no certificate"
+      ]
+    ]
+  }
+}

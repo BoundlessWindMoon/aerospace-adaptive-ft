@@ -1,0 +1,31 @@
+kernel,access,symbolic,one_step,reason,ms
+gemm,1,1,,,33.484
+2mm,1,1,,,50.811
+atax,1,1,,,38.56
+bicg,1,1,,,36.497
+jacobi2d,1,0,1,unresolved inter-statement recurrence,442.015
+ludcmp,0,0,,unsupported expression,26.573
+durbin,0,0,,unmodelled side effect,24.676
+deriche,0,0,,unmodelled side effect,23.315
+correlation,0,0,,unmodelled side effect,24.848
+covariance,1,1,,,74.241
+gemver,1,1,,,87.39
+gesummv,1,1,,,38.093
+symm,0,0,,unsupported expression,23.734
+syr2k,1,1,,,33.496
+syrk,1,1,,,33.436
+trmm,1,1,,,32.595
+3mm,1,1,,,74.681
+doitgen,0,0,,unmodelled side effect,24.129
+mvt,1,1,,,31.062
+cholesky,0,0,,unmodelled side effect,24.508
+gramschmidt,0,0,,unmodelled side effect,23.295
+lu,1,1,,,57.97
+trisolv,1,1,,,45.381
+adi,0,0,,non-affine index or data-dependent bound,24.186
+fdtd2d,1,0,1,unresolved inter-statement recurrence,369.847
+heat3d,0,0,,indirect address,27.95
+jacobi1d,1,0,1,unresolved inter-statement recurrence,52.17
+seidel2d,1,1,,,99.146
+floyd_warshall,0,0,,conditional body,24.161
+nussinov,0,0,,loop condition,23.573

@@ -63,6 +63,10 @@ using namespace llvm;
 
 namespace {
 
+static cl::list<std::string> AtftEntries(
+    "atft-entry", cl::ZeroOrMore,
+    cl::desc("Explicit protection root (repeatable, replaces the default bench_* roots)"));
+
 static cl::opt<std::string> AtftMode(
     "atft-mode",
     cl::desc("Protection policy: analyze | native | eddi | swift | lltfi-sid | exact-tmr | "
@@ -181,6 +185,12 @@ static cl::opt<bool> AtftRegionCompose(
     cl::desc("With generic DMR and extended ABFT, exclude only checked matrix "
              "updates and protect residual FP writes, returns and branch predicates"),
     cl::init(false));
+
+static cl::opt<std::string> AtftRegionShadow(
+    "atft-region-shadow", cl::init("reload"),
+    cl::desc("Residual DMR source for proven matrix initializers: reload "
+             "(default), base (hoist address barrier), fused (also fuse "
+             "ABFT pre-scans), snapshot (also use the independent old C)"));
 
 // Ablations use the same SSA slicer, O3 placement and sticky mismatch check.
 static cl::opt<bool> AtftRegionIncludeUpdates(
@@ -1450,7 +1460,7 @@ static bool canPrecomputeGemm(Loop *region, StoreInst *update, Value *baseC,
 static const char *matrixDomainFailure(const std::vector<Loop *> &nest,
                                       StoreInst *update, Loop *K,
                                       ArrayRef<Value *> inputs,
-                                      ScalarEvolution &SE) {
+                                      ScalarEvolution &SE, StoreInst *&init) {
   DominatorTree DT(*update->getFunction());
   auto canonical = [](Loop *L) {
     auto *exit = L->getExitingBlock();
@@ -1478,7 +1488,7 @@ static const char *matrixDomainFailure(const std::vector<Loop *> &nest,
   for (Value *ptr : inputs)
     if (!startsAtBase(ptr)) return "input-origin";
 
-  StoreInst *init = nullptr;
+  init = nullptr;
   for (BasicBlock *BB : nest.front()->blocks())
     for (Instruction &I : *BB)
       if (auto *S = dyn_cast<StoreInst>(&I)) {
@@ -1527,11 +1537,67 @@ static const char *matrixDomainFailure(const std::vector<Loop *> &nest,
   return "init-schedule";
 }
 
+// A binding is local to one proven initialization load. Never redirect a
+// later read of the same array (e.g. the accumulator or an activation).
+struct RegionSource {
+  Value *original;
+  Value *independent;
+};
+using RegionSources = DenseMap<LoadInst *, RegionSource>;
+
+// matrixDomainFailure proved the initializer runs before K on exactly the
+// update domain. Additionally require the snapshot to have the same version
+// of every element: no other writes, calls or non-simple memory operations,
+// unit inner stride, affine rows. The runtime checks the actual row pitch.
+static LoadInst *regionInitLoad(RegionSources *sources, Loop *region, Loop *I,
+                                Loop *J, StoreInst *init, StoreInst *update,
+                                Value *scale, ScalarEvolution &SE) {
+  if (!sources || !scale || !init || I != region) return nullptr;
+  Value *dst = update->getPointerOperand();
+  auto *col = dyn_cast<SCEVAddRecExpr>(SE.getSCEV(dst));
+  if (!col || !col->isAffine() || col->getLoop() != J) return nullptr;
+  auto *step = dyn_cast<SCEVConstant>(col->getStepRecurrence(SE));
+  auto *row = dyn_cast<SCEVAddRecExpr>(col->getStart());
+  if (!step || step->getAPInt() != 8 || !row || !row->isAffine() ||
+      row->getLoop() != I || row->getStart() != SE.getSCEV(gepBasePtr(dst)))
+    return nullptr;
+  for (BasicBlock *bb : region->blocks())
+    for (Instruction &op : *bb) {
+      if (&op == init || &op == update) continue;
+      if (auto *ld = dyn_cast<LoadInst>(&op)) {
+        if (!ld->isSimple()) return nullptr;
+      } else if (op.mayReadOrWriteMemory() || isa<CallBase>(op)) return nullptr;
+    }
+  auto *mul = dyn_cast<BinaryOperator>(init->getValueOperand());
+  if (!mul || mul->getOpcode() != Instruction::FMul ||
+      mul->getFastMathFlags().any()) return nullptr;
+  for (unsigned k = 0; k < 2; ++k) {
+    auto *ld = dyn_cast<LoadInst>(mul->getOperand(k));
+    if (ld && mul->getOperand(1 - k) == scale && ld->getParent() == init->getParent() &&
+        ld->getPointerAddressSpace() == 0 &&
+        ld->getPointerOperand() == init->getPointerOperand())
+      return ld;
+  }
+  return nullptr;
+}
+
+static void bindRegionSource(RegionSources &sources, LoadInst *ld,
+                             IRBuilder<> &P, Value *base, Value *snapshot) {
+  Value *src = AtftRegionShadow == "snapshot" ? snapshot : base;
+  // Keep the two loads independent even when the runtime falls back to C
+  // (no snapshot, disabled checker or a padded leading dimension).
+  Type *ptr = src->getType();
+  auto *barrier = InlineAsm::get(FunctionType::get(ptr, {ptr}, false),
+                                "", "=r,0", true);
+  sources[ld] = {base, P.CreateCall(barrier, {src}, "atft.region.base")};
+}
+
 static bool insertABFTForNest(Function &F, const std::vector<Loop *> &nest,
                               StoreInst *SI, Value *termA, Value *termB,
                               Value *alphaVal, Loop *LoopI, Loop *LoopJ,
                               Loop *LoopK, ScalarEvolution &SE,
-                              const DataLayout &DL, const char *&declined) {
+                              const DataLayout &DL, const char *&declined,
+                              RegionSources *sources) {
   Module *M = F.getParent();
   LLVMContext &Ctx = M->getContext();
   Type *F64 = Type::getDoubleTy(Ctx);
@@ -1618,7 +1684,8 @@ static bool insertABFTForNest(Function &F, const std::vector<Loop *> &nest,
       errs() << "ATFT_ABFT_SKIP," << F.getName() << ",matrix-bind-missing\n";
       return false;
     }
-    declined = matrixDomainFailure(nest, SI, LoopK, {termA, termB}, SE);
+    StoreInst *init = nullptr;
+    declined = matrixDomainFailure(nest, SI, LoopK, {termA, termB}, SE, init);
     if (declined) return false;
     if (nest.size() == 3 && initConst && initConst->isZero() && !alphaVal &&
         !admitGemmReuse(F, LoopI, LoopJ, LoopK, SE)) {
@@ -1666,7 +1733,10 @@ static bool insertABFTForNest(Function &F, const std::vector<Loop *> &nest,
         errs() << "ATFT_ABFT_LINE," << F.getName()
                << (adaptive ? ",adaptive" : ",unsupported-replay,line-repair-only")
                << "\n";
-      if (!adaptive) mk(P.CreateCall(PreSumFn, {baseC, niv, njv, ldc, rs}));
+      auto *ld = (AtftABFTColCheck || AtftABFTLineRepair) ? nullptr :
+          regionInitLoad(sources, Star, LoopI, LoopJ, init, SI, initScale, SE);
+      bool fused = ld && AtftRegionShadow != "base";
+      if (!adaptive && !fused) mk(P.CreateCall(PreSumFn, {baseC, niv, njv, ldc, rs}));
       if (AtftABFTColCheck || AtftABFTLineRepair) {
         // 列方向预和取代原数据副本：O(n) 取代 O(n^2)，换来单错可定位。
         FunctionCallee PreColFn = M->getOrInsertFunction(
@@ -1702,7 +1772,15 @@ static bool insertABFTForNest(Function &F, const std::vector<Loop *> &nest,
       } else {
         Value *cp = mk(P.CreateCall(ScratchFn, {ConstantInt::get(I32, 1),
                                                 mk(P.CreateMul(niL, njL))}));
-        mk(P.CreateCall(PreCopyFn, {baseC, niv, njv, ldc, cp}));
+        Value *src = baseC;
+        if (fused) {
+          FunctionCallee PreRegionFn = M->getOrInsertFunction(
+              "atft_abft_pre_region", PtrTy, PtrTy, I32, I32, I64, PtrTy, PtrTy);
+          src = mk(P.CreateCall(PreRegionFn, {baseC, niv, njv, ldc, rs, cp}));
+        } else {
+          mk(P.CreateCall(PreCopyFn, {baseC, niv, njv, ldc, cp}));
+        }
+        if (ld) bindRegionSource(*sources, ld, P, baseC, src);
         call = E2.CreateCall(PostFn, {baseC, baseA, bB, niv, njv, nkv, ldc, lda,
                                       ldbv, alpha2, initScale, rs, cp});
       }
@@ -1998,7 +2076,8 @@ static bool matchSingleBilinearTerm(
 static bool tryInsertBilinearExt(
     Function &F, const std::vector<Loop *> &nest, StoreInst *SI, Value *term,
     const AccessInfo &accAcc, const std::map<const Loop *, unsigned> &depthOf,
-    ScalarEvolution &SE, const DataLayout &DL, const char *&declined) {
+    ScalarEvolution &SE, const DataLayout &DL, const char *&declined,
+    RegionSources *sources) {
   if (nest.size() != 3 || accAcc.idxDeps.size() != 2) return false;
   int K = -1;
   for (unsigned d = 0; d < 3; ++d)
@@ -2097,7 +2176,8 @@ static bool tryInsertBilinearExt(
     inputs.push_back(t.loadA->getPointerOperand());
     inputs.push_back(t.loadB->getPointerOperand());
   }
-  declined = matrixDomainFailure(nest, SI, LoopK, inputs, SE);
+  StoreInst *init = nullptr;
+  declined = matrixDomainFailure(nest, SI, LoopK, inputs, SE, init);
   if (declined) return false;
 
   if (!triMode && bterms.size() == 1 && !bterms[0].alpha &&
@@ -2122,15 +2202,19 @@ static bool tryInsertBilinearExt(
 
   if (!hasInitConst) {
     FunctionCallee ScratchFn = M->getOrInsertFunction("atft_abft_scratch", PtrTy, I32, I64);
+    auto *ld = regionInitLoad(sources, Star, LoopI, LoopJ, init, SI, initScale, SE);
+    bool useSnapshot = ld && AtftRegionShadow == "snapshot";
     FunctionCallee PreGenFn = M->getOrInsertFunction(
-        "atft_abft_pre_bilinear_gen", Type::getVoidTy(Ctx),
+        useSnapshot ? "atft_abft_pre_bilinear_source" : "atft_abft_pre_bilinear_gen",
+        useSnapshot ? PtrTy : Type::getVoidTy(Ctx),
         PtrTy, I32, I32, I64, I64, I32, PtrTy, PtrTy);
     Value *niL = mk(P.CreateSExt(niv, I64));
     Value *njL = mk(P.CreateSExt(njv, I64));
     rs = mk(P.CreateCall(ScratchFn, {ConstantInt::get(I32, 0), niL}));
     cp = mk(P.CreateCall(ScratchFn, {ConstantInt::get(I32, 1), mk(P.CreateMul(niL, njL))}));
-    mk(P.CreateCall(PreGenFn, {baseC, niv, njv, ldc_i, ldc_j,
-                               ConstantInt::get(I32, triMode), rs, cp}));
+    Value *src = mk(P.CreateCall(PreGenFn, {baseC, niv, njv, ldc_i, ldc_j,
+                                             ConstantInt::get(I32, triMode), rs, cp}));
+    if (ld) bindRegionSource(*sources, ld, P, baseC, src);
   }
 
   FunctionCallee PostGenFn = M->getOrInsertFunction(
@@ -3539,7 +3623,8 @@ void dumpAllNests(Function &F, LoopInfo &LI, ScalarEvolution &SE,
 
 void dumpReductionSums(Function &F, LoopInfo &LI, ScalarEvolution &SE,
                        std::ostream &OS,
-                       SmallPtrSetImpl<StoreInst *> *checkedUpdates = nullptr) {
+                       SmallPtrSetImpl<StoreInst *> *checkedUpdates = nullptr,
+                       RegionSources *sources = nullptr) {
   bool partialGemm = false, vetoedGemm = false;
   std::set<std::string> emitted;   // 结构相同的描述去重
   std::vector<Loop *> innermost;
@@ -3626,11 +3711,11 @@ void dumpReductionSums(Function &F, LoopInfo &LI, ScalarEvolution &SE,
                     if (contiguous(a, nest[k]) && contiguous(b, nest[col]))
                       done = insertABFTForNest(F, nest, SI, a, b, prod.alpha,
                                                nest[row], nest[col], nest[k], SE,
-                                               DL, declined);
+                                               DL, declined, sources);
                   }
                   if (!done && !declined && AtftABFTExt)
                     done = tryInsertBilinearExt(F, nest, SI, term, accAcc, depthOf,
-                                                SE, DL, declined);
+                                                SE, DL, declined, sources);
                   if (done) {
                     // Only the matched update belongs to this check. In particular
                     // a later activation can write to exactly the same address.
@@ -5556,7 +5641,8 @@ static void atftRunO3(Module &M) {
 // An SSA producer shared with another sink is still part of that sink's slice.
 // Addresses, integer control and opaque producers are not independently checked
 // here. These are data/predicate checks, not a proof of whole-function coverage.
-static void composeMatrixDMR(Function &F, const SmallPtrSetImpl<StoreInst *> &checked) {
+static void composeMatrixDMR(Function &F, const SmallPtrSetImpl<StoreInst *> &checked,
+                             const RegionSources &sources) {
   LLVMContext &C = F.getContext();
   SmallVector<std::pair<Instruction *, Value *>, 16> sinks;
   SmallVector<ReturnInst *, 4> exits;
@@ -5618,7 +5704,7 @@ static void composeMatrixDMR(Function &F, const SmallPtrSetImpl<StoreInst *> &ch
 
   auto *tag = MDNode::get(C, {});
   DenseMap<Value *, Value *> shadow;
-  unsigned loads = 0, arithmetic = 0;
+  unsigned loads = 0, arithmetic = 0, rebound = 0;
   for (BasicBlock &BB : F) {
     for (auto it = BB.begin(); it != BB.end();) {
       Instruction *I = &*it++;
@@ -5627,10 +5713,23 @@ static void composeMatrixDMR(Function &F, const SmallPtrSetImpl<StoreInst *> &ch
       if (auto *LD = dyn_cast<LoadInst>(I)) {
         IRBuilder<> B(&*it);
         Type *pt = LD->getPointerOperandType();
-        auto *barrier = InlineAsm::get(FunctionType::get(pt, {pt}, false),
-                                      "", "=r,0", true);
-        Value *ptr = B.CreateCall(barrier, {LD->getPointerOperand()});
-        copy = B.CreateAlignedLoad(LD->getType(), ptr, LD->getAlign());
+        Value *ptr = LD->getPointerOperand();
+        Align align = LD->getAlign();
+        auto binding = sources.find(LD);
+        if (binding != sources.end()) {
+          const auto &src = binding->second;
+          auto *idx = B.getIntPtrTy(F.getParent()->getDataLayout());
+          Value *offset = B.CreateSub(B.CreatePtrToInt(ptr, idx),
+                                      B.CreatePtrToInt(src.original, idx));
+          ptr = B.CreateGEP(B.getInt8Ty(), src.independent, offset);
+          align = std::min(align, Align(8));
+          ++rebound;
+        } else {
+          auto *barrier = InlineAsm::get(FunctionType::get(pt, {pt}, false),
+                                        "", "=r,0", true);
+          ptr = B.CreateCall(barrier, {ptr});
+        }
+        copy = B.CreateAlignedLoad(LD->getType(), ptr, align);
         ++loads;
       } else {
         copy = I->clone();
@@ -5684,7 +5783,10 @@ static void composeMatrixDMR(Function &F, const SmallPtrSetImpl<StoreInst *> &ch
   errs() << "ATFT_REGION," << F.getName() << ",abft_updates=" << checked.size()
          << ",dmr_stores=" << stores << ",dmr_branches=" << branches
          << ",dmr_returns=" << returns << ",reloads=" << loads
-         << ",shadow_arith=" << arithmetic << ",opaque=" << opaque.size() << "\n";
+         << ",shadow_arith=" << arithmetic << ",opaque=" << opaque.size();
+  if (AtftRegionShadow != "reload")
+    errs() << ",shadow=" << AtftRegionShadow.getValue() << ",rebound=" << rebound;
+  errs() << "\n";
 }
 
 // 通用冗余注入：对 F 全部 FP 算术/加载/phi 造 (ways-1) 条独立影子链(不认循环形状)。
@@ -6951,7 +7053,7 @@ public:
     std::vector<Function *> targetFuncs;
 
     // ------------------------------------------------------------------
-    // 保护范围 = 从被测内核入口 bench_* 出发的**调用图闭包**
+    // 从指定入口出发取调用图闭包。旧实验默认以 bench_* 为入口。
     //
     // 早期版本只遍历 bench_* 本身，依赖上游 kernel_* 被 always_inline 内联进
     // 入口函数才能被保护；凡是非 static 的上游函数（如 sobel.c 的
@@ -6969,11 +7071,20 @@ public:
 
     std::set<Function *> inClosure;
     std::vector<Function *> worklist;
-    for (Function &F : M) {
-      if (F.isDeclaration()) continue;
-      if (F.getName().startswith("bench_") && !isOutOfScope(F.getName())) {
-        inClosure.insert(&F);
-        worklist.push_back(&F);
+    if (AtftEntries.empty()) {
+      for (Function &F : M) {
+        if (!F.isDeclaration() && F.getName().startswith("bench_") &&
+            !isOutOfScope(F.getName()) && inClosure.insert(&F).second)
+          worklist.push_back(&F);
+      }
+    } else {
+      for (const std::string &name : AtftEntries) {
+        Function *F = M.getFunction(name);
+        if (!F || F->isDeclaration() || isOutOfScope(name)) {
+          M.getContext().emitError(Twine("invalid -atft-entry: ") + name);
+          return PreservedAnalyses::all();
+        }
+        if (inClosure.insert(F).second) worklist.push_back(F);
       }
     }
     while (!worklist.empty()) {
@@ -7051,8 +7162,12 @@ public:
 
     // 通用 DMR/TMR：ISA 对齐 host → 模块内跑 O3(复用 LLVM 向量化器) → 对每个目标函数通用注入
     // 冗余影子+签名/投票。不认循环形状，换没见过的内核也自动生效。处理完直接返回。
-    if ((AtftRegionIncludeUpdates || AtftRegionSkipPredicates) && !AtftRegionCompose)
-      report_fatal_error("region ablations require -atft-region-compose");
+    if (AtftRegionShadow != "reload" && AtftRegionShadow != "base" &&
+        AtftRegionShadow != "fused" && AtftRegionShadow != "snapshot")
+      report_fatal_error("unknown -atft-region-shadow mode");
+    if ((AtftRegionIncludeUpdates || AtftRegionSkipPredicates ||
+         AtftRegionShadow != "reload") && !AtftRegionCompose)
+      report_fatal_error("region options require -atft-region-compose");
     if (AtftRegionCompose && (!AtftDMRGeneric || !AtftABFTInsert || !AtftABFTExt ||
                               AtftTMRGeneric || AtftDeadlineGate || AtftCondGate))
       report_fatal_error("-atft-region-compose requires -atft-dmr-generic "
@@ -7066,9 +7181,11 @@ public:
           auto &LI = FAM.getResult<LoopAnalysis>(*F);
           auto &SE = FAM.getResult<ScalarEvolutionAnalysis>(*F);
           SmallPtrSet<StoreInst *, 8> checked;
-          dumpReductionSums(*F, LI, SE, devnull, AtftRegionCompose ? &checked : nullptr);
+          RegionSources sources;
+          dumpReductionSums(*F, LI, SE, devnull, AtftRegionCompose ? &checked : nullptr,
+                            AtftRegionShadow != "reload" && !AtftDMRNoInject ? &sources : nullptr);
           if (!checked.empty() && !AtftDMRNoInject) {
-            composeMatrixDMR(*F, checked);
+            composeMatrixDMR(*F, checked, sources);
             composed.insert(F->getName().str());
           }
         }

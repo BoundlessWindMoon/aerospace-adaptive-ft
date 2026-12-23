@@ -1,0 +1,13 @@
+kernel,scope,reload_us,snapshot_us,q_reload,q_snapshot,fixed,reload,snapshot,infeasible,slots
+gemm,polybench,0.754952,0.593896,0.0,0.0,snapshot,0,4320,0,4320
+gemm,both_inputs,0.754952,0.593896,0.140625,0.0,snapshot,0,4320,0,4320
+gemm,include_before,0.754952,0.593896,0.953125,0.953125,none,0,3682,638,4320
+2mm,polybench,1.254579,1.240037,0.0,0.0,snapshot,0,4320,0,4320
+2mm,both_inputs,1.254579,1.240037,0.140625,0.0,snapshot,0,4320,0,4320
+2mm,include_before,1.254579,1.240037,0.953125,0.953125,none,0,3682,638,4320
+syrk,polybench,1.05642,1.124037,0.0,0.0,reload,4320,0,0,4320
+syrk,both_inputs,1.05642,1.124037,0.1753216911764706,0.0,snapshot,3969,351,0,4320
+syrk,include_before,1.05642,1.124037,0.96875,0.96875,none,3675,0,645,4320
+syr2k,polybench,1.317719,1.466873,0.0,0.0,reload,4320,0,0,4320
+syr2k,both_inputs,1.317719,1.466873,0.1870404411764706,0.0,snapshot,3959,361,0,4320
+syr2k,include_before,1.317719,1.466873,0.96875,0.96875,none,3675,0,645,4320

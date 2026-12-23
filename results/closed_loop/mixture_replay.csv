@@ -1,0 +1,8 @@
+task,plan,ns,saved_vs_original,saved_vs_joint
+2mm,reserve_original,16972.95902777778,0.0,-12.7169
+2mm,reserve_joint,15015.400925925926,11.2822,0.0
+3mm,reserve_original,18922.091435185186,0.0,-0.5507
+3mm,reserve_joint,18855.42361111111,0.5477,0.0
+cnn,reserve_original,15619.361805555556,0.0,-1.5504
+cnn,reserve_joint,15391.594675925926,1.5267,0.0
+cnn,replace_projected,15389.45324074074,1.5104,-0.0358

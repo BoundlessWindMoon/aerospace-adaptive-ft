@@ -1,0 +1,38 @@
+{
+  "config_sha256": "2df2712e09d2d6d8aef91860915d6670d550b33822e7da5ec793a8aff2b7e7e2",
+  "contracts": 20,
+  "cpu": 0,
+  "inputs": [
+    "results/rq9_orbit_timeseries.csv",
+    "build/domain_data/Indian_pines_corrected.mat",
+    "build/domain_data/Indian_pines_gt.mat",
+    "results/decision_guard/weights.npz"
+  ],
+  "jobs": [
+    "matrix24_2mm",
+    "matrix24_3mm",
+    "positive16_2mm",
+    "positive16_3mm",
+    "signs16_2mm",
+    "signs16_3mm",
+    "original_cnn",
+    "select_cnn"
+  ],
+  "region_events_per_action": 65536,
+  "stages": [
+    "structure",
+    "numeric",
+    "instruction",
+    "matrix",
+    "cnn",
+    "spectral",
+    "orbit"
+  ],
+  "statistics": {
+    "confidence": 0.95,
+    "sample_target": 0.001,
+    "tests": 494,
+    "zero_failure_min_samples": 9194
+  },
+  "suite": "thesis"
+}

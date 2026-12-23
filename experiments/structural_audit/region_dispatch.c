@@ -50,10 +50,20 @@ void test_region_vote(int ok) {
 
 enum { LOCAL_ONLY = 4, DIRECT_REPEAT = 5 };
 
+// Serial harness only. The caller binds an immutable weight array for a
+// measurement block and explicitly clears it before changing the model.
+static class_bound_t prepared;
+static const double *prepared_fw;
+void class_prepare(const double *fw, int project) {
+    prepared_fw = fw;
+    if (fw) prepare_class_bound(&prepared, fw, project);
+}
+
 static int class_task(double *in, double *cw, double *fw, double *logits, int action) {
     double conv[CLS_COUT*CLS_H*CLS_W], pool[CLS_FLAT], patch[CLS_CIN*9*CLS_H*CLS_W], cls;
     suite_workspace_t ws = {.cls_in=in, .cls_cw=cw, .cls_fw=fw, .cls_logits=logits,
         .cls_conv=conv, .cls_pool=pool, .cnn_patch=patch, .cls_cls=&cls};
+    if (action == CLS_GUARD && prepared_fw == fw) ws.cls_bound = &prepared;
     if (action == LOCAL_ONLY) {
         ws.cls_lowered = 1;
         // Negative control for the directed margin test.

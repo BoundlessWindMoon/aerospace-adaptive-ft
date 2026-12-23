@@ -1,0 +1,14 @@
+contracts: tools/automation/study.yaml
+baseline: results/automation/adaptive
+model: cell
+sensitivity: [cell, row, column, line, unknown]
+timing:
+  cpu: auto
+  sizes: [16, 24, 64, 128]
+  warmup: 5
+  rounds: 21
+  batch: 12
+# Exhaust all bits, dynamic occurrences and scalar sites on one small shape.
+probe:
+  shape: [3, 5, 4, 2, 6]
+  cancellation: bench_pb_3mm

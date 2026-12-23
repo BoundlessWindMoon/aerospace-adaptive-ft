@@ -1,0 +1,33 @@
+{
+  "files": {
+    "tools/transparent/auto.py": "f16398ae7601e86ecdc9d622b3c399081f27726885070b886f6d4567e977b234",
+    "tools/transparent/Footprint.cpp": "8241fc0092c5969052d61a2350adf5d40ec13089b21610a5e682683dbebcfbbf",
+    "tools/transparent/fallback.c": "a4399eb58d3da512a5a6fc9593fe9d6e200a3d5d7158504b77a5603f2c29b7b1",
+    "tools/transparent/fallback.yaml": "0e9f0d2bbecdc3f36b18211fa2b9ef4b44a783036eff84c38d2b0086959274fd",
+    "tools/transparent/schedule.py": "38f5f4f920125d14b8416eaa0a7cc60b27da028ac049c470b83ccd3e990bb46e",
+    "tools/transparent/exercise.py": "e43c37e6c4f80ba941da40b74d8a2bb875f6fd5401bab500e1e504fd0df4b294",
+    "tools/transparent/fallback_study.py": "60d52fcb62f2bcecd6c883fc35c268ac0a6f09d03172303390981f1f1eb9cae2",
+    "tools/transparent/compile.py": "c5167ffbbc8280f38896b3e46e0a2da07fa9945bc79dd98fd6a41962c7054593",
+    "tools/transparent/policy.yaml": "bbc79bfd2bdb6f4789cc5d632db4e9c6b7d9a266336e5d50816f3ce72d17c5ee",
+    "tools/transparent/Boundary.cpp": "974f7791cb99a8eee220da3e40ca8f9d5fef8b6c8f234328e0b6c3ee4084d5f4",
+    "results/transparent/manifest.json": "2668d19544e04795511bd3cfae9b39bc53d1682fa855b1fa06dc27e3bcf30602",
+    "results/transparent/cases.csv": "6698940d17fae4b948529a5d2dae7df92033b89bc18ead40605d2c094e28a6e6",
+    "experiments/atft_core.py": "fc576d3bfa21c8f7e8f90efc128e17b2aaf835c66d286a97f8d190fd6289cfa4",
+    "tools/validation/protocol.yaml": "eeeddf3bca7a49063f211099ae7ce1f20a23ecb6d9f3a1aad84e590537dcab60",
+    "results/validation/contracts.c": "967879f94679d428daac3373a97b1a7a998c02a573612609b884475c4cd38a45"
+  },
+  "tail": 0.00015625,
+  "binaries": {
+    "libAdaptiveFTPass.so": "c007f070c9616a6f99768721968d55ed8609c070630bb8f93f45ec1db388839e",
+    "libatft_rt.a": "635ab46a3f6c4c0ab8c27f9b797cb0633e1c6f2d38c014f959f52adfbd9a9bd9"
+  },
+  "results": {
+    "arithmetic.csv": "120aa62d20f14ac4cd56fa15f077c1e03ff6d50b451e4183fb1050ddb8d3d6a4",
+    "cases.csv": "b393dfbc479a4b44f2ae9994f2b9f4602223d139fd6c5ddc158973763efa1a48",
+    "events.csv": "cc80fabdf06ff2b0b79a93698b2a408285541df2db9ef5eb633fbbbb19555e68",
+    "plans.json": "c5b5d6a676ed4678595461a248116969275b38af358d97906d2cf509f5d011cf",
+    "schedule.csv": "4173445a9c8a90a3184de482efd368895652195dad82397c15bc839b0aaf9839",
+    "timing.csv": "daa7248164184bd1d019493a2756176b26cb9d8d86f9fe4e121412aa72f6aca7",
+    "traces.gz": "c10ca67794911d4c74d29c61cb641951277a9b519bdb47c73d0de44647c90f5e"
+  }
+}

@@ -100,6 +100,7 @@ static void eval_config_from_env(void) {
 static int g_abft_harness = 0;
 static int g_abft_relu_guard = 0;
 static int g_abft_class_guard = 0;
+static int g_abft_class_project = 0;
 
 #define ATFT_MAX_DELTA_ROWS 64
 static struct { char name[64]; double delta; } g_delta_table[ATFT_MAX_DELTA_ROWS];
@@ -115,6 +116,8 @@ static void load_delta_table(void) {
         g_abft_relu_guard = g_atft_abft_enabled && atoi(v) != 0;
     if ((v = getenv("ATFT_ABFT_CLASS_GUARD")))
         g_abft_class_guard = g_atft_abft_enabled && atoi(v) != 0;
+    if ((v = getenv("ATFT_ABFT_CLASS_PROJECT")))
+        g_abft_class_project = g_abft_class_guard && atoi(v) != 0;
     // harness 侧的手工接线默认关闭：编译期插桩打通之后它只作为对照组存在
     if ((v = getenv("ATFT_ABFT_HARNESS")) && *v && atoi(v) != 0) g_abft_harness = 1;
     if ((v = getenv("ATFT_FI_SEED")) && *v) g_fi_seed_base = strtoull(v, NULL, 0);
@@ -242,6 +245,8 @@ static const bench_meta_t BENCHES[] = {
 #define CLS_W    16
 #define CLS_NCLS 10
 #define CLS_FLAT (CLS_COUT*(CLS_H/2)*(CLS_W/2))
+
+#include "coimpact/class_bound.h"
 
 /* GNC Kalman 滤波:4 态(2D 位置+速度), 2 观测, 20 步 */
 #define GNC_N 4
@@ -448,6 +453,7 @@ typedef struct {
     double *sd_A, *sd_A0;
     double *cnn_in, *cnn_w, *cnn_out, *cnn_r, *cnn_patch;   // Suite G: CNN conv2d 输入/权重/输出/Freivalds r/im2col patch
     int cls_lowered;  // Same execution path on the first attempt and on every retry.
+    class_bound_t *cls_bound;
     double *cls_in, *cls_cw, *cls_fw, *cls_conv, *cls_pool, *cls_logits, *cls_cls;  // 端到端分类器
     double *gnc_F, *gnc_H, *gnc_Q, *gnc_R, *gnc_z, *gnc_x, *gnc_P;  // GNC Kalman
     double *orb_state, *pid_state;  // 轨道外推 / 姿态 PID
@@ -927,6 +933,11 @@ static void alloc_and_init_workspace(suite_workspace_t *ws, int scale_small) {
       for (i=0;i<CLS_CIN*CLS_H*CLS_W;i++) ws->cls_in[i]=(double)((i*11)%17-8)/4.0;
       for (i=0;i<CLS_COUT*CLS_CIN*9;i++)  ws->cls_cw[i]=(double)((i*5)%11-5)/8.0;
       for (i=0;i<CLS_NCLS*CLS_FLAT;i++)   ws->cls_fw[i]=(double)((i*7)%13-6)/16.0;
+      if (g_abft_class_project) {
+          ws->cls_bound = malloc(sizeof(*ws->cls_bound));
+          if (!ws->cls_bound) abort();
+          prepare_class_bound(ws->cls_bound, ws->cls_fw, 1);
+      }
       // GNC Kalman:恒速 2D 模型 F、位置观测 H、过程/观测噪声 Q/R、合成量测 z
       {
         double Fm[16]={1,0,1,0, 0,1,0,1, 0,0,1,0, 0,0,0,1};
@@ -1092,34 +1103,6 @@ static size_t g_abft_cold_cap = 0;
 // 这正是用极低故障率（a <= 4e-6）换掉常驻第三份副本的那笔交易。
 static void invoke_once(suite_workspace_t *ws, int b);
 
-// One changed pre-activation changes at most one disjoint max-pool
-// output, by at most radius. The readout, weights and argmax are trusted
-// for this implication. Include rounding of both sequential FC dots.
-static int class_stable(const suite_workspace_t *ws, double radius) {
-    if (!isfinite(radius) || radius < 0) return 0;
-    double peak = 0, mass = 0;
-    for (int i = 0; i < CLS_FLAT * CLS_NCLS; ++i) {
-        double w = fabs(ws->cls_fw[i]);
-        if (!isfinite(w)) return 0;
-        if (w > peak) peak = w;
-    }
-    for (int i = 0; i < CLS_FLAT; ++i) mass += fabs(ws->cls_pool[i]);
-    double first = -INFINITY, second = -INFINITY;
-    for (int i = 0; i < CLS_NCLS; ++i) {
-        double y = ws->cls_logits[i];
-        if (!isfinite(y)) return 0;
-        if (y > first) { second = first; first = y; }
-        else if (y > second) second = y;
-    }
-    // 2*FLAT*epsilon exceeds gamma_(2*FLAT) with u=epsilon/2.
-    // Additional slack for the computed mass, gap and bound. Reject
-    // possible overflow even on the unobserved, fault-free path.
-    double gamma = (2 * CLS_FLAT + 8) * DBL_EPSILON;
-    if (!(peak * (mass + radius) < DBL_MAX / 2)) return 0;
-    double err = peak * (radius + gamma * (2 * mass + radius)) + 8 * CLS_FLAT * DBL_MIN;
-    return first - second > 2 * err * (1 + gamma);
-}
-
 // One transient per task. A request for more evidence is not a fault.
 // Compare a fresh pass to the first output. If they disagree the transient
 // has already occurred, so resolve with a third execution.
@@ -1163,7 +1146,8 @@ static void invoke_with_policy(suite_workspace_t *ws, int b, int action) {
         int dmr = atft_dmr_take_flag();
         int changed = 0;
         if (dmr) invoke_once(ws, b);
-        else if (classify && status == ATFT_RELU_SINGLE && !class_stable(ws, radius)) {
+        else if (classify && status == ATFT_RELU_SINGLE &&
+                 !class_stable(ws->cls_fw, ws->cls_pool, ws->cls_logits, ws->cls_bound, radius)) {
             check_cnn_again(ws, b, 0);
             return; // Discard the pending sample. SINGLE did not save a replay.
         } else if (status != ATFT_RELU_SINGLE)
@@ -1380,6 +1364,7 @@ static void free_workspace(suite_workspace_t *ws) {
     free(ws->cnn_in); free(ws->cnn_w); free(ws->cnn_out); free(ws->cnn_r); free(ws->cnn_patch);
     free(ws->cls_in); free(ws->cls_cw); free(ws->cls_fw); free(ws->cls_conv);
     free(ws->cls_pool); free(ws->cls_logits); free(ws->cls_cls);
+    free(ws->cls_bound);
     free(ws->gnc_F); free(ws->gnc_H); free(ws->gnc_Q); free(ws->gnc_R);
     free(ws->gnc_z); free(ws->gnc_x); free(ws->gnc_P);
     free(ws->orb_state); free(ws->pid_state);
@@ -1716,6 +1701,7 @@ static void fi_run_campaign(suite_workspace_t *ws, int b, const char *policy_nam
     }
 
     uint64_t rng = seed;
+    const int save_events = getenv("ATFT_RECORD_TRIALS") != NULL;
     for (int t = 0; t < trials; t++) {
         fi_fault_spec_t spec;
         memset(&spec, 0, sizeof(spec));
@@ -1728,6 +1714,7 @@ static void fi_run_campaign(suite_workspace_t *ws, int b, const char *policy_nam
         pid_t pid = fork();
         if (pid < 0) {
             fprintf(stderr, "[fi] fork failed (%s, trial %d)\n", bench_name(b), t);
+            if (save_events) exit(2); // infrastructure failure, never count it as a fault
             st->trials++;
             st->due++;
             continue;
@@ -1817,7 +1804,16 @@ static void fi_run_campaign(suite_workspace_t *ws, int b, const char *policy_nam
             while (waitpid(pid2, &st2, 0) < 0 && errno == EINTR) { }
             child_ok = WIFEXITED(st2) && WEXITSTATUS(st2) == 0;  // 重跑仍崩 → 真 DUE
         }
+        fi_stats_t before = *st;
         fi_stats_accumulate(st, b, child_ok, shm);
+        if (save_events) {
+            const char *outcome = st->due > before.due ? "due" :
+                st->sdc > before.sdc ? "sdc" :
+                st->det_rec > before.det_rec ? "recovered" :
+                st->benign > before.benign ? "benign" : "masked";
+            printf("TRIAL,%s,%d,%llu,%u,%s\n", bench_name(b), t,
+                   (unsigned long long)spec.steps[0],spec.bits[0],outcome);
+        }
     }
 
     munmap(shm, sizeof(fi_trial_result_t));

@@ -1,0 +1,53 @@
+--- experiments/edge_guard/run.py
++++ experiments/edge_guard/run.py
+@@ -52,7 +52,7 @@
+     return [line for line in p.stderr.splitlines() if line.startswith("EDGE,")]
+ 
+ 
+-def prepare():
++def build():
+     run(
+         "cmake",
+         "-S",
+@@ -65,6 +65,18 @@
+     )
+     run("cmake", "--build", ".", "--target", "AdaptiveFTPass", "atft_rt", "-j2")
+     run(
++        "clang++-15",
++        *shlex.split(run("llvm-config-15", "--cxxflags").stdout),
++        "-std=c++17",
++        "-fno-rtti",
++        "-shared",
++        "-fPIC",
++        "-O1",
++        HERE / "EdgePass.cpp",
++        "-o",
++        "edge.so",
++    )
++    run(
+         "clang-15",
+         "-O1",
+         "-Xclang",
+@@ -93,22 +105,6 @@
+         "all.ll",
+     )
+     (BUILD / "adaptive.log").write_text(p.stderr)
+-
+-
+-def build():
+-    prepare()
+-    run(
+-        "clang++-15",
+-        *shlex.split(run("llvm-config-15", "--cxxflags").stdout),
+-        "-std=c++17",
+-        "-fno-rtti",
+-        "-shared",
+-        "-fPIC",
+-        "-O1",
+-        HERE / "EdgePass.cpp",
+-        "-o",
+-        "edge.so",
+-    )
+     rows = transform("all.ll", "audit.ll")
+     print(*rows, sep="\n", flush=True)
+     assert len(rows) == 4 and len([r for r in rows if "opaque" in r]) == 1

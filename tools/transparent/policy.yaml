@@ -1,0 +1,7 @@
+# One floating-point delivery contract for every supported entry.
+tolerance: 0.001
+# completed = completed intermediate buffers, or read-only inputs if none.
+# all_inputs also includes all read-only input buffers of multistage kernels.
+sources: all_inputs
+# With no explicit local fault scope, keep all existing local ABFT checks.
+local_model: unknown

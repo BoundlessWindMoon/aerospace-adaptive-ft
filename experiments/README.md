@@ -1,9 +1,23 @@
 # 复现结构判定、分类保护和轨道选档
 
-主入口是 [mainline.py](mainline.py)。从项目根目录运行。每次运行在 `build/mainline/<模式>/` 更新结果与分阶段日志，保留 [results/classification](../results/classification/) 的原始记录。相同工作区的编译共享 `build/region`，请顺序执行。
+**论文统一入口**　[实验指南](protocol/README.md) · [YAML](configs/thesis.yaml) · [研究问题与结论](../docs/THESIS_EXPERIMENTS.md)。用 `python3 -B experiments/run.py plan --suite thesis` 查看解析后的计划。下文各入口用于历史对照和单项开发。
+
+[生成校验、剩余冗余与原选档器的联合实验](closed_loop/README.md)覆盖 2MM、3MM 与 FP64 分类链。使用 `bash experiments/closed_loop/verify.sh` 可只读核对三组记录、两核计时及位置分布敏感性。
+
+矩阵实验与分类链共用原有 Pass 和选档器。加上 `--region-shadow` 可在主报告中核对 ABFT 快照复用实验。训练光谱分类器的[末端按需校验](decision_guard/README.md)作为独立案例保留。
+
+[从交付要求推导校验信号和恢复范围](edge_guard/README.md)单独构建在 `build/edge`。用 `python3 experiments/edge_guard/audit.py` 可只读复核已有的故障、分组和耗时记录。
+
+[从一次故障的影响范围推导校验分组](coimpact/README.md)复用上述轨迹，单独构建在 `build/coimpact`。用 `python3 -B experiments/coimpact/probe.py --audit` 核对分组、不同方向的漏报与正常调用计时。
+
+[多轮实验汇总与取舍](../docs/EDGE_ROUNDS.md)包含[存活版本](edge_rounds/recovery/README.md)、[区间取样](edge_rounds/interval/README.md)、[数值容差](edge_rounds/tolerance/README.md)和[定位、读取检查及组合消融](edge_rounds/locator/README.md)。用 `python3 -B experiments/edge_rounds/audit.py` 只读核对计数、跨实验对照和配对计时。
+
+旧分类实验的入口是 [mainline.py](mainline.py)。从项目根目录运行。每次运行在 `build/mainline/<模式>/` 更新结果与分阶段日志，保留 [results/classification](../results/classification/) 的原始记录。相同工作区的编译共享 `build/region`，请顺序执行。
 
 | 命令 | 会复算的部分 | 输出 |
 |---|---|---|
+| `python3 experiments/mainline.py replay --region-shadow` | 同时核对分类结果与矩阵实验的反例、注错汇总、预算、选档和配对时间 | `build/mainline/replay/summary.md` |
+| `python3 experiments/structural_audit/region_shadow.py` | 单独重建四个编译版本，逐位注错，复测耗时与轨道日程。加 `--replay` 只读冻结记录 | `build/region/shadow/` |
 | `python3 experiments/mainline.py replay` | 由冻结校准表重建日程，核对原记录，重算有限集合中的风险和增量价值 | `build/mainline/replay/summary.md` |
 | `python3 experiments/structural_audit/audit.py` | 独立重编译归约用例，核对正常输出、校验、回退、下界构造和形状计时 | `build/structural_audit/` |
 | `python3 experiments/mainline.py run` | 重建 Pass、区域回归、配对注错、选档和计时、分差下界与分数逐位核验。使用冻结的全量表事后核对 | `build/mainline/run/summary.md` |

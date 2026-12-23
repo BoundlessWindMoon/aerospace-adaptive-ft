@@ -1,0 +1,25 @@
+{
+  "adaptive_binaries": {},
+  "clang": "Ubuntu clang version 15.0.7",
+  "numpy": "2.2.6",
+  "polybench": "3e872547cef7e5c9909422ef1e6af03cf4e56072",
+  "results": {
+    "events.csv": "91810654000c73fa35b408debb8d63b68a5acb456902e23b0604d033e009bfbd",
+    "plans.csv": "5f43e666d84cf2d79d3729c19e73a083aea27899a6d6d28ec07fba235e66af10",
+    "study.yaml": "504bb3d0dc50d7e67123734930eaf1143fdd5ce83349ab043ddfb155f9743b77",
+    "traces.gz": "48763172439fc0759b3cb80910a168c9f67981f5242f5ff56f572cef3f083b77"
+  },
+  "sources": {
+    "benchmarks/benchmarks.c": "bb3e25cdab015cb6f00a18afa8b9e3e725fb24b39463355fb75fc69a214499c8",
+    "benchmarks/benchmarks.h": "f0592aba591b9491f216acd3e07bcd9a3d379aa15766e8f13461aff576b2b386",
+    "experiments/benchmark_harness.py": "ea2d4096d68c5d9d5a04e970a56a6bfb4aa3d6b3aaaa8beea5e341b69b5640a8",
+    "experiments/closed_loop/Regions.cpp": "1d80df5988d9331a89ff5f770173700eab1c083379941b965c8e99aa889df283",
+    "experiments/closed_loop/protect.py": "ea4db9ac26adc6a66918a0c74b18085124878b87678e110283afc045c9c9aa8e",
+    "experiments/coimpact/Access.h": "a558978afed8b327c26a21ff4b45566f30fd161f4db64a38a7c9a61fd3139fea",
+    "experiments/coimpact/infer.py": "5b92f2654bee5f7407bf3023274f63a3f8a56c003624bd7d21e15e0d47d8d181",
+    "experiments/coimpact/project.h": "65146a870e1541ed553a31f0cdaf745430bbf16b2360bfcc0ee5c7809037c3a0",
+    "experiments/coimpact/synthesize.py": "12574d00427f8c8c2deca42fa2b9f6d2de7870ee7b18c93ddffcbf33f06a4964",
+    "tests/fixtures/serial.c": "58553dd9b85818d79cdd609e14e769f9d30431328f20e6689903a60593ba34b6",
+    "tools/automation/study.py": "1a0bfefc59bc4cf233059e313559c914499d57413803c8c09e8cbaf6314c9c26"
+  }
+}

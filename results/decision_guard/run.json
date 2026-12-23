@@ -1,0 +1,24 @@
+{
+  "audit_inputs": "e9a0188d1862d2f758827ce6ae6072f6e712eac45b91662b50a663e326a9489c",
+  "llvm": "ATFT_DECISION_PREFIX,dg_predict,dg_argmax,__atft_prefix_dg_predict",
+  "cpu": 20,
+  "rounds": 21,
+  "reps": 3,
+  "compiler": "Ubuntu clang version 15.0.7",
+  "platform": "Linux-5.15.0-72-generic-x86_64-with-glibc2.35",
+  "processor": "INTEL(R) XEON(R) PLATINUM 8563C",
+  "cal": {
+    "n": 1898,
+    "correct": 1642,
+    "skipped": 860,
+    "no_suspects": 1012,
+    "mean_suspects": 14.031085353003162
+  },
+  "held": {
+    "n": 2351,
+    "correct": 2068,
+    "skipped": 1194,
+    "no_suspects": 1322,
+    "mean_suspects": 13.15993194385368
+  }
+}

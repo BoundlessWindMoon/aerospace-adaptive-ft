@@ -1,0 +1,61 @@
+version: 1
+seed: 745617
+tolerance: 0.001
+# Each triple names the result, left operand and right operand. A trailing
+# apostrophe transposes a factor. Dimensions are symbolic and independent.
+formulas:
+  covariance:
+    inputs: {A: mk, P: kk}
+    products: [[T, A, P], [Y, T, "A'"]]
+  normal:
+    inputs: {A: mk, X: kn}
+    products: [[T, A, X], [Y, "A'", T]]
+  right_chain:
+    inputs: {A: mp, B: pq, C: qk, D: kn}
+    products: [[P, C, D], [Q, B, P], [Y, A, Q]]
+  fork:
+    inputs: {A: mk, B: kp, C: pq, D: qr, V: rn}
+    products: [[T, A, B], [E, T, C], [F, D, V], [Y, E, F]]
+  cross:
+    inputs: {A: mk, B: kp, C: mq, D: qn}
+    products: [[P, A, B], [Q, C, D], [Y, "P'", Q]]
+  shared_gram:
+    inputs: {A: mk, B: kn}
+    products: [[P, A, B], [Y, "P'", P]]
+forms: [flat, interchange, split, reorder, vla, tiled]
+# No input rewrites or extraction of inner loops in the external group.
+external:
+  url: https://people.sc.fsu.edu/~jburkardt/c_src/r8lib/
+  sha256:
+    r8lib.c: cf41e59fe78937b69a234b5bf57cb66d4c4a63b5a18231d35ee9723ae97f2f0c
+    r8lib.h: dfd38a5b1dc93ad5ebe565306e4110da842e259ad33a717319627dbcd5754e71
+  cases:
+    r8mat_mm: {inputs: [a, b], output: c}
+    r8mat_mtm: {inputs: [a, b], output: c}
+    r8mat_mv: {inputs: [a, x], output: ax}
+    r8mat_mtv: {inputs: [a, x], output: atx}
+    r8mat_add: {inputs: [a, b], output: c}
+    r8mat_copy: {inputs: [a1], output: a2}
+    r8mat_diag_get_vector: {inputs: [a], output: v}
+    r8mat_minvm: {inputs: [a, b], output: c}
+    r8vec_copy: {inputs: [a1], output: a2}
+    r8vec_add: {inputs: [a1], output: a2}
+# Report the complement of the earlier twelve as a separate, static-only group.
+previous_scan:
+  population: results/thesis/data/structure/coverage.csv
+  exclude: tools/automation/study.yaml
+validation:
+  dimensions: [[3,5,4,2,6,7], [5,3,2,6,4,7]]
+  distributions: [uniform, alternating]
+  cost_sizes: [24,64]
+selective:
+  model: column
+  # The last factor can be row-centred without changing the program.
+  kernels: {bench_pb_3mm: D, fork_flat: V}
+  sizes: [4,8]
+  seeds: [745617, 82619, 48271]
+  inputs: [uniform, centered]
+  perturbations: [opposite, common]
+  magnitude: 1.0
+  cost_sizes: [16,24,64,128]
+timing: {cpus: [0,52], warmup: 5, rounds: 21, batch: 12}
